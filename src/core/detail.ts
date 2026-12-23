@@ -77,7 +77,7 @@ function cosine(aa: number, bb: number, ab: number): number {
 }
 
 /** Accumulate whole-shot agreement and the best competing score per window. */
-function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: number,
+export function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: number,
                    pos: number, windows?: Float32Array): number {
   let aa = 0, bb = 0, ab = 0;
   let localA = 0, localB = 0, localAB = 0;
@@ -117,6 +117,22 @@ function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: numbe
   return frames === count - 1 ? cosine(aa, bb, ab) : -1;
 }
 
+export function windowAgreement(ref: Uint8Array, src: Uint8Array, start:number,
+                                count:number, winner:number, windows?:Float32Array): boolean {
+  if (!windows) {
+    windows = new Float32Array(count - WINDOW).fill(-1);
+    for (let d = -DETAIL_RADIUS; d <= DETAIL_RADIUS; d++) {
+      agreement(ref,src,start,count,winner+d,windows);
+    }
+  }
+  const check = new Float32Array(count - WINDOW).fill(-1);
+  agreement(ref, src, start, count, winner, check);
+  for (let i = 0; i < check.length; i++) {
+    if (windows[i] - check[i] > 0.08) return false;
+  }
+  return true;
+}
+
 /**
  * Break a local timing tie within one moving shot. Supply absolute
  * source in-points in RGB rank order. The caller checks source identity,
@@ -150,11 +166,7 @@ export function refineTiming(ref: Uint8Array, src: Uint8Array, start: number, en
 
   // A long stretch can dominate the aggregate even across a missed jump.
   // Check each window again against the proposed in-point.
-  const check = new Float32Array(count - WINDOW).fill(-1);
-  agreement(ref, src, start, count, winner, check);
-  for (let i = 0; i < check.length; i++) {
-    if (windows[i] - check[i] > 0.08) return null;
-  }
+  if (!windowAgreement(ref,src,start,count,winner,windows)) return null;
   // Repeated motion can have a convincing local peak a whole cycle away.
   // Distant occurrences can veto the match, never become a new selection.
   const last = Math.min(src.length / DETAIL_STRIDE - count, winner + REPEAT_RADIUS);

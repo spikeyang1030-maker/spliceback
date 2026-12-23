@@ -19,7 +19,7 @@ export function controls() {
   return { el, button, input, dialog, video, write, show, range };
 }
 
-let chinese = navigator.language.startsWith("zh");
+let chinese = location.hash === "#zh" || (location.hash !== "#en" && navigator.language.startsWith("zh"));
 export function t(en: string, zh: string) { return chinese ? zh : en; }
 export function translateLabels(toggle = false) {
   if (toggle) chinese = !chinese;

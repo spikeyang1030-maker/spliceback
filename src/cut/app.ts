@@ -1,4 +1,4 @@
-import { isSampleSet, sampleMedia } from "../sample.ts";
+import { clockExercise, isSampleSet, sampleMedia } from "../sample.ts";
 import { bindSave } from "../save-project.ts";
 import { activate, onCutReady, review, unsaved, type Project } from "../workspace.ts";
 import { recut } from "../core/recut.ts";
@@ -84,7 +84,8 @@ function draw(edge:"in"|"out"="in") {
   write("guidepost",hint);
   write("summary",(sample?t("Demo","示例"):original.reference.name)+" · "+changes.length+t(" shots"," 段")+
     " · "+total+t(" frames"," 帧"));
-  const example=SOUND_DEMO?t("Turn on the speaker, then bring back two seconds to hear the van honk twice.",
+  const example=clockExercise()?t("Bring back two seconds before the clock shot. Play it, then save an MP4.",
+    "把钟摆镜头的开头加回两秒，播放核对后就可以生成 MP4。"):SOUND_DEMO?t("Turn on the speaker, then bring back two seconds to hear the van honk twice.",
     "打开扬声器，再点「加回两秒」，听小车按两声喇叭。"):FIELD?t("From a 360p edit to 720p. Bring back two seconds of the geese crossing.",
     "从 360p 成片找回 720p 原片，看看雁群过马路的前两秒。"):
     t("Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.",
@@ -297,7 +298,12 @@ async function run(files:File[],demo=false,session?:File) {
       } else if(data.type==="done") {
         const edit:Edit=data.edit;
         const missing=edit.segments.find(s=>!s.match);
-        const project:Project={edit,files,sample:demo,stills:data.stills,mix:data.mix,frame:missing?.start??restored?.frame??0,trims:restored?.trims};
+        const project:Project={edit,files,sample:demo,joins:data.joins,stills:data.stills,mix:data.mix,frame:missing?.start??restored?.frame??0,trims:restored?.trims};
+        if(missing && demo && clockExercise() && !session) {
+          finish();
+          void review(project);
+          return;
+        }
         if(missing) {
           fail("RECUT_UNMATCHED",edit.reference.name,project);
           return;

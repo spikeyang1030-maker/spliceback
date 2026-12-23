@@ -1,3 +1,4 @@
+import { clockExercise } from "./sample.ts";
 import type { Edit } from "./core/types.ts";
 import { saveSession } from "./core/session.ts";
 import { controls, explain, save, t } from "./controls.ts";
@@ -17,8 +18,8 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
     const {changes,dropped} = planTrims(project,edit);
     const trimmed = changes?.filter(a => a.before || a.after).length ?? 0;
     const id = ++generation;
-    const exercise = SOUND_DEMO ? t("Sound", "有声") : FIELD ? t("Street crossing", "雁群") : t("Road trip", "灯塔");
-    const filename = SOUND_DEMO ? "SpliceBack-Sound.html" : FIELD ? "SpliceBack-Camera.html" : "SpliceBack-Cut.html";
+    const exercise = clockExercise() ? t("Clock","机械钟") : SOUND_DEMO ? t("Sound", "有声") : FIELD ? t("Street crossing", "雁群") : t("Road trip", "灯塔");
+    const filename = clockExercise() ? "SpliceBack-Clock.html" : SOUND_DEMO ? "SpliceBack-Sound.html" : FIELD ? "SpliceBack-Camera.html" : "SpliceBack-Cut.html";
     write("saveTitle", edit.reference.name);
     show("sampleHint", project.sample);
     write("sampleHint", t("To reuse the embedded media, reopen the " + exercise + " exercise or " + filename + ".",
@@ -27,8 +28,8 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
     write("trimNote", [
       trimmed && t("Includes trims on " + trimmed + " shot(s). Reopen with SpliceBack 0.5 or later.",
         "包含 " + trimmed + " 段修剪。请用 SpliceBack 0.5 或更新版本打开。"),
-      dropped && t("Saving resets trims on " + dropped + " shot(s) you split or reassigned. Cancel to undo those changes first.",
-        "保存会重置 " + dropped + " 段已切开或更换素材的修剪。可取消保存，先撤销这些改动。"),
+      dropped && t("Saving resets trims on " + dropped + " shot(s) you split, joined or reassigned. Cancel to undo those changes first.",
+        "保存会重置 " + dropped + " 段已切开、合并或更换素材的修剪。可取消保存，先撤销这些改动。"),
     ].filter(Boolean).join(" "));
     write("saveError","");
     const submit = button("saveProgress");

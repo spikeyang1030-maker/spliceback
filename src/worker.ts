@@ -1,5 +1,7 @@
 import type { Clip, Edit, Still, Track } from "./core/types.ts";
 import { MAX_FRAMES, MAX_SOURCES, sharedRate, validateEdit } from "./core/timing.ts";
+import { findJoins, joinGroups } from "./core/continuity.ts";
+import type { Join } from "./core/join.ts";
 import { matchTimeline } from "./core/match.ts";
 import { validName, nameKey } from "./core/session.ts";
 import { decode, inspectMix, reopen } from "./media.ts";
@@ -8,7 +10,7 @@ function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
 // A separate instance checks only the takes used by the current recut.
 // A slow or missing soundtrack must never hold up picture recovery.
-self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit} | {probe:{file:File,clip:Clip}[]}>) => {
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
   if ("probe" in event.data) {
     const results = [];
     for (const {file,clip} of event.data.probe) {
@@ -27,20 +29,43 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit} |
     const tracks: Track[] = [];
     const groups: number[][] = [];
     const stills: Still[] = [];
-    async function done(edit: Edit) {
+    async function done(edit: Edit, joins: Join[] | null) {
       const mix = await inspectMix(files[0], edit.reference);
-      self.postMessage({ type: "done", edit, stills, mix });
+      self.postMessage({ type: "done", edit, stills, mix, joins });
     }
     if (!Array.isArray(event.data)) {
       const {edit} = event.data;
       validateEdit(edit);
       const clips = [edit.reference,...edit.sources];
+      const pending = joinGroups(edit.segments);
+      // Reopening only checks metadata and rebuilds the filmstrip. A user
+      // can separately request a fresh scan of the relevant files.
+      if (event.data.rescan) {
+        if (!pending.length) { self.postMessage({type:"joins",joins:[]}); return; }
+        const required = new Set(pending.map(g => g[0].alternatives[0].sourceId));
+        for (const [index,file] of files.entries()) {
+          const expected = clips[index];
+          if (index && !required.has(expected.id)) continue;
+          current = file.name;
+          const step = tracks.length, total = required.size + 1;
+          const progress = (p:number) => self.postMessage({type:"decode",index,p,step,total});
+          progress(0);
+          const track = await decode(file,expected.id,budget,progress);
+          if (track.frameCount !== expected.frameCount || track.width !== expected.width ||
+              track.height !== expected.height || !track.rates.includes(expected.fps)) throw new Error("SESSION_FILES");
+          budget -= track.frameCount;
+          tracks.push(track);
+        }
+        self.postMessage({type:"checking"});
+        self.postMessage({type:"joins", joins:findJoins(edit.segments,tracks[0],tracks.slice(1))});
+        return;
+      }
       for (const [index,file] of files.entries()) {
         current = file.name;
         self.postMessage({type:"decode", index, p:0});
         await reopen(file, clips[index], index === 0 ? stills : undefined);
       }
-      await done(edit);
+      await done(edit,pending.length ? null : []);
       return;
     }
     for (const [index, file] of files.entries()) {
@@ -61,7 +86,8 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit} |
     const segments = matchTimeline(ref, sources, (p) => self.postMessage({ type: "match", p }));
     const edit: Edit = { reference: clip(ref), sources: sources.map(clip), segments };
     validateEdit(edit);
-    await done(edit);
+    self.postMessage({type:"checking"});
+    await done(edit,findJoins(segments,ref,sources));
   } catch (error) {
     self.postMessage({ type: "error", file: current, message: error instanceof Error ? error.message : String(error) });
   }

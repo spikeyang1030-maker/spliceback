@@ -1,6 +1,8 @@
+import { clockExercise } from "./sample.ts";
 import { hasTrims, trimsChanged } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
+import { joinGroups, joinShots, type Join } from "./core/join.ts";
 import { clock } from "./core/timing.ts";
 import { difference } from "./difference.ts";
 import { button, dialog, el, input, range, show, t, video, write } from "./view.ts";
@@ -250,7 +252,9 @@ export function redraw() {
   show("zip", isSample);
   show("example", !isSample);
   show("demo", isSample);
-  write("title", !isSample ? r.name : r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
+  const clockSample = isSample && clockExercise();
+  write("title", !isSample ? r.name : clockSample ? t("Pendulum clock","机械钟") :
+    r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
@@ -262,7 +266,13 @@ export function redraw() {
     t("Assign original footage to every shot before trimming.","请先为每个镜头指定原片，包括沿用成片的镜头。") :
     t("Trim this shot and make an MP4.","调整镜头时长并生成 MP4。");
   show("changed",changed() || trimsChanged());
-  write("introHint", pending + kept ?
+  const solved = clockSample && segments.length === 1 && linked === 1;
+  write("editorTitle", clockSample && pending ? t("Did the clock skip a frame?", "钟摆这里跳了一帧吗？") :
+    solved ? t("One linked shot", "已关联成一个镜头") : t("Recover your timeline","找回剪辑时间线"));
+  write("introHint", solved ? t("All 80 frames are linked. Try Trim shots to bring back two seconds.",
+    "80 帧已关联。点「改剪」，试着把开头加回两秒。") :
+    clockSample && pending ? t("A compressed export and the original recording. Can you spot the cut?",
+      "对照压缩成片和实拍原片，看看这个切点是否真的存在。") : pending + kept ?
     t("Choose a source for every shot to unlock trimming. You can still export this timeline.",
       "每段都指定原片后可改剪。现在也可以导出时间线。") :
     hasTrims() ? t("Review uses the original timing. Choose Trim shots to return to your changes.",
@@ -281,6 +291,7 @@ export function redraw() {
     mark.textContent = stamp.slice(r.frameCount / r.fps >= 3600 ? 0 : 3, r.frameCount / r.fps < 5 ? 11 : 8);
     ruler.append(mark);
   }
+  refreshJoins();
   drawRows();
   index = 0;
   button("undo").disabled = !history.length;
@@ -299,9 +310,16 @@ export function releaseMedia() {
   history = [];
   previews = [];
   options = [];
+  joins = available = [];
+  scanBase = undefined;
+  combined = null;
 }
 
-export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0) {
+export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0, hints: Join[] | null = []) {
+  joins = hints;
+  scanBase = hints === null ? result : undefined;
+  checked = false;
+  combined = null;
   ref.pause();
   for (const url of urls.values()) URL.revokeObjectURL(url);
   urls = new Map([result.reference,...result.sources].map((clip,i) => [clip.id, URL.createObjectURL(files[i])]));
@@ -342,7 +360,123 @@ let options: Array<Candidate|null> = [];
 const probe = input("probe");
 const first = video("first"), compare = video("take");
 const delta = el<HTMLCanvasElement>("delta");
-dialog("review").onclose = revealShot;
+// The live suggestions refer to immutable shot objects. After a split or
+// an individual decision the original group vanishes. Undo restores it.
+let joins: Join[] | null = [];
+let available: Join[] = [];
+let combined: Join | null = null;
+let savedProbe = 0;
+let checked = false;
+
+// Scan the original reopened edit. A manual split must never become a
+// proposed join, and Undo can restore a group edited before the scan.
+let scanBase: Edit | undefined;
+export function joinInput() { return scanBase; }
+
+function refreshJoins() {
+  const active = new Map(joinGroups(edit.segments).map(parts=>[parts[0],parts]));
+  function intact(parts:Segment[]) {
+    const current = active.get(parts[0]);
+    return current?.length === parts.length && parts.every((s,i)=>s===current[i]);
+  }
+  available = (joins ?? []).filter(j=>intact(j.parts));
+  const canScan = !!scanBase && joinGroups(scanBase.segments).some(intact);
+  show("findJoins", canScan);
+  show("joins", available.length > 0);
+  const n = available.length;
+  show("joinBar",canScan || n>0 || (checked && active.size>0));
+  write("joins",t("Review together","一起复核") + (n>1 ? " · "+n : ""));
+  write("joinNote",canScan ? t("Recheck footage for adjacent shots that might belong together.",
+    "可重查素材，看看相邻片段能否合并。") :
+    n ? t("Some unresolved shots may be continuous. Step across each cut before linking.",
+      "有些待确认片段可能是连续的。请逐帧核对切点，再决定是否合并。") :
+    t("No continuous groups found","没找到可一起复核的片段"));
+}
+
+export function receiveJoins(suggestions: Join[]) {
+  if (!scanBase) return;
+  const lookup = new Map(scanBase.segments.map(s=>[s.start,s]));
+  joins = suggestions.map(({parts,match})=>({parts:parts.map(s=>lookup.get(s.start)!),match}));
+  scanBase = undefined;
+  checked = true;
+  refreshJoins();
+  if (available.length) reviewGroup();
+}
+
+function groupName(join: Join) {
+  const first = edit.segments.indexOf(join.parts[0]) + 1;
+  return first + "–" + (first + join.parts.length - 1);
+}
+
+function inspectFrame(n: number) {
+  if (!combined) return;
+  probe.valueAsNumber = n;
+  preview();
+}
+
+function compareTogether(group: Join) {
+  const {parts,match} = group;
+  const start = parts[0].start;
+  const total = parts.at(-1)!.end - start;
+  savedProbe = probe.valueAsNumber;
+  combined = group;
+  show("singleReview",false);
+  show("joinPreview",true);
+  show("nextGroup",available.length>1);
+  write("reviewTitle", t("Compare shots ","一起复核镜头 ") + groupName(group));
+  write("joinSource",source(match.sourceId).name);
+  write("joinRange", t("Source frames ","原片帧 ") + "[" + match.sourceStart + ", " + (match.sourceStart+total) + ")");
+  write("joinConfirm",t("Join & link "+parts.length+" shots","合并并关联 "+parts.length+" 段"));
+  const seams = el("seams");
+  seams.setAttribute("aria-label",t("Cuts to inspect","待核对的切点"));
+  seams.replaceChildren();
+  for (const part of parts.slice(1)) {
+    const b = document.createElement("button");
+    b.className = "small";
+    b.textContent = t("Cut at ","切点 ") + time(part.start);
+    b.onclick = ()=>inspectFrame(part.start - start);
+    seams.append(b);
+  }
+  range("probe",parts[1].start-start,total-1);
+  preview();
+  probe.focus();
+}
+
+function reviewGroup(from = frame) {
+  const group = available.find(g=>g.parts.at(-1)!.end>from) ?? available[0];
+  if (!group) return;
+  jump(group.parts[0].start);
+  openReview();
+  compareTogether(group);
+}
+button("joins").onclick = ()=>reviewGroup();
+button("nextGroup").onclick = ()=>{
+  if (combined) reviewGroup(combined.parts.at(-1)!.end);
+};
+button("joinLeft").onclick = ()=>inspectFrame(probe.valueAsNumber-1);
+button("joinRight").onclick = ()=>inspectFrame(probe.valueAsNumber+1);
+button("single").onclick = ()=>{
+  combined = null;
+  show("joinPreview",false);
+  show("singleReview",true);
+  write("reviewTitle",t("Review shot ","复核镜头 ") + (index+1));
+  const s = edit.segments[index];
+  range("probe",savedProbe,s.end-s.start-1);
+  preview();
+  choice.focus();
+};
+button("joinConfirm").onclick = ()=>{
+  if (!combined || !dialog("review").open) return;
+  const group = combined;
+  combined = null;
+  revise(joinShots(edit,group));
+  dialog("review").close();
+};
+
+dialog("review").onclose = () => {
+  combined = null;
+  revealShot();
+};
 function reviewNext() {
   const shots = edit.segments;
   for (let i = 1; i <= shots.length; i++) {
@@ -353,6 +487,15 @@ function reviewNext() {
 button("pending").onclick = reviewNext;
 function openReview() {
   const s = edit.segments[index];
+  combined = null;
+  show("singleReview",true);
+  show("joinPreview",false);
+  const group = available.find(g=>g.parts.includes(s));
+  show("joinOffer",!!group);
+  if (group) {
+    write("showJoin",t("Compare shots ","一起复核镜头 ") + groupName(group));
+    button("showJoin").onclick = ()=>compareTogether(group);
+  } else button("showJoin").onclick = null;
   write("reviewTitle", t("Review shot ", "复核镜头 ") + (index+1));
   show("applyNext", needsReview(s) && edit.segments.some(other => other !== s && needsReview(other)));
   button("applyNext").title = t("Apply to this shot and review the next unresolved shot",
@@ -402,7 +545,7 @@ first.onseeked = compare.onseeked = compareFrames;
 function compareHint() {
   const diff = button("diff").getAttribute("aria-pressed") === "true";
   if (!diff) delta.hidden = true;
-  if (!options[choice.selectedIndex]) {
+  if (!combined && !options[choice.selectedIndex]) {
     write("compareHint", t("Both sides show the finished video. Apply to keep this shot and mark it reviewed.",
       "两侧均为成片画面。应用此选择即可沿用成片，完成本镜头的复核。"));
     return;
@@ -419,10 +562,10 @@ button("diff").onclick = () => {
   compareFrames();
 };
 function preview() {
-  const field = input("frame"), c = options[choice.selectedIndex];
-  const n = probe.valueAsNumber, shot = edit.segments[index];
-  const length = shot.end - shot.start;
-  probe.disabled = !!c && (!field.value || !field.validity.valid);
+  const field = input("frame"), c = combined?.match ?? options[choice.selectedIndex];
+  const n = probe.valueAsNumber, shot = combined?.parts[0] ?? edit.segments[index];
+  const length = (combined?.parts.at(-1)?.end ?? shot.end) - shot.start;
+  probe.disabled = !combined && !!c && (!field.value || !field.validity.valid);
   button("apply").disabled = button("applyNext").disabled = probe.disabled;
   button("diff").disabled = !c || probe.disabled;
   if (probe.disabled) {
@@ -431,19 +574,31 @@ function preview() {
       "请输入 0 至 " + field.max + " 之间的整数帧号。"));
     return;
   }
+  delta.hidden = true;
+  if (combined) {
+    button("joinLeft").disabled = n === 0;
+    button("joinRight").disabled = n === length-1;
+    write("joinFrame",t("Edit ","成片 ") + (shot.start+n) + t(" · Source "," · 原片 ") + (combined.match.sourceStart+n));
+    const seams = el("seams").children;
+    for (let i=0; i<seams.length; i++) {
+      seams[i].setAttribute("aria-pressed",String(combined.parts[i+1].start === shot.start+n));
+    }
+  }
   compareHint();
   range("probe", n, length-1);
   write("compareAt", (n+1)+" / "+length);
   seek(first, edit.reference.id, shot.start + n);
   if (!c) { seek(compare, edit.reference.id, shot.start + n); return; }
-  range("offset", field.valueAsNumber, Number(field.max));
-  seek(compare, c.sourceId, field.valueAsNumber + n);
+  if (!combined) range("offset", field.valueAsNumber, Number(field.max));
+  seek(compare, c.sourceId, (combined ? c.sourceStart : field.valueAsNumber) + n);
+  compareFrames();
 }
 probe.oninput = preview;
 choice.onchange = select;
 input("offset").oninput = () => { input("frame").value = input("offset").value; preview(); };
 input("frame").oninput = preview;
 function applyShot(advance: boolean) {
+  if (combined || !dialog("review").open) return;
   const c = options[choice.selectedIndex];
   const pos = input("frame").valueAsNumber;
   const match = c && (pos === c.sourceStart ? c : { sourceId:c.sourceId, sourceStart:pos, score:0, manual:true });

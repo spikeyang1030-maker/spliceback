@@ -124,15 +124,22 @@ function step(reference: Track, sources: Track[], frame: number, limit: number,
 }
 
 function intervalLoss(reference: Track, track: Track, start: number, end: number,
-                      offset: number, limits: Float32Array): number {
+                      offset: number, limits?: Float32Array): number {
   if (start + offset < 0 || end + offset > track.frameCount) return Infinity;
   let total = 0;
   for (let t = start; t < end; t++) {
     const loss = error(reference, t, track, t + offset);
-    if (loss > limits[t] * 1.5) return Infinity;
+    const limit = limits ? limits[t] : errorLimit(reference,t);
+    if ((!limits && !limit) || loss > limit * 1.5) return Infinity;
     total += loss;
   }
   return total / (end - start);
+}
+
+/** Score a proposed continuous span against the same RGB limits as recovery. */
+export function continuityScore(ref: Track, src: Track, start: number, end: number, pos: number): number | null {
+  const mean = intervalLoss(ref,src,start,end,pos-start);
+  return mean <= ERROR_LIMIT ? 1 - mean / 32 : null;
 }
 
 function review(reference: Track, sources: Track[], start: number, end: number,

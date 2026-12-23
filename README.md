@@ -93,6 +93,8 @@ More conservative matching also left more frames unresolved in our shorter tests
 
 Across two new 720p edits of the same nine recordings, the **source build** recovered 112 of 144 shots exactly, up from 81 with 0.5.0. Wrong automatic links dropped from 150 frames to one. Pending frames fell from 1,707 to 1,230 across 28 pieces, up from 18 pieces. The new check requires equal frame dimensions.
 
+[**Did the clock skip a frame?**](https://spikeyang1030-maker.github.io/spliceback/join/#en) Try **Review together** in the preview. Step through a suspected cut, link the original shot and add two seconds. In three new 360p edits, accepting all eight suggestions linked 755 more frames correctly. The 119 existing wrong links remained. [Inspect the test and its limits](docs/joins.md)
+
 [Short edits](docs/validation.md) · [Development fixtures](docs/field.md) · [Algorithm](docs/matching.md) · [How the animation was made](demo/README.md)
 
 ## Local processing

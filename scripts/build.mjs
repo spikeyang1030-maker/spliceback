@@ -63,7 +63,14 @@ const [renderWorker, cutPage, cutCss] = await Promise.all([
   bundle("src/cut/render-worker.ts"), read("src/cut/index.html"), read("src/cut/style.css"),
 ]);
 async function buildWorkspace(name, clips, field = false, first = "cut", sound = false) {
-  const credits = field ? await read("docs/camera-credits.txt") : mit;
+  const clock = name === "SpliceBack-Clock.html";
+  let credits = field ? await read("docs/camera-credits.txt") : mit;
+  if (clock) {
+    const record = JSON.parse(await read("scripts/field/sources.json")).clock;
+    if (record.license !== "CC0 1.0") throw new Error("Check clock license");
+    credits = ["Pendulum clock · silent excerpts, resized and re-encoded",record.creator,
+      record.page,record.license,"https://creativecommons.org/publicdomain/zero/1.0/"].join("\n");
+  }
   const script = [
     "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
@@ -81,13 +88,17 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
-  const info = field ? credits + "\n" + notices : notices;
+  const info = field || clock ? credits + "\n" + notices : notices;
   function prepare(source, styles) {
-    return source.replace("<!--VERSION-->", () => version)
+    return source.replace("<!--VERSION-->", () => clock ? version+" + join preview" : version)
       .replace("/*CSS*/", () => styles)
       .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
   }
-  const full = prepare(template,css);
+  const full = prepare(clock ? template
+    .replace("SpliceBack · Recover a video timeline","Did the clock skip a frame? · SpliceBack")
+    .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
+      "Inspect an apparent cut frame by frame. Link the original shot, extend it and save a new MP4. An offline editing exercise.")
+    : template,css);
   const saveDialog = full.match(/<dialog id="saved">[\s\S]*?<\/dialog>/)?.[0];
   if (!saveDialog) throw new Error("Missing project dialog");
   const trim = prepare(page,cutCss).replace("<!--SAVE-->", () => saveDialog);
@@ -99,7 +110,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     .replace("<script>", () => '<template id="otherPane">'+style+body+'</template><script>')
     .replace("/*APP*/", () => script.replace(/<\/script/gi, "<\\/script"));
   await writeFile("dist/"+name,html);
-  if (first === "review") await writeFile("dist/index.html",html);
+  if (name === "SpliceBack.html") await writeFile("dist/index.html",html);
   console.log("Built "+name+" ("+(Buffer.byteLength(html)/1048576).toFixed(2)+" MiB)");
 }
 await buildWorkspace("SpliceBack.html",demo,false,"review");
@@ -117,4 +128,11 @@ if(process.argv.includes("--sound")) {
     name,data:(await readFile(".cache/road-sound/"+name)).toString("base64")
   })));
   await buildWorkspace("SpliceBack-Sound.html",clips,false,"cut",true);
+}
+
+if(process.argv.includes("--clock")) {
+  const clips=await Promise.all(["finished.mp4","clock.mp4"].map(async name=>({
+    name,data:(await readFile(".cache/join-test/"+name)).toString("base64")
+  })));
+  await buildWorkspace("SpliceBack-Clock.html",clips,false,"review");
 }

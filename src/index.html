@@ -22,7 +22,7 @@
 </header>
 <main>
   <section class="intro">
-    <div><h1 data-zh="找回剪辑时间线">Recover your timeline</h1>
+    <div><h1 id="editorTitle" data-zh="找回剪辑时间线">Recover your timeline</h1>
       <p id="introHint" data-zh="用一条成片和一组原素材，重建可编辑的视频轨道。">Turn a finished video and its source footage back into an editable cut.</p></div>
     <div class="buttons">
       <button id="open"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l3 3h8v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span data-zh="选择视频">Open footage</span></button>
@@ -41,6 +41,11 @@
       <button id="saveSession" class="flat"><span id="changed" hidden>●</span><span data-zh="保存进度">Save project</span></button>
       <button id="zip" class="flat"><span data-zh="下载示例素材">Get sample media</span> ↓</button>
       <button id="example" class="flat" data-zh="打开示例">Try sample</button>
+    </div>
+    <div id="joinBar" hidden>
+      <span id="joinNote" role="status"></span>
+      <button id="joins" hidden></button>
+      <button id="findJoins" data-zh="检查连续片段" hidden>Check for joins</button>
     </div>
     <div class="monitors">
       <section>
@@ -83,7 +88,8 @@
       <p class="tip" id="hint" aria-live="polite"></p>
     </div>
     <div class="listTop"><h2 data-zh="镜头清单">Shot list</h2>
-      <span class="spacer"></span><button class="flat" id="pending" data-zh="下一处待确认" hidden>Next unresolved</button>
+      <span class="spacer"></span>
+      <button class="flat" id="pending" data-zh="下一处待确认" hidden>Next unresolved</button>
       <button class="flat" id="split" data-zh="在此切开">Split here</button>
       <button class="flat" id="undo" data-zh="撤销">Undo</button>
     </div>
@@ -160,21 +166,43 @@
     <button id="diff" class="small" aria-pressed="false" data-zh="画面差异">Difference</button>
   </div>
   <small id="compareHint"></small>
-  <label><span data-zh="选择素材或候选位置">Source or suggested position</span><select id="choice"></select></label>
-  <small id="rankingHint" hidden data-zh="运动信息可能影响候选排序。百分比仅表示画面相似度，不能反映匹配置信度。">Motion can affect the order of suggestions. Image similarity (%) doesn’t measure match confidence.</small>
-  <label id="offsetField"><span data-zh="原素材起始帧（从 0 开始）">Source in (zero-based frame)</span><div class="controls">
-    <input type="range" min="0" id="offset"><input type="number" id="frame" min="0" step="1">
-  </div></label>
-  <div class="buttons">
-    <button id="applyNext" data-zh="应用并继续" hidden>Apply &amp; next</button>
-    <button class="accent" id="apply" data-zh="应用到该镜头">Apply to shot</button>
-  </div>
+  <section id="joinPreview" hidden>
+    <div class="joinLine"><b id="joinSource"></b><span id="joinRange"></span></div>
+    <small data-zh="下方的切点可能属于同一条连续镜头。请逐帧对比，检查是否真的跳过或重复了画面。">These pieces may be one continuous shot. Check for skipped or repeated frames at each cut.</small>
+    <div id="seams" aria-label="Cuts"></div>
+    <div class="joinLine">
+      <button id="joinLeft" class="small" data-zh="上一帧">Previous frame</button>
+      <span id="joinFrame"></span>
+      <button id="joinRight" class="small" data-zh="下一帧">Next frame</button>
+    </div>
+    <div class="buttons">
+      <button id="single" data-zh="单段复核">Review separately</button>
+      <button id="nextGroup" data-zh="下一组" hidden>Next group</button>
+      <button class="accent" id="joinConfirm"></button>
+    </div>
+  </section>
+  <section id="singleReview">
+    <div class="joinLine" id="joinOffer" hidden>
+      <small data-zh="这几段的运动指向原片里的同一段连续画面。">Motion suggests a continuous take across these shots.</small>
+      <button class="small" id="showJoin"></button>
+    </div>
+    <label><span data-zh="选择素材或候选位置">Source or suggested position</span><select id="choice"></select></label>
+    <small id="rankingHint" hidden data-zh="运动信息可能影响候选排序。百分比仅表示画面相似度，不能反映匹配置信度。">Motion can affect the order of suggestions. Image similarity (%) doesn’t measure match confidence.</small>
+    <label id="offsetField"><span data-zh="原素材起始帧（从 0 开始）">Source in (zero-based frame)</span><div class="controls">
+      <input type="range" min="0" id="offset"><input type="number" id="frame" min="0" step="1">
+    </div></label>
+    <div class="buttons">
+      <button id="applyNext" data-zh="应用并继续" hidden>Apply &amp; next</button>
+      <button class="accent" id="apply" data-zh="应用到该镜头">Apply to shot</button>
+    </div>
+  </section>
 </dialog>
 <dialog id="help">
   <div class="bar"><h2 data-zh="使用指南">Using SpliceBack</h2><button class="close" aria-label="Close">×</button></div>
   <p data-zh="工程丢了，成片还在？选中成片和乱序原素材。程序在本机逐帧比较画面，推算每个镜头的原文件和入点。">Lost your project? Open the finished export and the original takes in any order. SpliceBack compares frames locally to recover the source file and in point of each shot.</p>
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
+  <p data-zh="一起复核可以对比几个相邻的待定镜头。切换切点，逐帧检查成片有没有跳帧或重复帧。只有确认是连续画面时才合并。可撤销。">Review together checks neighboring unresolved shots against one take. Step across each cut to look for skips and repeats. Join only if the footage is continuous. You can undo the join.</p>
   <p data-zh="每段都指定原片后可点「改剪」调整时长并生成 MP4。原片音轨兼容时还可以带上同期声。点击「复核时间线」返回此处。这里导出的仍是原时长。">Once every shot has a source, choose Trim shots to change the duration and make an MP4. Compatible takes can keep their audio. Review timeline brings you back here. Exports here keep the recovered timing.</p>
   <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
   <p data-zh="MLT 和 XML 工程默认使用成片分辨率。当已匹配的原素材分辨率相同、比成片高且宽高比相同时，可按原素材分辨率建工程。XML 还需所有镜头都已匹配。">MLT and XML projects default to the finished video’s resolution. You can choose the originals’ resolution when all matched sources share one higher resolution with the same aspect ratio. XML also requires every shot to be matched.</p>

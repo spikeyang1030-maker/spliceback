@@ -1,6 +1,8 @@
 declare const MEDIA: {name: string, data: string}[];
 declare const SILENT: {size: number, prefix: string, offset: number};
 
+export function clockExercise() { return MEDIA[0].name === "finished.mp4"; }
+
 export function sampleMedia(savedSize?: number) {
   return MEDIA.map(({name,data}) => {
     const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));

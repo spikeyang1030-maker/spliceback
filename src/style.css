@@ -175,3 +175,23 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 }
 @media(max-width:370px){.intro button{font-size:12px;padding-inline:3px}}
 #trimNote{color:var(--lime)}
+#joins,#findJoins,#showJoin{color:var(--lime)}
+#joinBar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;padding:10px 14px;background:#19221c;border:1px solid #374535;border-radius:10px}
+#joinBar button{background:#253326;border-color:#52664b;font-size:13px;padding:7px 12px}
+#joinBar button:hover{background:#334531}
+#joinNote{font-size:13px;color:#d2e6c8;flex:1 1 245px}
+#joinPreview .buttons{flex-wrap:wrap}
+.joinLine,#seams{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.joinLine{justify-content:space-between}
+#joinOffer,#joinPreview{margin-top:12px;border-top:1px solid var(--edge);padding-top:12px}
+#joinOffer small{margin:0;flex:1 0 180px}
+#joinSource{overflow-wrap:anywhere;max-width:100%}
+#joinRange,#joinFrame{font:12px var(--mono);color:var(--lime)}
+#seams{margin:14px 0;max-height:92px;overflow:auto;padding:4px}
+#seams button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+#joinPreview .buttons{justify-content:space-between}
+@media(max-width:450px){
+  #joinFrame{width:100%;order:-1;text-align:center}
+  #joinPreview .buttons{margin-top:14px}
+  #joinPreview .buttons button{flex:1 0 auto;padding:9px 10px;font-size:13px}
+}

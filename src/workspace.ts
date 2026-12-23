@@ -1,3 +1,4 @@
+import type { Join } from "./core/join.ts";
 import type { Edit, Still } from "./core/types.ts";
 import type { Mix } from "./core/mix.ts";
 import type { Adjustment } from "./core/recut.ts";
@@ -12,6 +13,8 @@ export interface Project {
   sample: boolean;
   frame: number;
   trims?: Adjustment[];
+  // null means a reopened project has potential joins awaiting an optional scan.
+  joins: Join[] | null;
 }
 
 // Only the active pane has IDs in the document. The parked body keeps

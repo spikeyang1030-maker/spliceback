@@ -5,7 +5,7 @@ import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
 import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
-import { changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
+import { joinInput, receiveJoins, changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
 declare const WORKER_SOURCE: string;
@@ -48,12 +48,17 @@ function state() {
   }
   document.body.dataset.state = failure ? "error" : busy ? "loading" : ready ? "ready" : "empty";
 }
-function fail(code: string, file = "") {
-  stop();
-  failure = {code,file};
-  state();
-}
-function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">, confirmed = false) {
+function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">, confirmed = false, rescan = false) {
+  function fail(code:string,file="") {
+    stop();
+    if (rescan) {
+      state();
+      write("joinNote",[t("Check failed.","检查失败。"),file,explain(code)].filter(Boolean).join(" "));
+      return;
+    }
+    failure = {code,file};
+    state();
+  }
   if (!confirmed && unsaved()) {
     const warning = dialog("discard");
     video("ref").pause();
@@ -80,16 +85,26 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
       if (task !== worker) return;
       switch (data.type) {
         case "decode":
-          bar.value = .85 * (data.index + data.p) / files.length;
-          write("phase", (data.index+1)+" / "+files.length+" · "+files[data.index].name);
+          const current = data.step ?? data.index, count = data.total ?? files.length;
+          bar.value = .85 * (current + data.p) / count;
+          write("phase", (current+1)+" / "+count+" · "+files[data.index].name);
           break;
         case "match":
-          bar.value = .85 + .15 * data.p;
+          bar.value = .85 + .12 * data.p;
           write("phase", t("Matching frames…", "正在匹配镜头…"));
+          break;
+        case "checking":
+          bar.value = .97;
+          write("phase",t("Checking continuous shots…","正在检查连续片段…"));
+          break;
+        case "joins":
+          stop();
+          state();
+          if (rescan && session?.edit === joinInput()) receiveJoins(data.joins);
           break;
         case "done":
           stop();
-          load({files, sample, edit:data.edit, stills:data.stills, mix:data.mix, frame:session?.frame ?? 0, trims:session?.trims});
+          load({files, sample, edit:data.edit, joins:data.joins, stills:data.stills, mix:data.mix, frame:session?.frame ?? 0, trims:session?.trims});
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
@@ -98,7 +113,7 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
         case "error": fail(data.message, data.file); break;
       }
     };
-    worker.postMessage(session ? {files,edit:session.edit} : files);
+    worker.postMessage(session ? {files,edit:session.edit,rescan} : files);
     state();
   } catch { fail("BROWSER"); }
 }
@@ -234,8 +249,15 @@ function load(project: Project) {
   activate(project,"review");
   loaded = project;
   setMix(project.mix);
-  openEdit(project.edit, project.files, project.sample, project.stills, project.frame);
+  openEdit(project.edit, project.files, project.sample, project.stills, project.frame, project.joins);
 }
+
+button("findJoins").onclick = () => {
+  const edit = joinInput();
+  if (!loaded || task || !edit) return;
+  // The worker only returns suggestions. Current edits, undo and trims stay local.
+  recover(loaded.files, loaded.sample, {edit,frame:currentFrame()}, true, true);
+};
 
 button("goCut").onclick = () => {
   if (!loaded || task) return;
