@@ -1,0 +1,12 @@
+{
+  "reference": "reference.mp4",
+  "sources": ["moonrise.mp4", "alpine.mp4", "mesa.mp4"],
+  "fps": 24,
+  "cuts": [
+    {"start": 0,   "end": 42,  "source": "mesa.mp4",     "sourceStart": 24},
+    {"start": 42,  "end": 94,  "source": "alpine.mp4",   "sourceStart": 82},
+    {"start": 94,  "end": 142, "source": "mesa.mp4",     "sourceStart": 97},
+    {"start": 142, "end": 184, "source": "alpine.mp4",   "sourceStart": 24},
+    {"start": 184, "end": 240, "source": "moonrise.mp4", "sourceStart": 62}
+  ]
+}

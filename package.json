@@ -1,0 +1,29 @@
+{
+  "name": "spliceback",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reconstruct a video edit from a finished export and its source footage, locally.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:browser": "node scripts/verify_browser.mjs && node scripts/verify_review.mjs",
+    "test:field": "node scripts/verify_field.mjs",
+    "check": "tsc --noEmit",
+    "dev": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

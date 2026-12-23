@@ -1,0 +1,12 @@
+{
+  "reference": "reference.mp4",
+  "sources": ["ocean.mp4", "forest.mp4", "geese.mp4"],
+  "fps": 24,
+  "cuts": [
+    {"start": 0,   "end": 43,  "source": "geese.mp4",  "sourceStart": 78},
+    {"start": 43,  "end": 89,  "source": "forest.mp4", "sourceStart": 16},
+    {"start": 89,  "end": 143, "source": "ocean.mp4",  "sourceStart": 51},
+    {"start": 143, "end": 190, "source": "geese.mp4",  "sourceStart": 17},
+    {"start": 190, "end": 240, "source": "forest.mp4", "sourceStart": 70}
+  ]
+}

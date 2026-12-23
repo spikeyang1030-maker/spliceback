@@ -1,0 +1,169 @@
+import { zipSync, strToU8 } from "fflate";
+import { toCsv, toOtio, toXmeml } from "./core/export.ts";
+import { currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
+import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
+
+declare const WORKER_SOURCE: string;
+declare const DEMO: {name: string, data: string}[];
+
+let reference: File | undefined;
+let sources: File[] = [];
+let task: Worker | null = null;
+let workerUrl = "";
+let failure: { code: string, file: string } | null = null;
+
+function sampleMedia() {
+  return DEMO.map(({name,data}) => {
+    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    return new File([bytes], name, { type: "video/mp4" });
+  });
+}
+async function sampleZip() {
+  const media = await Promise.all(sampleMedia().map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
+  const license = el("help").querySelector("pre")!.textContent!.split("\n\nfflate ")[0];
+  const zip = zipSync({...Object.fromEntries(media), "LICENSE.txt": strToU8(license)}, {level: 0});
+  save("SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
+}
+
+function stop() {
+  task?.terminate();
+  task = null;
+  if (workerUrl) URL.revokeObjectURL(workerUrl);
+  workerUrl = "";
+}
+function state() {
+  const busy = !!task;
+  const ready = !busy && !!currentEdit();
+  show("loading", busy);
+  show("notice", !!failure);
+  show("workspace", ready);
+  button("export").disabled = !ready;
+  button("open").disabled = busy;
+  button("lang").disabled = busy;
+  if (failure) {
+    const active = currentEdit()?.reference.name;
+    write("error", [failure.file, explain(failure.code),
+      active && t("Still open · " + active, "保留原项目 · " + active)].filter(Boolean).join("  "));
+  }
+  document.body.dataset.state = failure ? "error" : busy ? "loading" : ready ? "ready" : "empty";
+}
+function fail(code: string, file = "") {
+  stop();
+  failure = {code,file};
+  state();
+}
+function recover(files: File[], sample: boolean) {
+  stop();
+  dialog("input").close();
+  video("ref").pause();
+  failure = null;
+  const bar = el<HTMLProgressElement>("progress");
+  bar.value = 0;
+  write("phase", sample ? t("Recovering the sample edit…","正在重建示例时间线…") : t("Reading footage…","正在读取素材…"));
+  try {
+    workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], {type:"text/javascript"}));
+    const worker = task = new Worker(workerUrl);
+    worker.onerror = () => { if (task === worker) fail("BROWSER"); };
+    worker.onmessage = ({data}) => {
+      if (task !== worker) return;
+      switch (data.type) {
+        case "decode":
+          bar.value = .85 * (data.index + data.p) / files.length;
+          write("phase", (data.index+1)+" / "+files.length+" · "+files[data.index].name);
+          break;
+        case "match":
+          bar.value = .85 + .15 * data.p;
+          write("phase", t("Matching frames…", "正在匹配镜头…"));
+          break;
+        case "done":
+          stop();
+          openEdit(data.edit, files, sample, data.stills);
+          if (sample) { reference = undefined; sources = []; }
+          input("root").value = "";
+          state();
+          break;
+        case "error": fail(data.message, data.file); break;
+      }
+    };
+    worker.postMessage(files);
+    state();
+  } catch { fail("BROWSER"); }
+}
+button("cancel").onclick = () => { stop(); state(); if (!currentEdit()) openFiles(); };
+
+function fileLabels() {
+  write("refLabel", reference?.name ?? t("Drop one file or click to browse","拖入一个文件或点击选择"));
+  write("srcLabel", sources.length ? t("Add more files · "+sources.length+" selected","继续添加 · 已选 "+sources.length+" 个") :
+    t("Drop files or click to browse","拖入多个文件或点击选择"));
+  const list = el("fileList");
+  list.replaceChildren();
+  sources.forEach((f,i) => {
+    const b = document.createElement("button");
+    b.className = "flat";
+    b.textContent = f.name + "  ×";
+    b.title = t("Remove ","移除 ") + f.name;
+    b.onclick = () => { sources.splice(i,1); fileLabels(); };
+    list.append(b);
+  });
+  button("start").disabled = !reference || !sources.length;
+}
+function openFiles() {
+  video("ref").pause();
+  fileLabels();
+  dialog("input").showModal();
+}
+for (const [id,field] of [["refDrop","refFile"],["srcDrop","srcFiles"]]) {
+  const drop = el(id), picker = input(field);
+  function add(files: FileList | null) {
+    if (!files?.length) return;
+    if (field === "refFile") reference = files[0];
+    else sources.push(...Array.from(files));
+    picker.value = "";
+    fileLabels();
+  }
+  picker.onchange = () => add(picker.files);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer?.files ?? null); };
+}
+for (const event of ["dragover","drop"]) window.addEventListener(event, e=>e.preventDefault());
+button("open").onclick = button("retry").onclick = openFiles;
+button("start").onclick = () => recover([reference!,...sources],false);
+button("loadDemo").onclick = button("example").onclick = () => recover(sampleMedia(),true);
+button("zip").onclick = button("media").onclick = sampleZip;
+
+const format = el<HTMLSelectElement>("format");
+function formatFields() {
+  write("exportError","");
+  show("rootField", format.value !== "csv");
+}
+format.onchange = formatFields;
+button("export").onclick = () => {
+  video("ref").pause();
+  const {segments,reference} = currentEdit();
+  write("exportInfo", reference.name + " · " + t(segments.length + " shots · " + segments.filter(s => !s.match).length + " unresolved",
+    segments.length + " 个镜头 · " + segments.filter(s => !s.match).length + " 段待确认"));
+  show("media", sampleOpen());
+  formatFields();
+  dialog("output").showModal();
+};
+button("save").onclick = () => {
+  const edit = currentEdit(), folder = input("root").value;
+  const name = edit.reference.name.replace(/\.[^.]*$/,"") + "-recovered." + format.value;
+  try {
+    if (format.value === "csv") save(name, toCsv(edit), "text/csv;charset=utf-8");
+    if (format.value === "xml") save(name, toXmeml(edit,folder), "application/xml");
+    if (format.value === "otio") save(name, toOtio(edit,folder), "application/json");
+    dialog("output").close();
+  } catch {
+    write("exportError", t("Check the folder path. Enter an absolute local path or leave it blank.",
+      "请检查文件夹路径。使用本机绝对路径，或留空。"));
+  }
+};
+button("about").onclick = () => { video("ref").pause(); dialog("help").showModal(); };
+for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
+  close.onclick = () => close.closest("dialog")!.close();
+}
+button("lang").onclick = () => { translate(true); redraw(); state(); };
+translate();
+recover(sampleMedia(),true);

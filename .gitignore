@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.cache/
+.venv/
+__pycache__/
+*.log
+*.tsbuildinfo
+*.local
+.DS_Store
+Thumbs.db

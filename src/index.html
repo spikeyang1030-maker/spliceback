@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; img-src blob: data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SpliceBack · Recover a video timeline</title>
+<meta name="description" content="Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' fill='%23131719' rx='6'/%3E%3Cpath d='M4 6H22L17 14H4ZM28 26H10L15 18H28Z' fill='%23c2fa86'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body data-state="loading">
+<header>
+  <nav>
+    <div class="brand"><svg viewBox="0 0 38 32" fill="currentColor" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</div>
+    <span class="local"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-zh="本地处理">Local only</span></span>
+    <button class="flat" id="about" data-zh="使用指南">Guide</button>
+    <button class="flat" id="lang">中文</button>
+    <a class="git" href="https://github.com/spikeyang1030-maker/spliceback" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <section class="intro">
+    <div><h1 data-zh="找回剪辑时间线">Recover your timeline</h1>
+      <p data-zh="用一条成片和一组原素材，重建可编辑的视频轨道。">Turn a finished video and its source footage back into an editable cut.</p></div>
+    <div class="buttons">
+      <button id="open"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l3 3h8v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span data-zh="选择视频">Open footage</span></button>
+      <button class="accent" id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-zh="导出时间线">Export timeline</span></button>
+    </div>
+  </section>
+  <section id="loading" aria-live="polite">
+    <strong id="phase"></strong><progress max="1" value="0" id="progress"></progress>
+    <button id="cancel" data-zh="取消">Cancel</button>
+  </section>
+  <section id="notice" role="alert" hidden><p id="error"></p><button id="retry" data-zh="选择其他文件">Change files</button></section>
+  <article id="workspace" hidden>
+    <div class="project">
+      <span id="demo" data-zh="示例">Sample</span><strong id="title"></strong><span id="spec"></span><span class="spacer"></span>
+      <button id="zip" class="flat"><span data-zh="下载示例素材">Get sample media</span> ↓</button>
+      <button id="example" class="flat" data-zh="打开示例">Try sample</button>
+    </div>
+    <div class="monitors">
+      <section>
+        <div class="deck"><video id="ref" playsinline muted preload="auto"></video>
+          <span class="badge" data-zh="成片">Finished video</span><time id="refTime"></time>
+        </div>
+        <div class="controls">
+          <button class="icon" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5 8 12l10 7z"/></svg></button>
+          <button class="icon" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playShape" d="M6 4v16l13-8z"/></svg></button>
+          <button class="icon" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7z"/></svg></button>
+          <input id="playhead" aria-label="Timeline frame" type="range" min="0" max="1" value="0">
+          <span id="total"></span>
+        </div>
+      </section>
+      <section>
+        <div class="deck">
+          <video id="source" playsinline muted preload="auto"></video>
+          <div id="empty" hidden data-zh="没有可靠匹配">No reliable match</div>
+          <span class="badge"><i></i><span id="sourceName"></span></span><time id="sourceTime"></time>
+        </div>
+        <div class="controls">
+          <button class="small" id="handle" data-zh="查看入点前画面">Before cut</button>
+          <input id="scan" aria-label="Inspect source frame" type="range" min="0" max="1" value="0">
+          <button class="small" id="resetShot"></button>
+        </div>
+      </section>
+    </div>
+    <div class="timeline">
+      <div class="trackBar"><h2 data-zh="重建时间线">Recovered timeline</h2><span id="counts"></span><span id="result"></span></div>
+      <div id="ruler"></div><div class="track"><div id="strip"></div><div id="needle"></div></div>
+      <p class="tip" id="hint" aria-live="polite"></p>
+    </div>
+    <div class="listTop"><h2 data-zh="镜头清单">Shot list</h2>
+      <span class="spacer"></span><button class="flat" id="split" data-zh="在此切开">Split here</button>
+      <button class="flat" id="undo" data-zh="撤销">Undo</button>
+    </div>
+    <div class="table"><table>
+      <thead><tr><th>#</th><th data-zh="成片入点">Cut in</th><th data-zh="原素材">Source</th><th data-zh="素材入点">Source in</th><th data-zh="素材出点">Source out</th><th data-zh="相似度">Similarity</th><th></th></tr></thead>
+      <tbody id="shots"></tbody>
+    </table></div>
+    <p class="fine" data-zh="时间码从零开始，出点不含该帧。相似度是画面的接近程度，不代表正确概率。">Timecodes start at zero. Out points are exclusive. Similarity measures visual resemblance, not certainty.</p>
+  </article>
+  <footer><span>SpliceBack 0.1.0</span><span data-zh="视频仅保留在本机。刷新页面会清除当前工作。">Video stays on your device. Reloading clears your work.</span></footer>
+</main>
+<dialog id="input">
+  <div class="bar"><h2 data-zh="选择视频">Open footage</h2><button class="close" aria-label="Close">×</button></div>
+  <p data-zh="请使用同一固定帧率、原速硬切的视频。支持浏览器能解码的 MP4、MOV 和 WebM。">Use hard cuts at normal speed and one constant frame rate. MP4, MOV and WebM support depends on your browser.</p>
+  <label class="drop" id="refDrop"><b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm"></label>
+  <label class="drop" id="srcDrop"><b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple></label>
+  <div id="fileList"></div>
+  <p class="fine" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
+  <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
+</dialog>
+<dialog id="output">
+  <div class="bar"><h2 data-zh="导出时间线">Export timeline</h2><button class="close" aria-label="Close">×</button></div>
+  <p id="exportInfo"></p>
+  <label><span data-zh="文件格式">Format</span>
+    <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
+  <label id="rootField"><span data-zh="素材的绝对文件夹路径（选填）">Absolute media folder (optional)</span>
+    <input type="text" id="root" dir="ltr" placeholder="C:\Media   •   /Volumes/Media">
+    <small data-zh="留空会写入相对路径。导入时可能需要手动重新链接媒体，尤其是 XML。">Leave blank for relative paths. You may need to relink media after import, especially with XML.</small>
+  </label>
+  <p class="fine" data-zh="只导出一条视频轨，未确认镜头会沿用成片。工程文件不含视频，请另存原素材。">One video track. Unresolved shots use the finished export. Keep the media files alongside your project.</p>
+  <p class="error" role="alert" id="exportError"></p>
+  <div class="buttons"><button id="media" data-zh="示例素材 ZIP">Sample media ZIP</button><button class="accent" id="save" data-zh="下载文件">Download file</button></div>
+</dialog>
+<dialog id="review">
+  <div class="bar"><h2 id="reviewTitle"></h2><button class="close" aria-label="Close">×</button></div>
+  <div class="pair"><video id="first" muted playsinline></video><video id="take" muted playsinline></video></div>
+  <small data-zh="左侧为成片首帧，右侧为候选入点。拖动以下滑块对齐。">Compare the shot's first frame (left) with the source in point (right).</small>
+  <label><span data-zh="选择素材或候选位置">Source or suggested position</span><select id="choice"></select></label>
+  <label id="offsetField"><span data-zh="原素材起始帧（从 0 开始）">Source in (zero-based frame)</span><div class="controls">
+    <input type="range" min="0" id="offset"><input type="number" id="frame" min="0" step="1">
+  </div></label>
+  <div class="buttons"><button class="accent" id="apply" data-zh="应用到该镜头">Apply to shot</button></div>
+</dialog>
+<dialog id="help">
+  <div class="bar"><h2 data-zh="使用指南">Using SpliceBack</h2><button class="close" aria-label="Close">×</button></div>
+  <p data-zh="工程丢了，成片还在？选中成片和乱序原素材。程序在本机逐帧比较画面，推算每个镜头的原文件和入点。">Lost your project? Open the finished export and the original takes in any order. SpliceBack compares frames locally to recover the source file and in point of each shot.</p>
+  <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
+  <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
+  <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。暂不重建声音、变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Audio, retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
+  <details><summary data-zh="开源许可与第三方组件">Licenses and third-party software</summary><pre><!--LICENSES--></pre></details>
+</dialog>
+<script>/*APP*/</script>
+</body></html>

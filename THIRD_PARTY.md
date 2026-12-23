@@ -1,0 +1,12 @@
+# Third-party software
+
+The source code in this repository and the procedural road trip demo use the [MIT license](LICENSE). The browser build also contains the following packages.
+
+| Dependency | License | Source |
+| --- | --- | --- |
+| Mediabunny 1.66.8 by Vanilagy | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) | [Unmodified source archive, including TypeScript](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) |
+| fflate 0.8.2 by Arjun Barrett | [MIT](https://github.com/101arrowz/fflate/blob/v0.8.2/LICENSE) | [Source archive](https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz) |
+
+The build embeds both complete license texts and the Mediabunny source location in **Guide → Licenses and third-party software**. You can obtain the corresponding source from the linked package archive. The build bundles and minifies these dependencies without source changes. The license for SpliceBack does not change the licenses for these components.
+
+The optional [live-action tests](docs/field.md) download three separately credited CC0 recordings. They are not included in this repository or the distributed app.

@@ -1,0 +1,62 @@
+export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
+export const button = (id: string) => el<HTMLButtonElement>(id);
+export const input = (id: string) => el<HTMLInputElement>(id);
+export const dialog = (id: string) => el<HTMLDialogElement>(id);
+export const video = (id: string) => el<HTMLVideoElement>(id);
+export const write = (id: string, message: string) => { el(id).textContent = message; };
+export const show = (id: string, visible: boolean) => { el(id).hidden = !visible; };
+
+let chinese = navigator.language.startsWith("zh");
+export function t(en: string, zh: string) { return chinese ? zh : en; }
+export function translate(toggle = false) {
+  if (toggle) chinese = !chinese;
+  document.documentElement.lang = t("en", "zh-CN");
+  document.title = t("SpliceBack · Recover a video timeline", "SpliceBack · 找回剪辑时间线");
+  write("lang", t("中文", "EN"));
+  for (const item of document.querySelectorAll<HTMLElement>("[data-zh]")) {
+    item.dataset.en ??= item.textContent!;
+    item.textContent = t(item.dataset.en, item.dataset.zh!);
+  }
+  for (const [id,en,zh] of [
+    ["prev","Previous frame","上一帧"], ["next","Next frame","下一帧"],
+    ["scan","Inspect source frame","查看原素材帧"], ["playhead","Timeline frame","成片帧"],
+    ["offset","Source in","素材入点"], ["frame","Frame","帧"],
+  ]) {
+    el(id).title = t(en,zh);
+    el(id).setAttribute("aria-label", t(en,zh));
+  }
+  document.querySelectorAll(".close").forEach(b => b.setAttribute("aria-label", t("Close","关闭")));
+}
+
+export function explain(code: string) {
+  const reasons: Record<string,string> = {
+    BROWSER: t("Use recent desktop Chrome or Edge with WebCodecs enabled.", "请使用支持 WebCodecs 的新版桌面 Chrome 或 Edge。"),
+    CODEC: t("Cannot decode this video. Try H.264 MP4 in desktop Chrome or Edge.", "浏览器无法解码。请在桌面 Chrome 或 Edge 使用 H.264 MP4。"),
+    SIZE: t("Video dimensions change within a clip.", "同一段视频内的尺寸发生了变化。"),
+    LIMIT: t("This set exceeds 120,000 frames. Try a smaller project.", "视频总帧数超过 12 万帧，请减少素材。"),
+    COUNT: t("Choose one export and 1 to 128 sources.", "请选择一条成片和 1 至 128 份原素材。"),
+    DUPLICATE: t("Each file needs a unique name, including the export.", "每个文件的名字都应不同，包括成片。"),
+    MIXED: t("The frame rates differ. Use one constant rate across all files.", "帧率不同。所有文件需要相同的固定帧率。"),
+    SHORT: t("Each video needs at least three frames.", "每段视频至少需要三帧。"),
+    START: t("Video timestamps need to start at zero.", "视频时间戳应从零开始。"),
+    RATE: t("Use a frame rate between 1 and 120 fps.", "请使用 1 至 120 fps 的视频。"),
+    VFR: t("Uneven timestamps. Convert to a constant frame rate first.", "时间戳不均匀。请先转换为固定帧率。"),
+    DATA: t("The recovered sequence failed its timing checks.", "重建结果未通过时间校验。"),
+  };
+  return reasons[code] || t("Could not read this file. Try H.264 MP4 in desktop Chrome or Edge.", "无法读取文件。请在桌面 Chrome 或 Edge 上试用 H.264 MP4。");
+}
+
+export function range(id: string, frame: number, max: number) {
+  const slider = input(id);
+  slider.max = String(max);
+  slider.value = String(frame);
+  slider.style.setProperty("--pct", 100 * frame / Math.max(1, max) + "%");
+}
+
+export function save(name: string, contents: BlobPart, type: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([contents], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}

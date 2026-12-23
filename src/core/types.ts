@@ -1,0 +1,49 @@
+/** Times are zero-based video frames. All intervals are half open [start, end). */
+export interface Clip {
+  id: string;
+  name: string;
+  fps: number;
+  frameCount: number;
+  width: number;
+  height: number;
+}
+
+/** 16 x 9 row-major, packed 8-bit RGB, one sample for every decoded frame. */
+export const GRID_W = 16;
+export const GRID_H = 9;
+export const STRIDE = GRID_W * GRID_H * 3;
+export interface Track extends Clip {
+  pixels: Uint8Array;
+  /** Optional per-cell brightness changes, captured before rounding RGB. */
+  motion?: Int8Array;
+}
+/** Sparse, bounded previews of the finished video for the timeline. */
+export interface Still {
+  frame: number;
+  image: ImageData;
+}
+
+export interface Candidate {
+  sourceId: string;
+  sourceStart: number;
+  /** Visual similarity from 0 to 1. This is not a calibrated probability. */
+  score: number;
+  /** User-selected placement. A manual edit has no measured similarity. */
+  manual?: boolean;
+}
+
+export interface Segment {
+  start: number;
+  end: number;
+  status: "matched" | "ambiguous" | "missing";
+  /** Only confirmed matches have a selected take. */
+  match: Candidate | null;
+  /** Optional alternatives for human review, including the top result if ambiguous. */
+  alternatives: Candidate[];
+}
+
+export interface Edit {
+  reference: Clip;
+  sources: Clip[];
+  segments: Segment[];
+}
