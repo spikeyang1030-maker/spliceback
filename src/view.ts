@@ -21,6 +21,7 @@ export function translate(toggle = false) {
     ["prev","Previous frame","上一帧"], ["next","Next frame","下一帧"],
     ["scan","Inspect source frame","查看原素材帧"], ["playhead","Timeline frame","成片帧"],
     ["offset","Source in","素材入点"], ["frame","Frame","帧"],
+    ["probe","Compare within this shot","对比镜头内的位置"],
   ]) {
     el(id).title = t(en,zh);
     el(id).setAttribute("aria-label", t(en,zh));
@@ -30,12 +31,22 @@ export function translate(toggle = false) {
 
 export function explain(code: string) {
   const reasons: Record<string,string> = {
+    SESSION: t("Invalid or unsupported project. Use an original SpliceBack project up to 4 MiB.",
+      "项目格式、版本或大小不受支持。请使用 4 MiB 以内的原始项目文件。"),
+    SESSION_FILES: t("Media does not match the saved project. Check that you selected every original and the finished video.",
+      "视频与保存的项目不一致。请检查是否选择了原来的成片及全部原素材。"),
+    SESSION_AMBIGUOUS: t("Several files look identical. Restore their original names before reopening.",
+      "多份素材内容相同。请还原原始文件名后重新打开。"),
+    SESSION_CRYPTO: t("Media verification is unavailable. Use HTTPS or the downloaded app in Chrome or Edge.",
+      "当前无法校验文件。请在 Chrome 或 Edge 上使用 HTTPS 或下载的离线版。"),
     BROWSER: t("Use recent desktop Chrome or Edge with WebCodecs enabled.", "请使用支持 WebCodecs 的新版桌面 Chrome 或 Edge。"),
     CODEC: t("Cannot decode this video. Try H.264 MP4 in desktop Chrome or Edge.", "浏览器无法解码。请在桌面 Chrome 或 Edge 使用 H.264 MP4。"),
     SIZE: t("Video dimensions change within a clip.", "同一段视频内的尺寸发生了变化。"),
     LIMIT: t("This set exceeds 120,000 frames. Try a smaller project.", "视频总帧数超过 12 万帧，请减少素材。"),
     COUNT: t("Choose one export and 1 to 128 sources.", "请选择一条成片和 1 至 128 份原素材。"),
     DUPLICATE: t("Each file needs a unique name, including the export.", "每个文件的名字都应不同，包括成片。"),
+    NAME: t("Use filenames up to 255 characters without colons, path separators or control characters.",
+      "文件名请控制在 255 字符以内，去除冒号、路径分隔符和控制字符。"),
     MIXED: t("The frame rates differ. Use one constant rate across all files.", "帧率不同。所有文件需要相同的固定帧率。"),
     SHORT: t("Each video needs at least three frames.", "每段视频至少需要三帧。"),
     START: t("Video timestamps need to start at zero.", "视频时间戳应从零开始。"),

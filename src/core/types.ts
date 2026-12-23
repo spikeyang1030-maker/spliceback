@@ -16,6 +16,8 @@ export interface Track extends Clip {
   pixels: Uint8Array;
   /** Optional per-cell brightness changes, captured before rounding RGB. */
   motion?: Int8Array;
+  /** Packed changes in the two local brightness gradients for proxy review. */
+  detail?: Uint8Array;
 }
 /** Sparse, bounded previews of the finished video for the timeline. */
 export interface Still {

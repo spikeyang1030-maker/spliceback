@@ -105,10 +105,18 @@ dialog select,dialog input[type=text]{width:100%;margin-top:7px;font-weight:400}
 .drop span{color:var(--dim);font-weight:400}
 .drop input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:pointer}
 .drop.over,.drop:hover,.drop:focus-within{border-color:var(--lime);background:#242f25}
-#fileList{max-height:140px;overflow:auto}
-#fileList button{width:100%;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+#fileList,#selectedMedia,#assetList{max-height:140px;overflow:auto}
+#fileList button,#selectedMedia button{width:100%;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+#assetList{font:12px/1.7 var(--mono);overflow-wrap:anywhere;color:var(--dim);margin-top:6px}
+.resume{color:var(--lime);margin:16px 0;width:100%}
 #review{width:min(700px,95%)}
 .pair video{aspect-ratio:16/9}
+.compare{position:relative}
+.compare canvas{position:absolute;inset:0;width:100%;height:100%;background:black;object-fit:contain}
+.compareControls span{font:12px var(--mono)}
+#diff[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
+#pending,#changed{color:var(--lime)}
+#replace{color:#ffaf98}
 #review .controls{padding:0}
 #frame{width:100px}
 summary{cursor:pointer}
@@ -139,8 +147,11 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   #strip{height:54px}
   #strip span{margin:3px 5px 5px;font-size:11px}
   .trackBar,.listTop{gap:5px}
+  .listTop{flex-wrap:wrap}
   #result{font-size:12px}
   .project{gap:6px}
+  .project strong{flex-basis:100%;order:-1}
+  .project{flex-wrap:wrap}
   footer{align-items:flex-start;flex-direction:column;gap:6px}
   dialog{padding:16px}
 }

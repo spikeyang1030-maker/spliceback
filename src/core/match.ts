@@ -1,5 +1,6 @@
 import { indexFrames } from "./frame-index.ts";
 import { confirmsTiming } from "./motion.ts";
+import { resolveProxies, type Reviewed } from "./proxy.ts";
 import { STRIDE, type Candidate, type Segment, type Track } from "./types.ts";
 
 // Constant speed at equal frame rates gives one invariant per edit:
@@ -118,7 +119,7 @@ function step(reference: Track, sources: Track[], frame: number, limit: number,
 }
 
 function review(reference: Track, sources: Track[], start: number, end: number,
-                chosen: Placement, votes: Vote[], limits: Float32Array): Segment {
+                chosen: Placement, votes: Vote[], limits: Float32Array): Reviewed {
   // Verify whole intervals, including both neighbours of the winning offset.
   // A source that ends inside the interval cannot be offered for replacement.
   const options = new Map<number, Placement>();
@@ -163,9 +164,11 @@ function review(reference: Track, sources: Track[], start: number, end: number,
   const still = top.candidate.sourceStart + Math.floor((end - start) / 2);
   let baseline = 0;
   for (let t = start; t < end; t++) baseline += error(reference, t, top.track, still);
-  if (baseline / (end - start) <= top.loss + tolerance ||
-      (tied.length > 1 && !confirmsTiming(reference, start, end, tied))) {
-    return { start, end, status: "ambiguous", match: null, alternatives: tied.slice(0, 4).map(r => r.candidate) };
+  const staticFit = baseline / (end - start) <= top.loss + tolerance;
+  if (staticFit || (tied.length > 1 && !confirmsTiming(reference, start, end, tied))) {
+    const competitors = tied.map(r => r.candidate);
+    return { start, end, status: "ambiguous", match: null, alternatives: competitors.slice(0, 4),
+      competitors, staticFit };
   }
   return {
     start, end, status: "matched", match: top.candidate,
@@ -247,7 +250,7 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
     if (start % (BLOCK * 8) === 0) onProgress?.(0.5 + 0.3 * start / count);
   }
 
-  const timeline: Segment[] = [];
+  const timeline: Reviewed[] = [];
   let end = count;
   for (let path: Path | null = best(paths); path; path = path.previous) {
     const { start, placement } = path;
@@ -257,6 +260,7 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
     end = start;
     if (timeline.length % 32 === 0) onProgress?.(1 - 0.2 * end / count);
   }
+  const shots = coalesce(resolveProxies(timeline.reverse(), reference, sources));
   onProgress?.(1);
-  return coalesce(timeline.reverse());
+  return shots;
 }

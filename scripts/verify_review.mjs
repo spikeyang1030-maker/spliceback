@@ -62,6 +62,10 @@ async function imports(page) {
   await ready(page);
   assert.equal(await page.locator("#title").textContent(), reference);
   const partial = await readEdit(page);
+  await page.click("#pending");
+  await videoFrame(page, "first", last.start);
+  assert.ok(await page.isDisabled("#diff"), "Cannot compare a missing source");
+  await page.keyboard.press("Escape");
   for (const cut of cuts) {
     for (let i = cut.start; i < cut.end; i++) {
       if (cut.source === last.source) {
@@ -138,8 +142,42 @@ async function review(page, original) {
   const replacement = cuts[0].source;
   await page.locator("#shots tr").last().locator("button").click();
   await videoFrame(page, "first", last.start);
+  await videoFrame(page, "take", last.sourceStart);
+  await page.locator("#probe").press("End");
+  await videoFrame(page, "first", last.end-1);
+  await videoFrame(page, "take", last.sourceStart + last.end - last.start - 1);
+  assert.equal(await page.inputValue("#frame"),String(last.sourceStart));
+  await page.locator("#probe").press("Home");
+  await videoFrame(page, "first", last.start);
+  await videoFrame(page, "take", last.sourceStart);
+  await page.click("#diff");
+  await page.locator("#delta").waitFor();
+  await page.fill("#frame", "");
+  assert.ok(await page.isHidden("#delta"));
+  assert.ok(await page.isDisabled("#probe"));
+  assert.ok(await page.isDisabled("#diff"));
+  await page.fill("#frame", String(last.sourceStart));
+  await page.locator("#delta").waitFor();
+  const meanRed = () => page.locator("#delta").evaluate(canvas => {
+    const data = canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+    let sum = 0;
+    for (let i=0; i<data.length; i+=4) sum += data[i];
+    return sum/(data.length/4);
+  });
+  const aligned = await meanRed();
+  assert.ok(aligned < 45);
   await page.selectOption("#choice", { label: replacement });
   const length = await videoFrame(page, "take", 0);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#delta");
+    const pixels = canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+    let sum = 0;
+    for (let i=0; i<pixels.length; i+=4) sum += pixels[i];
+    return sum > 100 * pixels.length/4;
+  });
+  assert.ok(await meanRed() > aligned + 50, "the proposed source must visibly change the difference image");
+  await page.click("#diff");
+  assert.ok(await page.isHidden("#delta"));
   const maximum = length - (last.end - last.start);
   assert.equal(Number(await page.getAttribute("#frame", "max")), maximum);
   for (const invalid of ["-1", "0.5", String(maximum + 1), ""]) {
@@ -162,6 +200,11 @@ async function review(page, original) {
     assert.equal(updated[i].score, null);
   }
   await page.click("#split");
+  assert.equal(await page.locator("#shots tr").count(), cuts.length + 1);
+  assert.deepEqual(await readEdit(page), updated);
+  await page.click("#example");
+  await page.locator("#discard").waitFor();
+  await page.click("#keep");
   assert.equal(await page.locator("#shots tr").count(), cuts.length + 1);
   assert.deepEqual(await readEdit(page), updated);
   await page.click("#undo");

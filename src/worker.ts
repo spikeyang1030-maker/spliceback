@@ -1,20 +1,34 @@
 import type { Clip, Edit, Still, Track } from "./core/types.ts";
 import { MAX_FRAMES, MAX_SOURCES, sharedRate, validateEdit } from "./core/timing.ts";
 import { matchTimeline } from "./core/match.ts";
-import { decode } from "./media.ts";
+import { validName, nameKey } from "./core/session.ts";
+import { decode, reopen } from "./media.ts";
 
-function clip({ pixels: _, motion: __, ...rest }: Track): Clip { return rest; }
+function clip({ pixels: _, motion: __, detail: ___, ...rest }: Track): Clip { return rest; }
 
-self.onmessage = async (event: MessageEvent<File[]>) => {
-  const files = event.data;
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>) => {
+  const files = Array.isArray(event.data) ? event.data : event.data.files;
   let current = "";
   try {
     if (files.length < 2 || files.length > MAX_SOURCES + 1) throw new Error("COUNT");
-    if (new Set(files.map(f => f.name.toLowerCase())).size !== files.length) throw new Error("DUPLICATE");
+    if (files.some(f => !validName(f.name))) throw new Error("NAME");
+    if (new Set(files.map(f => nameKey(f.name))).size !== files.length) throw new Error("DUPLICATE");
     let budget = MAX_FRAMES;
     const tracks: Track[] = [];
     const groups: number[][] = [];
     const stills: Still[] = [];
+    if (!Array.isArray(event.data)) {
+      const {edit} = event.data;
+      validateEdit(edit);
+      const clips = [edit.reference,...edit.sources];
+      for (const [index,file] of files.entries()) {
+        current = file.name;
+        self.postMessage({type:"decode", index, p:0});
+        await reopen(file, clips[index], index === 0 ? stills : undefined);
+      }
+      self.postMessage({type:"done", edit, stills});
+      return;
+    }
     for (const [index, file] of files.entries()) {
       current = file.name;
       const progress = (p: number) => self.postMessage({ type: "decode", index, p });

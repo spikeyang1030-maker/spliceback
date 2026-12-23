@@ -73,10 +73,9 @@ non-overlapping intervals, the matcher allows an extra 0.35 levels for
 individual encodes of the same footage. Only matched segments receive an
 automatic selection.
 
-There is one more check for near ties in overlapping parts of the same file.
-Both videos must have the same dimensions. A heavily compressed proxy can
-shift the apparent motion by one frame, so ties across different resolutions
-stay open for review. The decoder keeps a signed byte per cell for the change in mean brightness
+There are two further checks for near ties in overlapping parts of the same
+file. When both videos have the same dimensions, the decoder uses a signed
+byte per cell for the change in mean brightness
 since the previous frame, clipped to ±2 levels and multiplied by 32 before
 rounding. For intervals of at least 24 frames, the matcher compares the
 cosine similarity of these changes, skipping the cut itself. It accepts the
@@ -84,6 +83,12 @@ visual leader only when its motion score is at least 0.20 and beats every
 tied neighbour by 0.06 or more. This check cannot switch files, select a
 different winner or override the still-frame test. The thresholds are
 heuristics. [The field test](field.md) includes a low-motion coastline.
+
+When dimensions differ, compression can displace apparent brightness
+changes by a frame. The [proxy check](detail.md) instead compares changes
+in local contrast across halves of each cell. It tests neighboring offsets
+and rejects timing that is contradicted by a short part of the shot.
+Cross-file ties, stills and nearby same-file jumps stay open.
 
 Review repeated patterns, slow movement and duplicate
 takes before [exporting](export.md). A cropped, heavily graded or overlaid

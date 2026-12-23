@@ -24,13 +24,18 @@ function cuts(edit: Edit) {
 }
 
 // Encode the original path components exactly once, including literal % and #.
-function mediaPrefix(root: string): string {
+function localFolder(root: string): string {
   const path = root.trim().replaceAll("\\", "/");
   if (!path) return "";
-  const drive = path.match(/^[a-z]:\//i)?.[0];
-  if (!drive && !/^\/(?!\/)/.test(path)) {
+  if (!/^[a-z]:\//i.test(path) && !/^\/(?!\/)/.test(path)) {
     throw new Error("Enter an absolute local folder such as C:\\Media or /Volumes/Media.");
   }
+  return path.replace(/\/+$/, "") + "/";
+}
+function mediaPrefix(root: string): string {
+  const path = localFolder(root);
+  if (!path) return "";
+  const drive = path.match(/^[a-z]:\//i)?.[0];
   const parts = path.slice(drive?.length ?? 1).split("/").filter(Boolean);
   const folder = parts.map(part => encodeURIComponent(part) + "/").join("");
   return new URL(`file:///${drive ?? ""}${folder}`).href;
@@ -125,6 +130,71 @@ ${items.join("\n")}
   </sequence>
 </xmeml>
 `;
+}
+
+/** MLT uses inclusive out points and plain filesystem paths. Each entry
+ * trims a reusable, full-length source chain, preserving the handles. */
+export function toMlt(edit: Edit, mediaRoot = ""): string {
+  const list = cuts(edit);
+  const folder = localFolder(mediaRoot);
+  const {width, height, frameCount, fps} = edit.reference;
+  const denominator = Number.isInteger(fps) ? 1 : 1001;
+  const numerator = Math.round(fps * denominator);
+  const gcd = (a:number,b:number):number => b ? gcd(b,a % b) : a;
+  const ratio = gcd(width,height);
+  const id = new Map<string,string>();
+  const chains:string[] = [], bin:string[] = [], entries:string[] = [];
+  for (const {clip,input,output} of list) {
+    if (!id.has(clip.id)) {
+      if (clip.name.includes(":")) throw new Error("NAME");
+      const key = "chain" + id.size;
+      id.set(clip.id,key);
+      chains.push(
+        '  <chain id="' + key + '" out="' + (clip.frameCount-1) + '">',
+        '    <property name="length">' + clip.frameCount + '</property>',
+        '    <property name="resource">' + xml(folder + clip.name) + '</property>',
+        '    <property name="mlt_service">avformat</property>',
+        '    <property name="audio_index">-1</property>',
+        '    <property name="shotcut:caption">' + xml(clip.name) + '</property>',
+        '  </chain>',
+      );
+      bin.push('    <entry producer="' + key + '" in="0" out="' + (clip.frameCount-1) + '"/>');
+    }
+    entries.push('    <entry producer="' + id.get(clip.id) + '" in="' + input + '" out="' + (output-1) + '"/>');
+  }
+  const end = frameCount - 1;
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<mlt LC_NUMERIC="C" title="SpliceBack">',
+    '  <profile width="' + width + '" height="' + height + '" progressive="1" sample_aspect_num="1" sample_aspect_den="1"' +
+      ' display_aspect_num="' + width/ratio + '" display_aspect_den="' + height/ratio + '"' +
+      ' frame_rate_num="' + numerator + '" frame_rate_den="' + denominator + '" colorspace="709"/>',
+    ...chains,
+    '  <playlist id="main_bin">',
+    '    <property name="xml_retain">1</property>',
+    ...bin,
+    '  </playlist>',
+    '  <producer id="black" out="' + end + '">',
+    '    <property name="length">' + frameCount + '</property>',
+    '    <property name="resource">black</property>',
+    '    <property name="mlt_service">color</property>',
+    '  </producer>',
+    '  <playlist id="background">',
+    '    <entry producer="black" in="0" out="' + end + '"/>',
+    '  </playlist>',
+    '  <playlist id="playlist0">',
+    '    <property name="shotcut:video">1</property>',
+    '    <property name="shotcut:name">V1</property>',
+    ...entries,
+    '  </playlist>',
+    '  <tractor id="tractor0" in="0" out="' + end + '">',
+    '    <property name="shotcut">1</property>',
+    '    <property name="shotcut:projectAudioChannels">2</property>',
+    '    <track producer="background"/>',
+    '    <track producer="playlist0" hide="audio"/>',
+    '  </tractor>',
+    '</mlt>', '',
+  ].join("\n");
 }
 
 // CSV quoting alone doesn't stop spreadsheet applications from evaluating formulas.

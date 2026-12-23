@@ -2,15 +2,18 @@
 // Score the built app's automatic OTIO export. Only the media enters Chrome.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
 
-const root = new URL("../.cache/random/", import.meta.url);
-const html = new URL("../dist/SpliceBack.html", import.meta.url);
+const external = Boolean(process.argv[2]);
+const root = external ? pathToFileURL(resolve(process.argv[2]) + sep) : new URL("../.cache/random/", import.meta.url);
+const html = process.argv[3] ? pathToFileURL(resolve(process.argv[3])) : new URL("../dist/SpliceBack.html", import.meta.url);
+const media = external ? root : new URL("../field/",root);
 const plan = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
 const profiles = ["normal", "proxy"];
 const edits = Object.entries(plan.edits);
-assert.equal(edits.length, 16);
+assert.equal(edits.length, external ? 12 : 16);
 assert.equal(plan.fps, 24);
 assert.equal(plan.sourceFrames, 144);
 assert.deepEqual(Object.keys(plan.profiles).sort(), profiles);
@@ -20,7 +23,7 @@ async function exportEdit(page, reference, sources) {
   await page.locator('body[data-state="ready"]').waitFor();
   await page.locator("#open").click();
   await page.locator("#refFile").setInputFiles(fileURLToPath(new URL(reference, root)));
-  const files = sources.map(name => fileURLToPath(new URL("../field/" + name, root)));
+  const files = sources.map(name => fileURLToPath(new URL(name, media)));
   await page.locator("#srcFiles").setInputFiles(files);
   await page.locator("#start").click();
   await page.locator('body:is([data-state="ready"],[data-state="error"])').waitFor();
@@ -68,8 +71,8 @@ function readCuts(otio, reference, edit) {
 
 function checkPlan(name, edit) {
   assert.match(name, /^edit-\d{2}$/);
-  assert.equal(edit.sources.length, 3);
-  assert.equal(new Set(edit.sources).size, 3);
+  assert.equal(edit.sources.length, external ? 6 : 3);
+  assert.equal(new Set(edit.sources).size, edit.sources.length);
   for (const source of edit.sources) assert.match(source, /^[\w-]+\.mp4$/);
   assert.equal(edit.cuts.length, 8);
   let cursor = 0;
@@ -157,10 +160,11 @@ try {
       if (c.correct === c.frames && !c.missedCuts && !c.extraCuts) sum.perfect++;
     }
   }
-  assert.equal(records.length, 32);
+  assert.equal(records.length, edits.length * 2);
   assert.equal(totals.normal.frames, totals.proxy.frames);
   const summary = { seed: plan.seed, chrome: browser.version(), fps: plan.fps, profiles: plan.profiles, totals };
-  await writeFile(new URL("results.json", root), JSON.stringify({ ...summary, records }, null, 2) + "\n");
+  const output = process.argv[4] ? pathToFileURL(resolve(process.argv[4])) : new URL("results.json",root);
+  await writeFile(output, JSON.stringify({ ...summary, records }, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
   for (const [profile, s] of Object.entries(totals)) {
     console.error(profile, s.correct + "/" + s.frames, "frames correct,", s.unlinked, "unlinked,",

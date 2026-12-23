@@ -1,11 +1,13 @@
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, splitAt } from "./core/review.ts";
 import { clock } from "./core/timing.ts";
+import { difference } from "./difference.ts";
 import { button, dialog, el, input, range, show, t, video, write } from "./view.ts";
 
 const ref = video("ref"), take = video("source");
 const palette = ["#ffb27d", "#7bd9d4", "#b3adff", "#ef91b6", "#ecda79", "#99d992"];
 let edit: Edit;
+let checkpoint: Edit;
 let urls = new Map<string, string>();
 let index = 0, frame = 0, inspect: number | null = null;
 let isSample = false;
@@ -14,6 +16,9 @@ let animation = 0;
 let previews: Still[] = [];
 
 export function currentEdit() { return edit; }
+export function changed() { return !!edit && edit !== checkpoint; }
+export function markSaved() { checkpoint = edit; show("changed",false); }
+export function currentFrame() { return frame; }
 export function sampleOpen() { return isSample; }
 
 function source(id: string): Clip {
@@ -214,6 +219,8 @@ export function redraw() {
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
   const missing = segments.filter(s=>!s.match).length;
+  show("pending", missing > 0);
+  show("changed",changed());
   el("result").classList.toggle("warn", !!missing);
   write("result", missing ? t(missing+" to review",missing+" 段待确认") :
     t("✓ "+segments.length+" / "+segments.length+" linked","✓ 已链接 "+segments.length+" / "+segments.length));
@@ -232,18 +239,20 @@ export function redraw() {
   update(frame);
 }
 
-export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[]) {
+export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0) {
   ref.pause();
   for (const url of urls.values()) URL.revokeObjectURL(url);
   urls = new Map([result.reference,...result.sources].map((clip,i) => [clip.id, URL.createObjectURL(files[i])]));
   edit = result;
+  checkpoint = result;
   previews = stills;
   show("workspace", true);
   history = [];
-  frame = index = 0;
+  frame = position;
+  index = 0;
   inspect = null;
   isSample = sample;
-  seek(ref, edit.reference.id, 0);
+  seek(ref, edit.reference.id, frame);
   redraw();
 }
 
@@ -267,10 +276,21 @@ button("split").onclick = () => revise(splitAt(edit,index,frame));
 
 const choice = el<HTMLSelectElement>("choice");
 let options: Array<Candidate|null> = [];
+const probe = input("probe");
+const first = video("first"), compare = video("take");
+const delta = el<HTMLCanvasElement>("delta");
+button("pending").onclick = () => {
+  const shots = edit.segments;
+  for (let i = 1; i <= shots.length; i++) {
+    const s = shots[(index + i) % shots.length];
+    if (!s.match) { jump(s.start); openReview(); return; }
+  }
+};
 function openReview() {
   const s = edit.segments[index];
   write("reviewTitle", t("Review shot ", "复核镜头 ") + (index+1));
-  seek(video("first"), edit.reference.id, s.start);
+  range("probe", 0, s.end - s.start - 1);
+  button("diff").setAttribute("aria-pressed","false");
   choice.replaceChildren();
   options = [];
   function add(label: string, c: Candidate | null) {
@@ -295,19 +315,54 @@ function select() {
     const s = edit.segments[index];
     input("frame").max = String(source(c.sourceId).frameCount - (s.end-s.start));
     input("frame").valueAsNumber = c.sourceStart;
-    preview();
-  } else {
-    button("apply").disabled = false;
-    seek(video("take"), edit.reference.id, frame);
+  } else button("diff").setAttribute("aria-pressed","false");
+  button("diff").disabled = !c;
+  preview();
+}
+function compareFrames() {
+  if (!button("diff").disabled && button("diff").getAttribute("aria-pressed") === "true" &&
+      !first.seeking && !compare.seeking && first.readyState >= 2 && compare.readyState >= 2) {
+    difference(first, compare, delta);
+    delta.hidden = false;
   }
 }
-function preview() {
-  const field = input("frame"), c = options[choice.selectedIndex]!;
-  button("apply").disabled = !field.value || !field.validity.valid;
-  if (button("apply").disabled) return;
-  range("offset", field.valueAsNumber, Number(field.max));
-  seek(video("take"), c.sourceId, field.valueAsNumber);
+first.onseeked = compare.onseeked = compareFrames;
+function compareHint() {
+  const diff = button("diff").getAttribute("aria-pressed") === "true";
+  if (!diff) delta.hidden = true;
+  write("compareHint", diff ? t("Bright areas on the right show changes, amplified 4×. Compression and subtitles also show up.",
+    "右侧将差异放大 4 倍，越亮表示差异越大。压缩噪声和字幕也会显示。") :
+    t("Scrub to compare the finished shot (left) and proposed take (right). The in point stays fixed.",
+      "拖动上方滑块，同时查看左侧成片和右侧候选素材。入点保持不变。"));
 }
+button("diff").onclick = () => {
+  const diff = button("diff");
+  diff.setAttribute("aria-pressed", String(diff.getAttribute("aria-pressed") !== "true"));
+  compareHint();
+  compareFrames();
+};
+function preview() {
+  const field = input("frame"), c = options[choice.selectedIndex];
+  const n = probe.valueAsNumber, shot = edit.segments[index];
+  const length = shot.end - shot.start;
+  button("apply").disabled = !!c && (!field.value || !field.validity.valid);
+  probe.disabled = button("apply").disabled;
+  button("diff").disabled = !c || probe.disabled;
+  if (probe.disabled) {
+    delta.hidden = true;
+    write("compareHint",t("Enter a whole frame between 0 and " + field.max + ".",
+      "请输入 0 至 " + field.max + " 之间的整数帧号。"));
+    return;
+  }
+  compareHint();
+  range("probe", n, length-1);
+  write("compareAt", (n+1)+" / "+length);
+  seek(first, edit.reference.id, shot.start + n);
+  if (!c) { seek(compare, edit.reference.id, shot.start + n); return; }
+  range("offset", field.valueAsNumber, Number(field.max));
+  seek(compare, c.sourceId, field.valueAsNumber + n);
+}
+probe.oninput = preview;
 choice.onchange = select;
 input("offset").oninput = () => { input("frame").value = input("offset").value; preview(); };
 input("frame").oninput = preview;

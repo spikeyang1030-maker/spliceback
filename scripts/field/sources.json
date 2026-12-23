@@ -1,0 +1,50 @@
+{
+  "station": {
+    "creator": "Taurus Media Technik",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_station2_1080p25.y4m.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Video_Codec_Test_station2_1080p25.y4m.webm",
+    "bytes": 8012060,
+    "sha256": "f8cf717d8ffa3a1645c462c040754e108d0d4e683f1e82a1c9a9140d00f66be3"
+  },
+  "clock": {
+    "creator": "Darklanlan",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mechanical_movement_of_pendulum_clock.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Mechanical_movement_of_pendulum_clock.webm",
+    "bytes": 4084050,
+    "sha256": "069d9a266f584f14f009a2bc7d2e7fbc20cc87bdffebb8be87573ca939d2eb8b"
+  },
+  "skyline": {
+    "creator": "Tomtoom03",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm",
+    "bytes": 12711632,
+    "sha256": "c4602254b817bcf58147fa5af1d335ae5e3bcce3be688eec94e482e76dd50bbc"
+  },
+  "takeoff": {
+    "creator": "Shyamal",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Takeoff_Kolkata.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Takeoff_Kolkata.webm",
+    "bytes": 16571617,
+    "sha256": "7c3381511be407de82786126d721060711f82e5fd914e7eff8682ad839533a38"
+  },
+  "turbines": {
+    "creator": "Wikideas1",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Wind_farm_video.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Wind_farm_video.webm",
+    "bytes": 11898039,
+    "sha256": "bd2e3536a077d4111c1272f75687ccc3ce8859277f06ea396379b32680d7c8a0"
+  },
+  "candle": {
+    "creator": "Jahobr",
+    "license": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Blue_candle_burning.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Blue_candle_burning.webm",
+    "bytes": 393144,
+    "sha256": "58c7134d0e990f303b01a2e13c85a4ebf2a59544528efc1b536dafa6361de884"
+  }
+}

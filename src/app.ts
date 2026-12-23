@@ -1,6 +1,8 @@
 import { zipSync, strToU8 } from "fflate";
-import { toCsv, toOtio, toXmeml } from "./core/export.ts";
-import { currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
+import type { Edit } from "./core/types.ts";
+import { enableProjects } from "./projects.ts";
+import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
+import { changed, currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
 declare const WORKER_SOURCE: string;
@@ -8,6 +10,7 @@ declare const DEMO: {name: string, data: string}[];
 
 let reference: File | undefined;
 let sources: File[] = [];
+let activeFiles: File[] = [];
 let task: Worker | null = null;
 let workerUrl = "";
 let failure: { code: string, file: string } | null = null;
@@ -52,7 +55,18 @@ function fail(code: string, file = "") {
   failure = {code,file};
   state();
 }
-function recover(files: File[], sample: boolean) {
+function recover(files: File[], sample: boolean, session?: {edit: Edit, frame:number}, confirmed = false) {
+  if (!confirmed && changed()) {
+    const warning = dialog("discard");
+    video("ref").pause();
+    button("replace").onclick = () => {
+      warning.close();
+      recover(files,sample,session,true);
+    };
+    warning.onclose = () => { button("replace").onclick = null; };
+    warning.showModal();
+    return;
+  }
   stop();
   dialog("input").close();
   video("ref").pause();
@@ -77,19 +91,25 @@ function recover(files: File[], sample: boolean) {
           break;
         case "done":
           stop();
-          openEdit(data.edit, files, sample, data.stills);
+          activeFiles = files;
+          openEdit(data.edit, files, sample, data.stills, session?.frame ?? 0);
           if (sample) { reference = undefined; sources = []; }
+          else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
           state();
           break;
         case "error": fail(data.message, data.file); break;
       }
     };
-    worker.postMessage(files);
+    worker.postMessage(session ? {files,edit:session.edit} : files);
     state();
   } catch { fail("BROWSER"); }
 }
 button("cancel").onclick = () => { stop(); state(); if (!currentEdit()) openFiles(); };
+button("keep").onclick = () => dialog("discard").close();
+window.addEventListener("beforeunload", event => {
+  if (changed()) { event.preventDefault(); event.returnValue = true; }
+});
 
 function fileLabels() {
   write("refLabel", reference?.name ?? t("Drop one file or click to browse","拖入一个文件或点击选择"));
@@ -153,9 +173,15 @@ button("save").onclick = () => {
   try {
     if (format.value === "csv") save(name, toCsv(edit), "text/csv;charset=utf-8");
     if (format.value === "xml") save(name, toXmeml(edit,folder), "application/xml");
+    if (format.value === "mlt") save(name, toMlt(edit,folder), "application/xml");
     if (format.value === "otio") save(name, toOtio(edit,folder), "application/json");
     dialog("output").close();
-  } catch {
+  } catch (error) {
+    if ((error as Error).message === "NAME") {
+      write("exportError", t("Remove colons from the media filenames before exporting to MLT.",
+        "MLT 导出不支持带有冒号的素材文件名，请先重命名。"));
+      return;
+    }
     write("exportError", t("Check the folder path. Enter an absolute local path or leave it blank.",
       "请检查文件夹路径。使用本机绝对路径，或留空。"));
   }
@@ -165,5 +191,6 @@ for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
   close.onclick = () => close.closest("dialog")!.close();
 }
 button("lang").onclick = () => { translate(true); redraw(); state(); };
+enableProjects(() => activeFiles, sampleMedia, (saved,sample) => recover(saved.files,sample,saved));
 translate();
 recover(sampleMedia(),true);

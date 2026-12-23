@@ -1,7 +1,49 @@
-import { BlobSource, Input, MP4, QTFF, WEBM, VideoSampleSink } from "mediabunny";
+import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, WEBM, VideoSampleSink } from "mediabunny";
 import { GRID_H, GRID_W, STRIDE } from "./core/types.ts";
-import type { Still, Track } from "./core/types.ts";
+import type { Clip, Still, Track } from "./core/types.ts";
 import { frameRates } from "./core/timing.ts";
+import { DetailSampler, DETAIL_STRIDE } from "./core/detail.ts";
+
+/** A saved project already contains the user's decisions. Verify the timing
+ * against packet metadata, then rebuild only the reference filmstrip. */
+export async function reopen(file: File, clip: Clip, stills?: Still[]): Promise<void> {
+  const input = new Input({ formats: [MP4, QTFF, WEBM], source: new BlobSource(file) });
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video || !(await video.canDecode())) throw new Error("CODEC");
+    if (await video.getDisplayWidth() !== clip.width || await video.getDisplayHeight() !== clip.height) {
+      throw new Error("SESSION_FILES");
+    }
+    const timestamps: number[] = [];
+    const sink = new EncodedPacketSink(video);
+    for await (const packet of sink.packets(undefined, undefined, { metadataOnly:true })) {
+      if (timestamps.length >= clip.frameCount) throw new Error("SESSION_FILES");
+      timestamps.push(packet.timestamp);
+    }
+    // B-frames may arrive in decode order.
+    timestamps.sort((a,b) => a-b);
+    if (timestamps.length !== clip.frameCount || !frameRates(timestamps).includes(clip.fps)) {
+      throw new Error("SESSION_FILES");
+    }
+    if (!stills) return;
+    const frames = new VideoSampleSink(video);
+    const canvas = new OffscreenCanvas(GRID_W * 12, GRID_H * 12);
+    const context = canvas.getContext("2d", { willReadFrequently:true, alpha:false });
+    if (!context) throw new Error("BROWSER");
+    const stride = Math.max(1, Math.round(.2 * clip.fps), Math.ceil(clip.frameCount / 256));
+    const points = timestamps.filter((_,i) => !(i % stride)).map(t => t + .25 / clip.fps);
+    for await (const sample of frames.samplesAtTimestamps(points)) {
+      if (!sample) continue;
+      try {
+        sample.draw(context, 0, 0, canvas.width, canvas.height);
+        stills.push({
+          frame: Math.round((sample.timestamp - timestamps[0]) * clip.fps),
+          image: context.getImageData(0,0,canvas.width,canvas.height),
+        });
+      } finally { sample.close(); }
+    }
+  } finally { input.dispose(); }
+}
 
 /** Decode once, in display order. Keep signatures only, never the high-resolution frames. */
 export async function decode(file: File, id: string, budget: number, progress: (fraction: number) => void,
@@ -25,6 +67,8 @@ export async function decode(file: File, id: string, budget: number, progress: (
     const cells = GRID_W * GRID_H;
     const previous = new Float32Array(cells);
     const deltas: Int8Array[] = [];
+    const details: Uint8Array[] = [];
+    const sampler = new DetailSampler();
     const batch = 512;
     let width = 0, height = 0;
     for await (const sample of sink.samples()) {
@@ -45,7 +89,9 @@ export async function decode(file: File, id: string, budget: number, progress: (
         if (i % batch === 0) {
           pages.push(new Uint8Array(batch * STRIDE));
           deltas.push(new Int8Array(batch * cells));
+          details.push(new Uint8Array(batch * DETAIL_STRIDE));
         }
+        sampler.sample(rgba, details[details.length - 1], (i % batch) * DETAIL_STRIDE);
         const page = pages[pages.length - 1];
         let j = (i % batch) * STRIDE;
         for (let y = 0; y < h; y += scale) {
@@ -80,14 +126,17 @@ export async function decode(file: File, id: string, budget: number, progress: (
     const frameCount = timestamps.length;
     const pixels = new Uint8Array(frameCount * STRIDE);
     const motion = new Int8Array(frameCount * cells);
+    const detail = new Uint8Array(frameCount * DETAIL_STRIDE);
     pages.forEach((p,i) => {
       const offset = i * batch * STRIDE;
       pixels.set(p.subarray(0, pixels.length - offset), offset);
       const first = i * batch * cells;
       motion.set(deltas[i].subarray(0, motion.length - first), first);
+      const base = i * batch * DETAIL_STRIDE;
+      detail.set(details[i].subarray(0, detail.length - base), base);
     });
     progress(1);
-    return { id, name: file.name, rates, fps: rates[0], frameCount, width, height, pixels, motion };
+    return { id, name: file.name, rates, fps: rates[0], frameCount, width, height, pixels, motion, detail };
   } finally {
     input.dispose();
   }

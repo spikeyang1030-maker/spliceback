@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toCsv, toOtio, toXmeml } from "../src/core/export.ts";
+import { toCsv, toMlt, toOtio, toXmeml } from "../src/core/export.ts";
 import type { Edit } from "../src/core/types.ts";
 
 function example(fps = 24): Edit {
@@ -94,8 +94,26 @@ test("manual matches use the selected frames without reporting a similarity scor
   assert.equal(toCsv(edit).split("\r\n")[1], '0,10,matched,"A & B #1%.mov",110,120,');
 });
 
+test("MLT links whole chains and converts a one-frame fallback to inclusive in and out", () => {
+  const plan = example(30000/1001);
+  const mlt = toMlt(plan, "C:\\电影 & media");
+  assert.match(mlt, /frame_rate_num="30000" frame_rate_den="1001"/);
+  assert.match(mlt, /display_aspect_num="16" display_aspect_den="9"/);
+  assert.ok(mlt.includes("C:/电影 &amp; media/A &amp; B #1%.mov"));
+  assert.equal(mlt.match(/<chain id=/g)?.length, 2);
+  assert.ok(mlt.includes('<property name="xml_retain">1</property>'));
+  assert.ok(mlt.includes('<chain id="chain0" out="119">'));
+  const track = mlt.split('<playlist id="playlist0">')[1].split('</playlist>')[0];
+  assert.deepEqual([...track.matchAll(/<entry producer="(.*?)" in="(\d+)" out="(\d+)"/g)].map(x=>x.slice(1)),
+    [["chain0","110","119"],["chain1","10","10"],["chain1","11","19"],["chain0","0","9"]]);
+  assert.ok(mlt.includes('<tractor id="tractor0" in="0" out="29">'));
+  assert.throws(()=>toMlt(plan,"relative"));
+  plan.sources[0].name = "color:blue.mp4";
+  assert.throws(()=>toMlt(plan), /NAME/);
+});
+
 test("refuse invalid edits rather than silently shifting the timeline", () => {
-  for (const write of [toOtio, toXmeml, toCsv]) {
+  for (const write of [toOtio, toXmeml, toCsv, toMlt]) {
     const edit = example();
     edit.segments[0].match!.sourceStart++;
     assert.throws(() => write(edit));

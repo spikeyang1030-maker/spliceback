@@ -1,6 +1,7 @@
 // Run after npm run build. Use installed Chrome for the demo's H.264 decoder.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
@@ -82,14 +83,25 @@ try {
       await page.screenshot({path:fileURLToPath(new URL("../docs/" + name + ".png", import.meta.url))});
     };
     await snap("timeline");
-    await page.locator("#strip button").nth(1).click();
+    await page.locator("#strip button").nth(4).click();
     await page.locator("#handle").click();
     await page.locator("#lang").click();
     await snap("before-cut");
     await page.locator("#lang").click();
   }
 
-  checkOtio(await download(page, "otio"));
+  const otio = await download(page, "otio");
+  checkOtio(otio);
+  const mlt = await download(page, "mlt");
+  const playlist = await page.evaluate(text => {
+    const doc = new DOMParser().parseFromString(text,"application/xml");
+    return [...doc.querySelectorAll("playlist#playlist0 > entry")].map(node => {
+      const chain = doc.getElementById(node.getAttribute("producer"));
+      return [chain.querySelector('[name="resource"]').textContent,
+        Number(node.getAttribute("in")), Number(node.getAttribute("out"))];
+    });
+  }, mlt);
+  assert.deepEqual(playlist,cuts.map(c => [c.source,c.sourceStart,c.sourceStart+c.end-c.start-1]));
   const xml = await download(page, "xml");
   const items = await page.evaluate(text => {
     const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -104,6 +116,13 @@ try {
     const expected = [c.start, c.end, "matched", '"' + c.source + '"', c.sourceStart, c.sourceStart + c.end - c.start];
     assert.ok(rows[i].startsWith(expected.join(",") + ","), rows[i]);
   }
+  if (process.argv.includes("--pack")) {
+    const folder = new URL("../dist/", import.meta.url);
+    const files = unzipSync(await readFile(new URL("SpliceBack-demo.zip",folder)));
+    for (const [ext,text] of Object.entries({mlt, otio, xml, csv})) files["road-trip." + ext] = strToU8(text);
+    const zip = zipSync(files, { level:0, mtime:new Date(2026,0,1) });
+    await writeFile(new URL("SpliceBack-example.zip",folder),zip);
+  }
 
   await page.locator("#lang").click();
   await page.locator('html[lang="zh-CN"] body[data-state="ready"]').waitFor();
@@ -111,7 +130,7 @@ try {
   await context.close();
   assert.deepEqual(errors, [], "Uncaught page errors");
   assert.deepEqual(http, [], "Unexpected HTTP requests");
-  console.log(`Chrome ${browser.version()} verified ${cuts.length} cuts, 3 exports, source preview and Chinese UI offline.`);
+  console.log(`Chrome ${browser.version()} verified ${cuts.length} shots, 4 exports, source preview and Chinese UI offline.`);
 } finally {
   await browser.close();
 }

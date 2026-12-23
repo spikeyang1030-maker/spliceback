@@ -7,6 +7,7 @@ links and edit decisions only. Each file needs a unique name, even across folder
 | --- | --- |
 | `.otio` | Editable OpenTimelineIO sequence for importers that understand `Clip.2`. Clip metadata under `spliceback` records the status and selected take's similarity score. |
 | `.xml` | Legacy Final Cut Pro 7 XML (`xmeml` version 5). Try the legacy XML import in Premiere Pro or DaVinci Resolve. Modern Final Cut Pro uses a different format, FCPXML. |
+| `.mlt` | Shotcut / MLT project with a video playlist, background and reusable full-length source chains. A [render test](#render-the-mlt-project) also verifies that an in point can move earlier. |
 | `.csv` | Review the timeline and source frame ranges, actual media names and scores in a spreadsheet. |
 
 ## Link the media
@@ -19,7 +20,7 @@ as a file URL. Enter the plain folder path, including spaces. Drive-letter and
 POSIX paths are supported. UNC shares and pre-encoded URLs are unsupported.
 The folder is recorded in both timeline files, so check it before sharing.
 
-With the folder blank, both timelines use relative, percent-encoded filenames.
+With the folder blank, OTIO and FCP 7 XML use relative, percent-encoded filenames.
 Try saving the timeline next to the media. If an editor reports offline clips,
 relink by filename, including the reference. The [Apple pathurl specification](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/FinalCutPro_XML/Elements/Elements.html)
 requires absolute local URLs. A strict XML importer may reject relative paths.
@@ -44,7 +45,8 @@ against the finished video after relinking.
   similarity score from 0 to 1. It is not a probability. Manual placements
   have an empty score and set `manual` to `true` in the OTIO clip metadata.
 * **ambiguous** and **missing** keep the corresponding reference frames.
-  Look for `[AMBIGUOUS]` and `[MISSING]` in clip names. These rows have no
+  Look for `[AMBIGUOUS]` and `[MISSING]` in OTIO or FCP 7 XML clip names.
+  MLT uses the reference filename. Check CSV status for the reason. These rows have no
   score. Review them before replacing any footage.
 
 Import CSV as UTF-8, comma-delimited text. To discourage spreadsheet formula
@@ -73,3 +75,38 @@ including the [FCP 7 XML adapter](https://github.com/OpenTimelineIO/otio-fcp-ada
 It checks track count, cut positions, source ranges, available frames, labels
 and URLs. This exercises the interchange files without opening any footage.
 Import and media linking in Premiere Pro and Resolve remain unverified.
+
+## Render the MLT project
+
+The [MLT XML](https://www.mltframework.org/docs/mltxml/) writer uses plain
+file paths and inclusive out points. It sets [Shotcut annotations](https://www.shotcut.org/notes/mltxml-annotations/)
+for the project and video track. Place the project in the media folder or
+provide its absolute path on export. The profile uses progressive video,
+square pixels and Rec. 709. The writer does not restore audio, original
+color metadata or source timecode.
+
+The optional integration test requires installed Chrome, Python with
+PyAV, Pillow and NumPy, and the MLT command-line renderer `melt`. From the
+repository root, run the following in a virtual environment.
+
+```sh
+npm run build
+node scripts/verify_browser.mjs --pack
+python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
+python scripts/verify_mlt.py
+```
+
+If needed, pass the path to an installed `melt` executable as the final
+argument. The [script](../scripts/verify_mlt.py) runs it from the project
+folder with a relative filename. This avoids a Windows path issue where
+starting the CLI outside a non-ASCII project directory produced black
+frames despite a successful exit code.
+
+On Windows with MLT 7.43.0 from Shotcut 26.11.15, we rendered the actual
+browser export and then moved the final shot's in point from 62 to 14.
+The reference video was **absent** from the render folder. The script
+resized every output frame to 32 × 18 and identified its nearest original
+among all 504 source frames. All 240 positions agreed on the first run
+and all 288 agreed after the trim. None of the additional 48 source frames
+occurs in the finished edit. This verifies the rendering engine. Editing
+and re-saving the project in the Shotcut GUI remains untested.

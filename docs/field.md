@@ -73,6 +73,10 @@ recovered all 240 frames each. The proxy linked 186 frames and marked the
 the sea footage linked the other 186 frames and used the finished video
 for exactly the 54 missing frames.
 
+Version 0.2 added a [local contrast check](detail.md). On the same machine
+it also resolved the 54-frame proxy shoreline. The other three results
+were unchanged.
+
 ## Randomized cuts
 
 After building the fixtures above, run the following commands.
@@ -92,8 +96,9 @@ plan. A local report is saved to `.cache/random/results.json`.
 
 | Output | Exact source and frame | Left for review | Wrong link | Cut positions found | Whole edits correct |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 640 × 360 | 4,489 | 10 | 0 | 112 / 112 | 15 / 16 |
-| 426 × 240 | 3,090 | 1,409 | 0 | 110 / 112 | 0 / 16 |
+| 640 × 360, both versions | 4,489 | 10 | 0 | 112 / 112 | 15 / 16 |
+| 426 × 240, 0.1 | 3,090 | 1,409 | 0 | 110 / 112 | 0 / 16 |
+| 426 × 240, 0.2 | 4,298 | 201 | 0 | 110 / 112 | 12 / 16 |
 
 The seed fixes the edit decisions. Encoders and browser decoders may
 produce slightly different pixels and scores across machines.
@@ -107,3 +112,5 @@ were initially linked one frame early. Requiring manual review for tied
 offsets across different resolutions removed those 108 wrong links at
 the cost of more abstentions. The results do not estimate accuracy on
 arbitrary projects. Test your own footage and inspect each match.
+The [six-recording experiment](validation.md) uses different material and
+reports how often the revised algorithm still needed manual review.

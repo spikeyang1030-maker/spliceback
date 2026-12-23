@@ -1,6 +1,6 @@
 {
   "name": "spliceback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Reconstruct a video edit from a finished export and its source footage, locally.",
   "type": "module",
@@ -11,8 +11,9 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node scripts/verify_browser.mjs && node scripts/verify_review.mjs",
+    "test:browser": "node scripts/verify_browser.mjs && node scripts/verify_review.mjs && node scripts/verify_session.mjs",
     "test:field": "node scripts/verify_field.mjs",
+    "example": "node scripts/verify_browser.mjs --pack",
     "check": "tsc --noEmit",
     "dev": "node scripts/serve.mjs"
   },

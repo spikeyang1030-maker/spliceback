@@ -37,6 +37,7 @@
   <article id="workspace" hidden>
     <div class="project">
       <span id="demo" data-zh="示例">Sample</span><strong id="title"></strong><span id="spec"></span><span class="spacer"></span>
+      <button id="saveSession" class="flat"><span id="changed" hidden>●</span><span data-zh="保存进度">Save project</span></button>
       <button id="zip" class="flat"><span data-zh="下载示例素材">Get sample media</span> ↓</button>
       <button id="example" class="flat" data-zh="打开示例">Try sample</button>
     </div>
@@ -72,7 +73,8 @@
       <p class="tip" id="hint" aria-live="polite"></p>
     </div>
     <div class="listTop"><h2 data-zh="镜头清单">Shot list</h2>
-      <span class="spacer"></span><button class="flat" id="split" data-zh="在此切开">Split here</button>
+      <span class="spacer"></span><button class="flat" id="pending" data-zh="下一处待确认" hidden>Next unresolved</button>
+      <button class="flat" id="split" data-zh="在此切开">Split here</button>
       <button class="flat" id="undo" data-zh="撤销">Undo</button>
     </div>
     <div class="table"><table>
@@ -81,10 +83,16 @@
     </table></div>
     <p class="fine" data-zh="时间码从零开始，出点不含该帧。相似度是画面的接近程度，不代表正确概率。">Timecodes start at zero. Out points are exclusive. Similarity measures visual resemblance, not certainty.</p>
   </article>
-  <footer><span>SpliceBack 0.1.0</span><span data-zh="视频仅保留在本机。刷新页面会清除当前工作。">Video stays on your device. Reloading clears your work.</span></footer>
+  <footer><span>SpliceBack 0.2.0</span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
 </main>
+<dialog id="discard">
+  <div class="bar"><h2 data-zh="替换未保存的项目？">Replace unsaved work?</h2></div>
+  <p data-zh="你还有未保存的改动。如要保留进度，请返回当前项目并点击「保存进度」。">You have unsaved edits. To keep a copy, go back to the current timeline and choose Save project.</p>
+  <div class="buttons"><button id="keep" data-zh="返回">Go back</button><button id="replace" data-zh="替换项目">Replace project</button></div>
+</dialog>
 <dialog id="input">
   <div class="bar"><h2 data-zh="选择视频">Open footage</h2><button class="close" aria-label="Close">×</button></div>
+  <button class="resume" id="resume" data-zh="打开保存的项目…">Open a saved project…</button>
   <p data-zh="请使用同一固定帧率、原速硬切的视频。支持浏览器能解码的 MP4、MOV 和 WebM。">Use hard cuts at normal speed and one constant frame rate. MP4, MOV and WebM support depends on your browser.</p>
   <label class="drop" id="refDrop"><b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm"></label>
   <label class="drop" id="srcDrop"><b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple></label>
@@ -92,11 +100,29 @@
   <p class="fine" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
   <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
 </dialog>
+<dialog id="projectFile">
+  <div class="bar"><h2 data-zh="打开保存的项目">Open a saved project</h2><button class="close" aria-label="Close">×</button></div>
+  <p data-zh="先选择 .spliceback.json 文件，再选择成片和全部原素材。文件可以移动或改名，视频内容需要保持不变。">Choose your .spliceback.json file, then the finished video and all original takes. Files can move or change names. The videos must be unchanged.</p>
+  <label class="drop" id="sessionDrop"><b data-zh="1　项目文件">1　Project file</b><span id="sessionName"></span><input type="file" id="sessionFile" accept=".json"></label>
+  <div id="assetList"></div>
+  <label class="drop" id="mediaDrop" hidden><b data-zh="2　选择全部视频">2　All media files</b><span id="mediaCount"></span><input type="file" id="relinkMedia" accept=".mp4,.mov,.webm" multiple></label>
+  <div id="selectedMedia"></div>
+  <p id="sessionError" class="error" role="alert"></p>
+  <div class="buttons"><button id="reopenSample" data-zh="使用内置样片" hidden>Use sample media</button><button class="accent" id="restore" disabled data-zh="继续复核">Resume review</button></div>
+</dialog>
+<dialog id="saved">
+  <div class="bar"><h2 data-zh="保存进度">Save project</h2><button class="close" aria-label="Close">×</button></div>
+  <p id="saveTitle"></p>
+  <p data-zh="保存镜头、候选入点和播放头位置。项目会记录文件名与校验信息，不含视频、完整路径或撤销历史。请保留全部视频。">Save the cuts, alternatives and playhead. The project records filenames and media checks, without video data, full paths or undo history. Keep all your media.</p>
+  <p class="fine" data-zh="以后从「选择视频」进入「打开保存的项目」，再选择这份 JSON 文件和全部视频。">Next time, choose Open footage → Open a saved project, then select this JSON file and your videos.</p>
+  <p id="saveError" class="error" role="alert"></p>
+  <div class="buttons"><button class="accent" id="saveProgress" data-zh="下载项目">Download project</button></div>
+</dialog>
 <dialog id="output">
   <div class="bar"><h2 data-zh="导出时间线">Export timeline</h2><button class="close" aria-label="Close">×</button></div>
   <p id="exportInfo"></p>
   <label><span data-zh="文件格式">Format</span>
-    <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
+    <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="mlt">Shotcut / MLT (.mlt)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
   <label id="rootField"><span data-zh="素材的绝对文件夹路径（选填）">Absolute media folder (optional)</span>
     <input type="text" id="root" dir="ltr" placeholder="C:\Media   •   /Volumes/Media">
     <small data-zh="留空会写入相对路径。导入时可能需要手动重新链接媒体，尤其是 XML。">Leave blank for relative paths. You may need to relink media after import, especially with XML.</small>
@@ -107,8 +133,11 @@
 </dialog>
 <dialog id="review">
   <div class="bar"><h2 id="reviewTitle"></h2><button class="close" aria-label="Close">×</button></div>
-  <div class="pair"><video id="first" muted playsinline></video><video id="take" muted playsinline></video></div>
-  <small data-zh="左侧为成片首帧，右侧为候选入点。拖动以下滑块对齐。">Compare the shot's first frame (left) with the source in point (right).</small>
+  <div class="pair"><video id="first" muted playsinline></video><div class="compare"><video id="take" muted playsinline></video><canvas id="delta" hidden></canvas></div></div>
+  <div class="controls compareControls"><span id="compareAt"></span><input type="range" id="probe" min="0" value="0">
+    <button id="diff" class="small" aria-pressed="false" data-zh="画面差异">Difference</button>
+  </div>
+  <small id="compareHint"></small>
   <label><span data-zh="选择素材或候选位置">Source or suggested position</span><select id="choice"></select></label>
   <label id="offsetField"><span data-zh="原素材起始帧（从 0 开始）">Source in (zero-based frame)</span><div class="controls">
     <input type="range" min="0" id="offset"><input type="number" id="frame" min="0" step="1">
