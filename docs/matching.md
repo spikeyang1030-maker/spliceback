@@ -91,6 +91,33 @@ takes before [exporting](export.md). A cropped, heavily graded or overlaid
 shot may lose its neighbours. Dissolves, retiming, reverse playback and
 mixed frame rates fall outside this model.
 
+## Ordering suggestions for manual review
+
+When a wave breaks or a turbine turns, two frames may look almost the same.
+Comparing how contrast changes across the entire shot can tell them apart.
+This pass runs **after** all automatic decisions. It can change which
+frame you see first in the review dialog. It cannot link a shot, move a cut
+or replace the fallback in an export.
+
+For an unresolved interval of at least six frames, the tied RGB choices
+must point to a single file. We skip intervals supported only by truncated
+votes. Starting from the best RGB placement, we search a window of up to
+1,024 possible starts, shifting it inside the usable source range at either
+end. Its size is capped at 8,000,000 divided by the total ambiguous frame
+count, rounded down. We also check all original tied positions.
+
+We rank the starts by [motion agreement](detail.md), ignoring the first
+change across a possible cut. The best eight with cosine similarity at
+least 0.10 get a second check against the RGB data for the entire interval.
+The usual frame and interval limits apply. Average error must also stay
+within the independent-interval margin of the RGB leader. Up to four
+survivors appear first. All earlier suggestions remain available, with
+duplicates removed. Percentages still measure visual similarity.
+
+This looser search is only a way of choosing what to inspect first.
+Even a strong peak can conceal a jump at the very end of the interval.
+Scrub across both ends before accepting a suggestion.
+
 ## Reproducing the workload
 
 Run the optional benchmark from the repository root with Node 24.

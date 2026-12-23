@@ -318,16 +318,21 @@ const probe = input("probe");
 const first = video("first"), compare = video("take");
 const delta = el<HTMLCanvasElement>("delta");
 dialog("review").onclose = revealShot;
-button("pending").onclick = () => {
+function reviewNext() {
   const shots = edit.segments;
   for (let i = 1; i <= shots.length; i++) {
     const s = shots[(index + i) % shots.length];
     if (needsReview(s)) { jump(s.start); openReview(); return; }
   }
-};
+}
+button("pending").onclick = reviewNext;
 function openReview() {
   const s = edit.segments[index];
   write("reviewTitle", t("Review shot ", "复核镜头 ") + (index+1));
+  show("applyNext", needsReview(s) && edit.segments.some(other => other !== s && needsReview(other)));
+  button("applyNext").title = t("Apply to this shot and review the next unresolved shot",
+    "应用到当前镜头，并复核下一处待确认的镜头");
+  show("rankingHint", needsReview(s) && s.alternatives.some(c => !c.manual));
   range("probe", 0, s.end - s.start - 1);
   button("diff").setAttribute("aria-pressed","false");
   choice.replaceChildren();
@@ -346,7 +351,9 @@ function openReview() {
     if (clip.frameCount >= s.end-s.start) add(clip.name, {sourceId:clip.id,sourceStart:0,score:0,manual:true});
   }
   select();
-  dialog("review").showModal();
+  // Move focus off Apply so another keypress can't confirm the new suggestion.
+  if (dialog("review").open) choice.focus();
+  else dialog("review").showModal();
 }
 function select() {
   const c = options[choice.selectedIndex];
@@ -372,7 +379,7 @@ function compareHint() {
   if (!diff) delta.hidden = true;
   if (!options[choice.selectedIndex]) {
     write("compareHint", t("Both sides show the finished video. Apply to keep this shot and mark it reviewed.",
-      "两侧均为成片画面。点击「应用到该镜头」即可确认沿用成片，完成复核。"));
+      "两侧均为成片画面。应用此选择即可沿用成片，完成本镜头的复核。"));
     return;
   }
   write("compareHint", diff ? t("Bright areas on the right show changes, amplified 4×. Compression and subtitles also show up.",
@@ -390,8 +397,8 @@ function preview() {
   const field = input("frame"), c = options[choice.selectedIndex];
   const n = probe.valueAsNumber, shot = edit.segments[index];
   const length = shot.end - shot.start;
-  button("apply").disabled = !!c && (!field.value || !field.validity.valid);
-  probe.disabled = button("apply").disabled;
+  probe.disabled = !!c && (!field.value || !field.validity.valid);
+  button("apply").disabled = button("applyNext").disabled = probe.disabled;
   button("diff").disabled = !c || probe.disabled;
   if (probe.disabled) {
     delta.hidden = true;
@@ -411,10 +418,16 @@ probe.oninput = preview;
 choice.onchange = select;
 input("offset").oninput = () => { input("frame").value = input("offset").value; preview(); };
 input("frame").oninput = preview;
-button("apply").onclick = () => {
+function applyShot(advance: boolean) {
   const c = options[choice.selectedIndex];
   const pos = input("frame").valueAsNumber;
   const match = c && (pos === c.sourceStart ? c : { sourceId:c.sourceId, sourceStart:pos, score:0, manual:true });
   revise(assign(edit,index,match));
-  dialog("review").close();
+  if (advance) reviewNext();
+  else dialog("review").close();
+}
+button("apply").onclick = () => applyShot(false);
+button("applyNext").onclick = event => {
+  // A double-click should never accept the next suggestion as well.
+  if (event.detail <= 1) applyShot(true);
 };

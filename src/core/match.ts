@@ -1,4 +1,5 @@
 import { indexFrames } from "./frame-index.ts";
+import { motionSuggestions } from "./detail.ts";
 import { resolveTiming, type Reviewed } from "./refine.ts";
 import { STRIDE, type Candidate, type Segment, type Track } from "./types.ts";
 
@@ -121,6 +122,18 @@ function step(reference: Track, sources: Track[], frame: number, limit: number,
   return next;
 }
 
+function intervalLoss(reference: Track, track: Track, start: number, end: number,
+                      offset: number, limits: Float32Array): number {
+  if (start + offset < 0 || end + offset > track.frameCount) return Infinity;
+  let total = 0;
+  for (let t = start; t < end; t++) {
+    const loss = error(reference, t, track, t + offset);
+    if (loss > limits[t] * 1.5) return Infinity;
+    total += loss;
+  }
+  return total / (end - start);
+}
+
 function review(reference: Track, sources: Track[], start: number, end: number,
                 chosen: Placement, votes: Vote[], limits: Float32Array): Reviewed {
   // Verify whole intervals, including both neighbours of the winning offset.
@@ -133,17 +146,7 @@ function review(reference: Track, sources: Track[], start: number, end: number,
   const results: { candidate: Candidate; track: Track; loss: number }[] = [];
   for (const { source, offset } of options.values()) {
     const track = sources[source];
-    if (start + offset < 0 || end + offset > track.frameCount) continue;
-    let total = 0;
-    for (let t = start; t < end; t++) {
-      const loss = error(reference, t, track, t + offset);
-      if (loss > limits[t] * 1.5) {
-        total = Infinity;
-        break;
-      }
-      total += loss;
-    }
-    const loss = total / (end - start);
+    const loss = intervalLoss(reference, track, start, end, offset, limits);
     if (loss > ERROR_LIMIT) continue;
     results.push({
       track, loss,
@@ -184,6 +187,33 @@ function review(reference: Track, sources: Track[], start: number, end: number,
     start, end, status: "matched", match: top.candidate,
     alternatives: results.slice(1, 4).map(r => r.candidate),
   };
+}
+
+// Run only after the automatic timing and boundary decisions. Even excellent
+// agreement inside a shot can hide a jump at one of its ends.
+function suggest(segment: Segment, {competitors}: Reviewed, reference: Track,
+                 sources: Track[], limits: Float32Array, span: number): Segment {
+  if (segment.status !== "ambiguous" || !reference.detail || !competitors?.length) return segment;
+  const {sourceId, score} = competitors[0];
+  if (competitors.some(c => c.sourceId !== sourceId)) return segment;
+  const track = sources.find(s => s.id === sourceId);
+  if (!track?.detail) return segment;
+  const {start, end} = segment;
+  const ranked = motionSuggestions(reference.detail, track.detail, start, end,
+    competitors.map(c => c.sourceStart), span);
+  if (!ranked.length) return segment;
+  const picks = new Map<number, Candidate>();
+  const bestLoss = (1 - score) * 32;
+  for (const sourceStart of ranked) {
+    const loss = intervalLoss(reference, track, start, end, sourceStart - start, limits);
+    if (loss > ERROR_LIMIT || loss > bestLoss * 1.02 + 0.36) continue;
+    picks.set(sourceStart, {sourceId, sourceStart, score:1 - loss / 32});
+    if (picks.size === 4) break;
+  }
+  // Retain every former suggestion. The displayed percentages still measure
+  // RGB similarity, never an inferred probability that the timing is right.
+  for (const c of segment.alternatives) picks.set(c.sourceStart, c);
+  return {...segment, alternatives:[...picks.values()]};
 }
 
 // Whole-interval calibration can move two different paths to the same
@@ -270,7 +300,13 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
     end = start;
     if (timeline.length % 32 === 0) onProgress?.(1 - 0.2 * end / count);
   }
-  const shots = coalesce(resolveTiming(timeline.reverse(), reference, sources));
+  timeline.reverse();
+  const resolved = resolveTiming(timeline, reference, sources);
+  // Share a fixed budget across pending frames. This scans short takes in
+  // full while bounding the extra work for long and highly repetitive edits.
+  const pending = resolved.reduce((n,s) => s.status === "ambiguous" ? n + s.end - s.start : n, 0);
+  const span = Math.min(1024, Math.floor(8_000_000 / Math.max(1, pending)));
+  const shots = coalesce(resolved.map((s,i) => suggest(s,timeline[i],reference,sources,limits,span)));
   onProgress?.(1);
   return shots;
 }

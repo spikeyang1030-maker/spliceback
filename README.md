@@ -52,6 +52,7 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 1. Choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
 2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play, the left and right arrow keys to step, and Shift with those arrows to jump between shots.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.
+   In the online editor, **Apply & next** confirms just this choice and opens the next pending shot. [Motion can affect the order of suggestions](docs/long-edit.md#which-suggestion-comes-first). The percentage measures visual similarity.
    Choose **Use the finished export → Apply to shot** to keep a section as it is and remove it from the review queue. You can still change it later.
 4. **Save project** downloads an [editable review session](docs/session.md). Reopen it with the same videos to resume without matching again.
 5. Choose **Export timeline**. Missing and unconfirmed shots keep their exact interval of the finished video. Check every cut before finishing.

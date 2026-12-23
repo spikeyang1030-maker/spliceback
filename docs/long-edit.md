@@ -50,6 +50,55 @@ measurements from **Recover timeline** to the workspace becoming ready,
 including decoding 3,524 frames of source material. File selection, demo
 startup, export and rendering are excluded. Other workloads were running.
 
+## Which suggestion comes first?
+
+If a shot needs a human decision, how often is the first suggestion right?
+We compared the [0.4.0 editor](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html)
+with the [motion-based ordering](matching.md#ordering-suggestions-for-manual-review).
+Each browser run opened the media offline, exported OTIO and saved the review
+project. We scored the choices in the downloaded project. The app never
+saw the original cut list.
+
+| Edit and size | Pending segments | First, 0.4.0 | First, new | Top four, 0.4.0 | Top four, new |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 432079 at 720p | 10 | 7 | 10 | 8 | 10 |
+| 432079 at 360p | 43 | 9 | 35 | 13 | 40 |
+| 703619 at 720p | 10 | 8 | 10 | 8 | 10 |
+| 703619 at 360p | 40 | 6 | 34 | 12 | 36 |
+| 9559867 at 720p | 9 | 5 | 6 | 6 | 6 |
+| 9559867 at 360p | 39 | 5 | 35 | 10 | 38 |
+
+We used the first two edits during development. After fixing the ordering
+rules, we drew **9559867** for a new edit of the same recordings. In its
+two encodes the first suggestion was correct for **41 of 48** pending
+segments, up from **10 of 48**. Three more had the right position as a
+second choice. Two one-frame gaps had no suggestions. Two station segments
+had no exact choice. These six runs use only nine source videos.
+
+We counted a segment only if the suggested file and starting frame explained
+the entire interval, including both ends. A recovered shot can split into
+multiple segments. Gaps count even if the list is empty. A correct suggestion
+still requires confirmation. In three candle segments from the first two
+edits the correct choice moved from first to second, one frame behind the
+new leader.
+
+For all six comparisons the automatic placements, statuses and boundaries
+read back from OTIO stayed identical. All earlier suggestions were still
+available. The new edit itself had 64 exact automatic shots at 720p and 42
+at 360p, out of 72. In the full editor use **Next unresolved**, scrub
+through both ends, then **Apply & next** to accept one decision at a time.
+
+To reproduce the last two rows, install the dependencies below and save the
+0.4.0 HTML as `.cache/stable.html`. Use the current repository's test script
+for both runs. The results include the pending segments and their ranked
+choices under `records[].suggestions`.
+
+```sh
+python scripts/field/long_edit.py --seed 9559867 --output .cache/review-fresh
+node scripts/verify_random.mjs .cache/review-fresh .cache/stable.html .cache/review-fresh/before.json
+node scripts/verify_random.mjs .cache/review-fresh dist/SpliceBack.html .cache/review-fresh/after.json
+```
+
 ## Reproduce the test
 
 Use Node.js 24, npm, desktop Google Chrome and a Python virtual environment.

@@ -149,3 +149,24 @@ export function refineTiming(ref: Uint8Array, src: Uint8Array, start: number, en
   }
   return winner;
 }
+
+/** Rank places to inspect, never authorize a placement. An RGB vote often
+ * lands a few frames beside the true in-point. Include nearby frames even
+ * when none of them got a vote. Bound the work independently of file size. */
+export function motionSuggestions(ref: Uint8Array, src: Uint8Array, start: number, end: number,
+                                  positions: number[], span: number): number[] {
+  const count = end - start;
+  const last = src.length / DETAIL_STRIDE - count;
+  if (count < 6 || !positions.length || last < 1 ||
+      start < 0 || end * DETAIL_STRIDE > ref.length) return [];
+  // Keep the original order on a tie. Include all RGB competitors even
+  // outside the search window so separated occurrences can compete.
+  const trials = new Set(positions);
+  const first = Math.max(0, Math.min(last - span + 1, positions[0] - Math.floor(span / 2)));
+  for (let i = first; i <= last && i < first + span; i++) trials.add(i);
+  return Array.from(trials, pos => ({pos, value:agreement(ref, src, start, count, pos)}))
+    .filter(x => x.value >= 0.1)
+    .sort((a,b) => b.value - a.value)
+    .slice(0, 8)
+    .map(x => x.pos);
+}

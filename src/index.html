@@ -150,18 +150,22 @@
   <p class="error" role="alert" id="exportError"></p>
   <div class="buttons"><button id="media" data-zh="示例素材 ZIP">Sample media ZIP</button><button class="accent" id="save" data-zh="下载文件">Download file</button></div>
 </dialog>
-<dialog id="review">
-  <div class="bar"><h2 id="reviewTitle"></h2><button class="close" aria-label="Close">×</button></div>
+<dialog id="review" aria-labelledby="reviewTitle">
+  <div class="bar"><h2 id="reviewTitle" aria-live="polite"></h2><button class="close" aria-label="Close">×</button></div>
   <div class="pair"><video id="first" muted playsinline></video><div class="compare"><video id="take" muted playsinline></video><canvas id="delta" hidden></canvas></div></div>
   <div class="controls compareControls"><span id="compareAt"></span><input type="range" id="probe" min="0" value="0">
     <button id="diff" class="small" aria-pressed="false" data-zh="画面差异">Difference</button>
   </div>
   <small id="compareHint"></small>
   <label><span data-zh="选择素材或候选位置">Source or suggested position</span><select id="choice"></select></label>
+  <small id="rankingHint" hidden data-zh="运动信息可能影响候选排序。百分比仅表示画面相似度，不能反映匹配置信度。">Motion can affect the order of suggestions. Image similarity (%) doesn’t measure match confidence.</small>
   <label id="offsetField"><span data-zh="原素材起始帧（从 0 开始）">Source in (zero-based frame)</span><div class="controls">
     <input type="range" min="0" id="offset"><input type="number" id="frame" min="0" step="1">
   </div></label>
-  <div class="buttons"><button class="accent" id="apply" data-zh="应用到该镜头">Apply to shot</button></div>
+  <div class="buttons">
+    <button id="applyNext" data-zh="应用并继续" hidden>Apply &amp; next</button>
+    <button class="accent" id="apply" data-zh="应用到该镜头">Apply to shot</button>
+  </div>
 </dialog>
 <dialog id="help">
   <div class="bar"><h2 data-zh="使用指南">Using SpliceBack</h2><button class="close" aria-label="Close">×</button></div>

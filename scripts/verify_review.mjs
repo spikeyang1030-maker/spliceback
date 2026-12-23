@@ -64,6 +64,7 @@ async function imports(page) {
   const partial = await readEdit(page);
   await page.click("#pending");
   await videoFrame(page, "first", last.start);
+  assert.ok(await page.isHidden("#applyNext"));
   assert.ok(await page.isDisabled("#diff"), "Cannot compare a missing source");
   await page.click("#apply");
   assert.ok(await page.isHidden("#pending"));
@@ -233,6 +234,78 @@ async function review(page, original) {
   console.log("Verified manual trim limits, last decoded frame, split, undo and OTIO downloads.");
 }
 
+async function reviewQueue(page) {
+  // A second copy of one source makes shots 1 and 3 ambiguous.
+  await page.click("#open");
+  await page.setInputFiles("#srcFiles", {
+    name: "copy.mp4", mimeType: "video/mp4", buffer: await readFile(file(cuts[0].source)),
+  });
+  await page.click("#start");
+  await ready(page);
+  assert.match(await page.textContent("#result"), /2 to review/);
+  await page.locator("#shots button").nth(1).click();
+  assert.ok(await page.isHidden("#applyNext"), "Already linked");
+  await page.keyboard.press("Escape");
+
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: 768 });
+    for (const zh of [true, false]) {
+      await page.click("#lang");
+      await page.locator("#shots button").first().click();
+      assert.ok(await page.isVisible("#rankingHint"));
+      assert.match(await page.textContent("#rankingHint"), zh ? /运动.*相似度.*置信度/ : /Motion.*similarity.*confidence/);
+      assert.equal(await page.textContent("#applyNext"), zh ? "应用并继续" : "Apply & next");
+      assert.ok(await page.locator("#review").evaluate(d => d.scrollWidth <= d.clientWidth &&
+        d.querySelector("#apply").offsetTop === d.querySelector("#applyNext").offsetTop));
+      await page.keyboard.press("Escape");
+    }
+  }
+
+  await page.click("#pending");
+  assert.equal(await page.textContent("#reviewTitle"), "Review shot 3");
+  await page.fill("#frame", "-1");
+  assert.ok(await page.isDisabled("#applyNext"));
+  assert.ok(await page.isDisabled("#apply"));
+  await page.fill("#frame", "7");
+  await page.locator("#probe").press("End");
+  await page.click("#diff");
+  await page.click("#applyNext");
+  assert.equal(await page.textContent("#reviewTitle"), "Review shot 1");
+  assert.equal(await page.inputValue("#probe"), "0");
+  assert.equal(await page.getAttribute("#diff", "aria-pressed"), "false");
+  await videoFrame(page, "first", cuts[0].start);
+  await videoFrame(page, "take", cuts[0].sourceStart);
+  assert.ok(await page.isHidden("#applyNext"));
+  assert.match(await page.textContent("#result"), /1 to review/);
+  await page.keyboard.press("Escape");
+  const partial = await readEdit(page);
+  assert.equal(partial[cuts[2].start].frame, 7);
+  assert.equal(partial[0].status, "ambiguous");
+  await page.click("#undo");
+  assert.match(await page.textContent("#result"), /2 to review/);
+
+  // With three pending shots, the button remains in place after one click.
+  await page.click("#next");
+  await page.click("#split");
+  await page.locator("#shots button").first().click();
+  await page.dblclick("#applyNext");
+  assert.equal(await page.textContent("#reviewTitle"), "Review shot 2");
+  assert.match(await page.textContent("#result"), /2 to review/);
+  await page.click("#apply");
+  assert.ok(await page.isHidden("#review"));
+  assert.match(await page.textContent("#result"), /1 to review/);
+  for (let i = 0; i < 3; i++) await page.click("#undo");
+
+  await page.locator("#shots button").first().click();
+  await page.selectOption("#choice", { label: "Use the finished export" });
+  await page.click("#applyNext");
+  assert.equal(await page.textContent("#reviewTitle"), "Review shot 3");
+  await page.click("#apply");
+  assert.ok(await page.isHidden("#review"));
+  assert.match(await page.textContent("#result"), /4 linked · 1 kept/);
+  console.log("Verified one-at-a-time review, wraparound, undo and bilingual review layouts.");
+}
+
 async function mobile(page) {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 760 });
@@ -264,6 +337,7 @@ try {
   await keyboard(page);
   await review(page, original);
   await mobile(page);
+  await reviewQueue(page);
   await context.close();
   assert.deepEqual(issues, []);
   console.log("Verified mobile layouts and language switching offline.");

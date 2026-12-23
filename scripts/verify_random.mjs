@@ -50,6 +50,12 @@ async function exportEdit(page, reference, sources) {
     await page.locator("#error").textContent());
   const recoveryMs = await page.evaluate(() => window.recoveryMs);
   assert.ok(Number.isFinite(recoveryMs));
+  let review;
+  if (long) {
+    await page.locator("#saveSession").click();
+    const [session] = await Promise.all([page.waitForEvent("download"), page.click("#saveProgress")]);
+    review = JSON.parse(await readFile(await session.path(), "utf8")).edit;
+  }
   await page.locator("#export").click();
   await page.locator("#format").selectOption("otio");
   const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
@@ -60,7 +66,27 @@ async function exportEdit(page, reference, sources) {
     const [project] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
     await project.saveAs(fileURLToPath(new URL("recovered.mlt", root)));
   }
-  return { recoveryMs, otio: JSON.parse(await readFile(await file.path(), "utf8")) };
+  return { recoveryMs, review, otio: JSON.parse(await readFile(await file.path(), "utf8")) };
+}
+
+// Check a suggested in-point over the *whole* pending interval. This also
+// counts gaps without candidates and segments spanning an undetected cut.
+function scoreReview(review, expected, actual) {
+  const names = new Map(review.sources.map(s => [s.id, s.name]));
+  assert.equal(review.segments.length, actual.length);
+  const pending = [];
+  for (const [index, {start, end, status, alternatives}] of review.segments.entries()) {
+    const clip = actual[index];
+    assert.deepEqual([start,end,status], [clip.start,clip.end,clip.status]);
+    if (status === "matched") continue;
+    const truth = expected.find(c => c.start <= start && start < c.end);
+    const choices = alternatives.map(c => ({source:names.get(c.sourceId), sourceStart:c.sourceStart}));
+    const rank = choices.findIndex(c => end <= truth.end && c.source === truth.source &&
+      c.sourceStart - start === truth.sourceStart - truth.start);
+    pending.push({ start, end, choices, rank:rank < 0 ? null : rank + 1 });
+  }
+  const count = k => pending.filter(s => s.rank !== null && s.rank <= k).length;
+  return { total:pending.length, first:count(1), firstFour:count(4), pending };
 }
 
 function readCuts(otio, reference, edit) {
@@ -186,11 +212,16 @@ try {
     checkPlan(name, edit);
     for (const profile of profiles) {
       const reference = name + "-" + profile + ".mp4";
-      const { otio, recoveryMs } = await exportEdit(page, reference, edit.sources);
+      const { otio, recoveryMs, review } = await exportEdit(page, reference, edit.sources);
       const actual = readCuts(otio, reference, edit);
       const result = score(edit.cuts, actual);
-      records.push({ name, profile, recoveryMs, ...result, actual });
-      if (long) console.log(profile, recoveryMs + " ms", result.counts);
+      const suggestions = long ? scoreReview(review, edit.cuts, actual) : undefined;
+      records.push({ name, profile, recoveryMs, ...result, actual, suggestions });
+      if (long) {
+        const {total,first,firstFour} = suggestions;
+        assert.equal(total, result.counts.reviewSegments);
+        console.log(profile, recoveryMs + " ms", {total,first,firstFour}, result.counts);
+      }
       const sum = totals[profile];
       const c = result.counts;
       for (const key of Object.keys(c)) sum[key] += c[key];
