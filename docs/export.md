@@ -105,6 +105,12 @@ one frame without moving A1. It identifies each rendered frame against the
 sources and compares each output channel with a separate decode of the
 finished soundtrack over one window per video frame.
 
+The end of the score fades almost to silence. Ubuntu's MLT 7.22 renderer
+produced 16-bit rounding in that last window, even with a float output codec.
+If the relative gain or correlation check fails, every sample of that
+window must exactly match the reference rounded to signed 16-bit PCM.
+The zero-lag and peak-error requirements still apply.
+
 | Input | Frames per render | Samples per output channel | Measured lag |
 | --- | ---: | ---: | ---: |
 | Demo score, stereo, 24 fps | 240 | 480,000 | 0 samples |

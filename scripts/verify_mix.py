@@ -131,6 +131,7 @@ def verify_audio(reference, output, frames):
     bounds = np.rint(np.linspace(0, reference.shape[1], frames + 1)).astype(int)
     for label, original, channel in zip("LR", np.broadcast_to(reference, output.shape), output):
         stats = []
+        rounded_windows = 0
         # Check a window per frame, so a bad join cannot hide in a file average.
         for i, (start, end) in enumerate(zip(bounds, bounds[1:])):
             x, y = original[start:end], channel[start:end]
@@ -141,13 +142,22 @@ def verify_audio(reference, output, frames):
             gain = (x @ y) / (x @ x)
             corr = (x @ y) / np.sqrt((x @ x) * (y @ y)) if y.any() else 0
             error = np.max(np.abs(y - x * expected))
-            assert lag == 0 and corr > 0.99999 and abs(gain - expected) < 0.0001 and error < 0.0002, (
+            relative = corr > 0.99999 and abs(gain - expected) < 0.0001
+            # A 16-bit intermediate changes relative metrics near silence.
+            # When those metrics fail, require an exact sample-by-sample
+            # match to the reference rounded to signed 16-bit PCM.
+            if not relative:
+                pcm16 = np.clip(np.rint(x * expected * 32768), -32768, 32767) / 32768
+                relative = np.array_equal(y, pcm16)
+                rounded_windows += int(relative)
+            assert lag == 0 and relative and error < 0.0002, (
                 f"{label} window {i}: lag={lag} samples, gain={gain}, correlation={corr}, peak error={error}"
             )
             stats.append((gain, corr, error))
         gains, corr, error = np.transpose(stats)
         print(f"  {label}: {len(channel)} samples, lag 0, gain {min(gains):.6f}..{max(gains):.6f}, "
-              f"min correlation {min(corr):.9f}, peak error {max(error):.2g}")
+              f"min correlation {min(corr):.9f}, peak error {max(error):.2g}, "
+              f"exact PCM16 comparisons {rounded_windows}")
 
 
 def slip_video(work, reference):
