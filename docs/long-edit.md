@@ -52,6 +52,34 @@ startup, export and rendering are excluded. Other workloads were running.
 
 ## Which suggestion comes first?
 
+### Try eight seconds of repeating motion
+
+[Download the exercise · 11.5 MB](https://spikeyang1030-maker.github.io/spliceback/SpliceBack-Review.zip) and unzip it. In the [online editor](https://spikeyang1030-maker.github.io/spliceback/), select **Open footage**. Use `finished.mp4` as the edit and both `turbines.mp4` and `clock.mp4` as the takes. Recover the timeline. Click **Review** on the first shot and compare the frames at both ends.
+
+On our test machine both editors split the three shots into five pending
+segments. In 0.4.0 none of the five first choices was correct. In the new
+preview all five were correct. The first two start at turbine frames 227 and
+248, the clock starts at 159, and the last two start at turbine frames 104
+and 121. **Apply & next** accepts one choice at a time. Use **Apply to shot**
+for the last one. Save the project, then take the JSON and the same three
+videos to the [recut preview](https://spikeyang1030-maker.github.io/spliceback/cut/).
+Bring back two seconds on shot 03. The clock should now start at frame 111.
+
+This example was selected to illustrate an improvement. The mistakes
+below show why it still needs review. Source videos are silent 24 fps
+derivatives of [Wind farm video by Wikideas1](https://commons.wikimedia.org/wiki/File:Wind_farm_video.webm)
+and [Mechanical movement of pendulum clock by Darklanlan](https://commons.wikimedia.org/wiki/File:Mechanical_movement_of_pendulum_clock.webm),
+both marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+After generating `.cache/review-fresh` below, reproduce the ZIP and the
+offline browser session with these commands.
+
+```sh
+python scripts/field/review.py .cache/review-fresh
+node scripts/verify_exercise.mjs
+```
+
+### Results on the three-minute edits
+
 If a shot needs a human decision, how often is the first suggestion right?
 We compared the [0.4.0 editor](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html)
 with the [motion-based ordering](matching.md#ordering-suggestions-for-manual-review).

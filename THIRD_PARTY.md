@@ -18,6 +18,9 @@ only the illustrated demo. A separate [camera exercise](docs/cut.md)
 embeds silent excerpts from Tomtoom03, Shyamal and Packer1028 and a new
 360p edit. Its screenshot shows the goose family filmed by Packer1028.
 The exercise and its project ZIP include [credits](docs/camera-credits.txt).
+The [manual review exercise](docs/long-edit.md#try-eight-seconds-of-repeating-motion)
+contains two normalized takes by Wikideas1 and Darklanlan and an eight-second
+edit. Its README includes the original file links and credits.
 The [comparison](docs/restore/)
 includes six decoded frames derived from three recordings by Tomtoom03,
 E1754 and Packer1028. [Credits and source links](docs/long-edit.md#inspect-the-restored-frames)

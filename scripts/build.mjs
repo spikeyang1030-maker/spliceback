@@ -39,7 +39,9 @@ const script = [
 ].join("\n");
 const notices = ["SpliceBack", mit, "fflate 0.8.2", fflate,
   "Mediabunny 1.66.8 · Vanilagy\nUnmodified sources under MPL-2.0\nhttps://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz", mpl].join("\n\n");
+const version = JSON.parse(await read("package.json")).version;
 const html = template
+  .replace("<!--VERSION-->", () => version)
   .replace("/*CSS*/", () => css)
   .replace("<!--LICENSES-->", () => notices.replaceAll("&", "&amp;").replaceAll("<", "&lt;"))
   .replace("/*APP*/", () => script.replace(/<\/script/gi, "<\\/script"));
