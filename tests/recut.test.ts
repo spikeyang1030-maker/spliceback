@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import demo from "../demo/manifest.json" with { type: "json" };
-import { toMlt } from "../src/core/export.ts";
+import { toMlt, toSourceMlt } from "../src/core/export.ts";
 import { recut } from "../src/core/recut.ts";
 import type { Edit } from "../src/core/types.ts";
 
@@ -43,6 +43,28 @@ test("restore two seconds before the lighthouse and export only muted source foo
   assert.match(mlt, /<track producer="playlist0" hide="audio"\/>/);
   assert.match(mlt, /<entry producer="chain2" in="14" out="117"\/>/);
   assert.match(mlt, /<tractor id="tractor0" in="0" out="287">/);
+});
+
+test("camera sound moves with V1 even if the total duration did not change", () => {
+  const changes = unchanged();
+  changes[4] = { before: 1, after: -1 };
+  const edit = recut(example(), changes);
+  const xml = toSourceMlt(edit);
+  assert.equal(edit.reference.frameCount, 240);
+  assert.doesNotMatch(xml, /reference\.mp4|playlist1|audio_index|hide="audio"|shotcut:audio/);
+  assert.equal(xml.match(/name="astream">0</g)?.length, 3);
+  assert.match(xml, /<entry producer="chain2" in="61" out="116"\/>/);
+  assert.match(xml, /<track producer="playlist0"\/>/);
+  assert.match(xml, /name="b_track">1</);
+  assert.match(toMlt(edit), /hide="audio"/);
+});
+
+test("camera sound cannot accidentally fall back to the finished movie", () => {
+  for (const status of ["missing", "ambiguous", "kept"] as const) {
+    const edit = example();
+    edit.segments[1] = { ...edit.segments[1], status, match: null };
+    assert.throws(() => toSourceMlt(edit), /RECUT_UNMATCHED/);
+  }
 });
 
 test("trim both sides to a single frame and ripple all following shots", () => {

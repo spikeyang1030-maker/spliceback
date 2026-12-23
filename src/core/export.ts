@@ -178,6 +178,12 @@ export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSi
   return mlt(edit, mediaRoot, includeMix ? "videoWithMix" : "video", originalSize);
 }
 
+/** Link sound and picture to the very same source intervals on V1.
+ * The caller checks the audio tracks in the actual files before offering this option. */
+export function toSourceMlt(edit: Edit, originalSize = false): string {
+  return mlt(edit, "", "sourceSound", originalSize);
+}
+
 /** A finished audio file supplies A1 only. Unresolved picture stays blank. */
 export function toAudioMlt(edit: Edit, mediaRoot = ""): string {
   const { reference, sources } = edit;
@@ -188,9 +194,11 @@ export function toAudioMlt(edit: Edit, mediaRoot = ""): string {
 
 /** MLT uses inclusive out points and plain filesystem paths. Each entry
  * trims a reusable, full-length source chain, preserving the handles. */
-function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "audioConform", originalSize: boolean) {
-  const includeMix = mode !== "video";
+function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "audioConform" | "sourceSound", originalSize: boolean) {
+  const includeMix = mode === "videoWithMix" || mode === "audioConform";
+  const sourceSound = mode === "sourceSound";
   const list = cuts(edit);
+  if (sourceSound && list.some(item => item.status !== "matched")) throw new Error("RECUT_UNMATCHED");
   const folder = localFolder(mediaRoot);
   const {frameCount, fps} = edit.reference;
   const {width, height} = projectSize(edit.reference, list, "mlt", originalSize);
@@ -215,7 +223,7 @@ function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "au
         '    <property name="length">' + clip.frameCount + '</property>',
         '    <property name="resource">' + xml(folder + clip.name) + '</property>',
         '    <property name="mlt_service">avformat</property>',
-        '    <property name="audio_index">-1</property>',
+        sourceSound ? '    <property name="astream">0</property>' : '    <property name="audio_index">-1</property>',
         '    <property name="shotcut:caption">' + xml(clip.name) + '</property>',
         '  </chain>',
       );
@@ -276,12 +284,12 @@ function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "au
     '    <property name="shotcut">1</property>',
     '    <property name="shotcut:projectAudioChannels">2</property>',
     '    <track producer="background"/>',
-    '    <track producer="playlist0" hide="audio"/>',
-    ...(includeMix ? [
-      '    <track producer="playlist1" hide="video"/>',
+    sourceSound ? '    <track producer="playlist0"/>' : '    <track producer="playlist0" hide="audio"/>',
+    ...(includeMix ? ['    <track producer="playlist1" hide="video"/>'] : []),
+    ...(includeMix || sourceSound ? [
       '    <transition id="transition0">',
       '      <property name="a_track">0</property>',
-      '      <property name="b_track">2</property>',
+      '      <property name="b_track">' + (sourceSound ? 1 : 2) + '</property>',
       '      <property name="mlt_service">mix</property>',
       '      <property name="always_active">1</property>',
       '      <property name="sum">1</property>',

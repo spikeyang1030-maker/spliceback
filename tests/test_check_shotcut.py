@@ -1,4 +1,5 @@
 """Run with python -m unittest discover -s tests -p test_check_shotcut.py."""
+from copy import deepcopy
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -157,3 +158,87 @@ class ShortShotcutTest(unittest.TestCase):
                 root = short_project()
                 ET.SubElement(root.find("chain[@id='p']"), "property", name=name).text = "1"
                 check(root, 0, short=True)
+
+
+def recut_project():
+    root = project()
+    tractor = root.find("tractor")
+    tractor.set("out", "00:00:11.958")
+    tractor.remove(tractor.find("track[@producer='sound']"))
+    del tractor.find("track[@producer='picture']").attrib["hide"]
+    root.remove(root.find("playlist[@id='sound']"))
+    root.remove(root.find("chain[@id='p']"))
+    root.find("playlist[@id='base']/entry").set("out", "287")
+    video = root.find("playlist[@id='picture']")
+    first, second, *_, last = video.findall("entry")
+    video.remove(first)
+    second.set("in", "24")
+    last.set("in", "14")
+    for node in root.findall("chain"):
+        ET.SubElement(node, "property", name="astream").text = "0"
+    return root
+
+
+class RecutShotcutTest(unittest.TestCase):
+    def test_saves_keep_source_sound(self):
+        root = recut_project()
+        video = root.find("playlist[@id='picture']")
+        result = check(root, 0, recut=True)
+        self.assertEqual(result["video_entries"], 5)
+        self.assertEqual(result["video_frames"], 288)
+        self.assertEqual(result["audio_frames"], 288)
+        self.assertEqual(result["audio_source"], "V1")
+        self.assertIsNone(result["audio_hz"])
+
+        # A split may create another producer for the same file.
+        copy = deepcopy(root.find("chain[@id='m']"))
+        copy.set("id", "split")
+        root.append(copy)
+        stream = ET.SubElement(copy, "property", name="audio_index")
+        stream.text = "1"
+        video.find("entry").set("in", "00:00:02.000")
+        video.insert(1, ET.Element("entry", {"producer": "split", "in": "24", "out": "47"}))
+        self.assertEqual(check(root, 1, recut=True)["split_frames"], [24])
+        video[-1].set("out", "92")
+        ET.SubElement(video, "entry", {"producer": "l", "in": "93", "out": "117"})
+        rate = ET.SubElement(copy, "property", name="meta.media.1.codec.sample_rate")
+        rate.text = "48000"
+        result = check(root, 2, recut=True)
+        self.assertEqual(result["split_frames"], [24, 263])
+        self.assertEqual(result["audio_hz"], 48000)
+        self.assertEqual(result["video_entries"], 7)
+        rate.text = "44100"
+        with self.assertRaisesRegex(ValueError, "V1 sample rates"):
+            check(root, 2, recut=True)
+        rate.text = "48000"
+        stream.text = "-1"
+        with self.assertRaisesRegex(ValueError, "V1 audio stream"):
+            check(root, 2, recut=True)
+
+    def test_rejects_muting_and_slips(self):
+        for path, changes in [
+            ("tractor/track[@producer='picture']", {"hide": "audio"}),
+            ("playlist[@id='picture']/entry[5]", {"in": "15", "out": "118"}),
+            ("playlist[@id='picture']/entry[2]", {"producer": "m"}),
+            ("tractor", {"out": "239"}),
+        ]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                root = recut_project()
+                root.find(path).attrib.update(changes)
+                check(root, 0, recut=True)
+        root = recut_project()
+        root.find("chain[@id='l']/property[@name='astream']").text = "-1"
+        with self.assertRaisesRegex(ValueError, "V1 audio stream"):
+            check(root, 0, recut=True)
+
+    def test_rejects_audio_track_and_unused_mix(self):
+        root = recut_project()
+        root.append(project().find("playlist[@id='sound']"))
+        ET.SubElement(root.find("tractor"), "track", producer="sound", hide="video")
+        with self.assertRaisesRegex(ValueError, "Unexpected A1"):
+            check(root, 0, recut=True)
+        root = recut_project()
+        root.append(project().find("chain[@id='p']"))
+        ET.SubElement(root.find("playlist[@id='bin']"), "entry", producer="p")
+        with self.assertRaisesRegex(ValueError, "Unexpected resource"):
+            check(root, 0, recut=True)

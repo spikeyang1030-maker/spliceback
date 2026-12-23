@@ -10,7 +10,8 @@ echo "Scratch project and screenshots in $work"
 case "${3:-restored}" in
     restored) name=restored; files=(proxy.mp4 mesa.mp4 alpine.mp4 moonrise.mp4); verifier=verify_size ;;
     short) name=short; files=(reference.mp4 last-light.mp3); verifier=verify_audio_recut ;;
-    *) echo "Expected restored or short" >&2; exit 1 ;;
+    recut) name=recut; files=(mesa.mp4 alpine.mp4 moonrise.mp4); verifier=verify_source_sound ;;
+    *) echo "Expected restored, short or recut" >&2; exit 1 ;;
 esac
 unzip -q "$archive" "$name.mlt" "${files[@]}" -d "$work"
 
@@ -22,7 +23,7 @@ editor=$2
 name=$3
 check_project() {
     local args=()
-    if [[ $name == short ]]; then args+=(--short); fi
+    if [[ $name != restored ]]; then args+=("--$name"); fi
     python scripts/check_shotcut.py "$work/$name.mlt" --splits "$1" "${args[@]}"
 }
 check_project 0

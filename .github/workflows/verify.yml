@@ -51,6 +51,13 @@ jobs:
           node scripts/verify_mix.mjs
           python scripts/verify_otio.py .cache/mix
           python scripts/verify_mix.py check .cache/mix
+      - name: Verify source audio after a trim and a one-frame slip
+        run: |
+          python demo/location_sound.py
+          npm run build -- --sound
+          node scripts/verify_source_sound.mjs --demo
+          python scripts/verify_source_sound.py check .cache/mix
+          python scripts/verify_source_sound.py editor .cache/road-sound
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size

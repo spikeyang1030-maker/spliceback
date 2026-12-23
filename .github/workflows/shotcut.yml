@@ -9,6 +9,9 @@ on:
       - scripts/verify_size.py
       - scripts/verify_audio_recut.py
       - scripts/verify_audio_preview.mjs
+      - scripts/verify_source_sound.*
+      - src/cut/source-sound.ts
+      - src/cut/output.ts
       - src/core/export.ts
       - tests/test_check_shotcut.py
 permissions:
@@ -43,7 +46,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install --no-install-recommends -y shotcut openbox xvfb xauth xdotool scrot dbus-daemon libxcb-cursor0 wmctrl
           dpkg-query -W shotcut melt
-          python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
+          python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5 imageio-ffmpeg==0.8.2
+      - name: Export a trimmed project with audio on each source clip
+        run: |
+          python scripts/verify_mix.py make .cache/mix
+          node scripts/verify_source_sound.mjs --pack
       - name: Fetch the published 0.4.0 exercise
         run: |
           curl --fail --location --retry 3 -o example.zip https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack-example.zip
@@ -62,6 +69,8 @@ jobs:
         run: timeout 160 bash scripts/verify_shotcut.sh example.zip "${EDITOR_PATH:-shotcut}"
       - name: Edit the exported picture over a continuous MP3
         run: timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-audio-example.zip "${EDITOR_PATH:-shotcut}" short
+      - name: Split and reopen clips carrying their own sound on V1
+        run: timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-source.zip "${EDITOR_PATH:-shotcut}" recut
       - uses: actions/upload-artifact@v7
         if: always()
         with:

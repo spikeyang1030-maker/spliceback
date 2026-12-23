@@ -7,10 +7,12 @@ import type { Adjustment } from "../core/recut.ts";
 import type { Edit, Still } from "../core/types.ts";
 import { button,dialog,el,explain,input,save,show,t,translateLabels,video,write } from "./view.ts";
 import { invalidate,localWorker,outputInfo,project,render } from "./output.ts";
+import { checkTakes, clearSound, selectTake } from "./source-sound.ts";
 import { pause,playShot,release,shot } from "./preview.ts";
 
 declare const WORKER_SOURCE:string;
 declare const FIELD:boolean;
+declare const SOUND_DEMO:boolean;
 
 
 let loaded:Project|undefined;
@@ -81,8 +83,9 @@ function draw(edge:"in"|"out"="in") {
     t("Available before this shot ","入点前还有 ")+seconds(first)+" s · "+t("after ","出点后 ")+seconds(source.frameCount-last)+" s";
   write("guidepost",hint);
   write("summary",(sample?t("Demo","示例"):original.reference.name)+" · "+changes.length+t(" shots"," 段")+
-    " · "+total+t(" frames"," 帧")+" · "+t("Picture only","仅画面"));
-  const example=FIELD?t("From a 360p edit to 720p. Bring back two seconds of the geese crossing.",
+    " · "+total+t(" frames"," 帧"));
+  const example=SOUND_DEMO?t("Turn on the speaker, then bring back two seconds to hear the van honk twice.",
+    "打开扬声器，再点「加回两秒」，听小车按两声喇叭。"):FIELD?t("From a 360p edit to 720p. Bring back two seconds of the geese crossing.",
     "从 360p 成片找回 720p 原片，看看雁群过马路的前两秒。"):
     t("Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.",
     "用成片和原素材找回剪点，把灯塔镜头提前两秒。");
@@ -90,6 +93,7 @@ function draw(edge:"in"|"out"="in") {
     t("Choose a shot, move its edges and check every match before exporting.","选择镜头，移动起点或终点。导出前请核对每个剪点。"));
   updateTile(strip.children[index] as HTMLElement,start,end,before,after);
   shot(source,media,start,end,first,last,edge);
+  selectTake(source.id);
   outputInfo(edit);
 }
 
@@ -342,6 +346,11 @@ function translate(toggle=false) {
   write("alternate",FIELD?t("Road trip demo ↗","动画示例 ↗"):t("Real footage · 15 MB ↗","实拍示例 · 15 MB ↗"));
   if(FIELD) write("tagline",t("Finding the camera shots in a 360p edit…","正在从 360p 成片找回实拍镜头…"));
   document.title=t("Lost the video project? Change the cut. · SpliceBack","工程丢了，镜头还能加长吗？ · SpliceBack");
+  show("soundDemo",!SOUND_DEMO);
+  if(SOUND_DEMO) {
+    document.title=t("Bring back a missing sound · SpliceBack","把剪掉的声音找回来 · SpliceBack");
+    write("headline",t("Can you hear the van?","能听到小车的喇叭声吗？"));
+  }
   showProblem();
   if(loaded) draw();
 }
@@ -355,11 +364,13 @@ function load(project:Project,position?:number) {
   original=project.edit;
   sources=project.files.slice(1);
   changes=project.trims??=original.segments.map(()=>({before:0,after:0}));
+  checkTakes(original,sources,()=>localWorker(WORKER_SOURCE));
   finish();
   mount(project.stills,position);
   showProblem();
 }
 onCutReady(()=>{
+  clearSound();
   invalidate();
   release();
   loaded=problem=undefined;

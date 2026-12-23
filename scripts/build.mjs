@@ -62,18 +62,23 @@ console.log("Built audio workspace (" + (Buffer.byteLength(audio)/1048576).toFix
 const [renderWorker, cutPage, cutCss] = await Promise.all([
   bundle("src/cut/render-worker.ts"), read("src/cut/index.html"), read("src/cut/style.css"),
 ]);
-async function buildWorkspace(name, clips, field = false, first = "cut") {
+async function buildWorkspace(name, clips, field = false, first = "cut", sound = false) {
   const credits = field ? await read("docs/camera-credits.txt") : mit;
   const script = [
     "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
+    "const SOUND_DEMO=" + JSON.stringify(sound) + ";",
     "const FIELD=" + JSON.stringify(field) + ";",
     "const SILENT=" + JSON.stringify(previous) + ";",
     "const MEDIA_LICENSE=" + JSON.stringify(credits) + ";",
     app,
   ].join("\n");
-  const page = field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
+  const page = sound ? cutPage.replace('spliceback/cut/">','spliceback/cut/sound/">')
+    .replace("Can you add two seconds to a shot after losing the project?", "Can you bring back the sound of a van crossing a bridge?")
+    .replace("Use the original takes to change the cut. Try it on a ten-second road trip, right in your browser.",
+      "Recover two missing horn taps from the original footage and export a Shotcut project with sound.")
+    : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
   const info = field ? credits + "\n" + notices : notices;
@@ -105,4 +110,11 @@ if(process.argv.includes("--field")) {
     name,data:(await readFile(".cache/cut-real/"+name)).toString("base64")
   })));
   await buildWorkspace("SpliceBack-Camera.html",clips,true);
+}
+
+if(process.argv.includes("--sound")) {
+  const clips=await Promise.all(names.map(async name=>({
+    name,data:(await readFile(".cache/road-sound/"+name)).toString("base64")
+  })));
+  await buildWorkspace("SpliceBack-Sound.html",clips,false,"cut",true);
 }

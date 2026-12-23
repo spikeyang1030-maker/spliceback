@@ -41,6 +41,14 @@ p{color:var(--muted);overflow-wrap:anywhere}
 #reveal{left:auto;right:14px;background:var(--green);color:#152710;font-family:inherit}
 .transport{padding:10px 16px}
 .transport button{min-width:90px;font-size:14px}
+#hearTake{display:grid;place-items:center;min-width:36px;padding:5px}
+#hearTake[aria-pressed=true]{color:var(--green)}
+#hearTake svg{width:21px;fill:currentColor}
+#takeSpeaker{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#takeChoice{display:flex;gap:9px;align-items:center;cursor:pointer;font-weight:600}
+#takeSound{width:18px;height:18px;margin:0;accent-color:var(--green)}
+#takeNote{font-size:14px}
+#soundDemo{display:inline-block;color:var(--green);margin-bottom:14px;text-decoration:underline;text-underline-offset:3px}
 #time,.at output,#duration{font:14px var(--mono)}
 #time{white-space:nowrap}
 input[type=range]{appearance:none;height:32px;flex:1;min-width:0;width:100%;margin:0;cursor:ew-resize;background:transparent;touch-action:pan-y}

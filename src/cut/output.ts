@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from "fflate";
-import { originalSizePlan, toCsv, toMlt } from "../core/export.ts";
+import { originalSizePlan, toCsv, toMlt, toSourceMlt } from "../core/export.ts";
 import type { Edit } from "../core/types.ts";
-import { button,dialog,el,save,show,t,video,write } from "./view.ts";
+import { button,dialog,el,input,save,show,t,video,write } from "./view.ts";
+import { useSourceSound } from "./source-sound.ts";
 import { pause } from "./preview.ts";
 
 declare const RENDER:string;
@@ -117,6 +118,7 @@ export function render(edit:Edit,sources:File[]) {
 export function project(edit:Edit,sources:File[],demo:boolean) {
   pause();
   player.pause();
+  input("takeSound").checked=false;
   write("packageNote",demo?t("Unzip the project together with the three original videos. Open recut.mlt in Shotcut. The CSV lists the new cut points.",
     "把工程和三份原片一起解压。用 Shotcut 打开 recut.mlt，CSV 记录了新剪点。"):
     t("Unzip recut.mlt and the CSV beside the original takes. Keep the filenames. Your videos are not included.",
@@ -128,7 +130,7 @@ export function project(edit:Edit,sources:File[],demo:boolean) {
       // Never attach the old mix to a timeline with moved cuts.
       const full=originalSizePlan(edit,"mlt")?.available===true;
       const files:Record<string,Uint8Array>={
-        "recut.mlt":strToU8(toMlt(edit,"",false,full)),
+        "recut.mlt":strToU8(useSourceSound()?toSourceMlt(edit,full):toMlt(edit,"",false,full)),
         "recut.csv":strToU8(toCsv(edit)),
       };
       if(demo) {

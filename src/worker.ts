@@ -6,7 +6,17 @@ import { decode, inspectMix, reopen } from "./media.ts";
 
 function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
-self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>) => {
+// A separate instance checks only the takes used by the current recut.
+// A slow or missing soundtrack must never hold up picture recovery.
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit} | {probe:{file:File,clip:Clip}[]}>) => {
+  if ("probe" in event.data) {
+    const results = [];
+    for (const {file,clip} of event.data.probe) {
+      results.push([clip.id,(await inspectMix(file,clip)).status]);
+    }
+    self.postMessage(results);
+    return;
+  }
   const files = Array.isArray(event.data) ? event.data : event.data.files;
   let current = "";
   try {

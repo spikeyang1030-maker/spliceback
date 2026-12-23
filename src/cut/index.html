@@ -25,7 +25,7 @@
 <main>
   <section class="lead">
     <div>
-      <h1 data-zh="工程丢了，镜头还能加长吗？">Lost the project? Extend the shot.</h1>
+      <h1 id="headline" data-zh="工程丢了，镜头还能加长吗？">Lost the project? Extend the shot.</h1>
       <p id="tagline" data-zh="用成片和原素材找回剪点，把灯塔镜头提前两秒。">Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.</p>
     </div>
     <div class="choices"><a id="alternate" href="https://spikeyang1030-maker.github.io/spliceback/cut/camera/" target="_blank" rel="noopener noreferrer"></a>
@@ -52,7 +52,11 @@
           <span id="reveal" hidden data-zh="找回的画面">Recovered footage</span>
         </div>
         <div class="transport">
-          <button id="play"></button><input type="range" id="scrub" min="0" max="1" value="0">
+          <button id="play"></button>
+          <button id="hearTake" hidden aria-label="Preview source audio" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="takeSpeaker" d="M17 10l5 5m0-5-5 5"/></svg>
+          </button>
+          <input type="range" id="scrub" min="0" max="1" value="0">
           <time id="time"></time>
         </div>
       </section>
@@ -109,13 +113,16 @@
 </form></dialog>
 <dialog id="help"><h2 data-zh="那两秒从哪里来？">Where did the seconds come from?</h2>
   <p data-zh="页面用一份十秒成片和三份原片重新寻找匹配。挑一个镜头，将起点拖到更早的位置。原片保留了成片里没有的画面。">The page matches a ten-second movie against three source videos. Pick a shot and move its start earlier. That footage exists in the original take.</p>
-  <p data-zh="拖动起点或终点，或按加减键逐帧修剪。预览只播放当前镜头。按「生成静音 MP4」看完整结果，时间线会随修剪移动。音轨不会跟着移动，所以这里仅处理画面。">Drag either endpoint or use the buttons to trim one frame at a time. Preview plays the selected shot. Make a silent MP4 to watch the full sequence. Later shots move with your changes. This tool handles picture only.</p>
+  <p data-zh="拖动起点或终点，或按加减键逐帧修剪。预览只播放当前镜头。按「生成静音 MP4」看完整结果，时间线会随修剪移动。可用扬声器试听原片。「导出剪辑工程」能让兼容的原片声音跟随画面。">Drag either endpoint or use the buttons to trim one frame at a time. Preview plays the selected shot. Make a silent MP4 to watch the full sequence. Later shots move with your changes. Use the speaker to preview compatible takes. Get project can carry their sound with the picture.</p>
   <p data-zh="最多 128 份原片，成片和原片合计不超过 12 万帧。MP4 输出需要所用原片尺寸相同、宽高为偶数、像素总数不超过 1920×1080，帧率不超过 60，最长 120 秒且不超过 7200 帧。建议使用桌面 Chrome 或 Edge。">Up to 128 takes and 120,000 frames including the finished movie. MP4 requires equal, even source dimensions up to 1920×1080 pixels in area, at most 60 fps, 120 seconds and 7,200 frames. Try desktop Chrome or Edge.</p>
   <p data-zh="检查每个剪点。重复画面可能误配。刷新前点「保存进度」。进度文件和原片可在此页继续剪，导出的 MLT 可在 Shotcut 编辑。">Check each cut. Repetitive scenes can match the wrong time. Save your project before reloading. Reopen the JSON with your original media here. Open the MLT in Shotcut.</p>
   <button class="close" data-zh="关闭">Close</button>
 </dialog>
 <dialog id="packing"><h2 id="work"></h2><progress id="meter" max="1" value="0"></progress><button id="stop" data-zh="取消">Cancel</button></dialog>
 <dialog id="package"><h2 data-zh="在 Shotcut 中继续剪">Continue in Shotcut</h2><p id="packageNote"></p>
+  <label id="takeChoice" hidden><input type="checkbox" id="takeSound" aria-describedby="takeNote" disabled><span data-zh="使用原片同期声">Use audio from the takes</span></label>
+  <p id="takeNote" role="status"></p>
+  <a id="soundDemo" href="https://spikeyang1030-maker.github.io/spliceback/cut/sound/" target="_blank" rel="noopener noreferrer" data-zh="试试有声示例 ↗">Try a cut with sound ↗</a>
   <div class="end"><button class="close" data-zh="返回">Back</button><button id="save" class="primary" data-zh="下载 ZIP">Download ZIP</button></div>
 </dialog>
 <!--SAVE-->
