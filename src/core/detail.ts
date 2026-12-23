@@ -2,6 +2,8 @@ import { GRID_H, GRID_W } from "./types.ts";
 
 export const DETAIL_STRIDE = GRID_W * GRID_H;
 export const DETAIL_RADIUS = 14;
+const REPEAT_RADIUS = 64;
+const MIN_LEAD = 0.04;
 const CELL = 12;
 const WIDTH = GRID_W * CELL;
 const WINDOW = 10;
@@ -62,10 +64,10 @@ function cosine(aa: number, bb: number, ab: number): number {
 
 /** Accumulate whole-shot agreement and the best competing score per window. */
 function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: number,
-                   pos: number, windows: Float32Array): number {
+                   pos: number, windows?: Float32Array): number {
   let aa = 0, bb = 0, ab = 0;
   let localA = 0, localB = 0, localAB = 0;
-  const ring = new Int32Array(3 * WINDOW);
+  const ring = windows && new Int32Array(3 * WINDOW);
   let frames = 0;
   // Delta zero depends on the shot before the cut. Also exclude the first
   // file delta when testing a nearby lag that starts before the source.
@@ -83,6 +85,8 @@ function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: numbe
     aa += a;
     bb += b;
     ab += c;
+    frames++;
+    if (!windows || !ring) continue;
     const slot = (t % WINDOW) * 3;
     localA += a - ring[slot];
     localB += b - ring[slot + 1];
@@ -90,7 +94,7 @@ function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: numbe
     ring[slot] = a;
     ring[slot + 1] = b;
     ring[slot + 2] = c;
-    if (++frames >= WINDOW) {
+    if (frames >= WINDOW) {
       const score = cosine(localA, localB, localAB);
       windows[t - WINDOW] = Math.max(windows[t - WINDOW], score);
     }
@@ -100,7 +104,7 @@ function agreement(ref: Uint8Array, src: Uint8Array, start: number, count: numbe
 }
 
 /**
- * Break a cross-resolution tie within one moving shot. Supply absolute
+ * Break a local timing tie within one moving shot. Supply absolute
  * source in-points in RGB rank order. The caller checks source identity,
  * the still-frame baseline and nearby same-source cuts before promotion.
  */
@@ -113,7 +117,7 @@ export function refineTiming(ref: Uint8Array, src: Uint8Array, start: number, en
   }
   const trials = new Set(positions);
   if (trials.size < 2 || positions.some(pos => !Number.isInteger(pos) || pos < 0 ||
-      (pos + count) * DETAIL_STRIDE > src.length || Math.abs(pos - positions[0]) >= count)) {
+      (pos + count) * DETAIL_STRIDE > src.length || Math.abs(pos - positions[0]) > DETAIL_RADIUS)) {
     return null;
   }
   for (let d = -DETAIL_RADIUS; d <= DETAIL_RADIUS; d++) trials.add(positions[0] + d);
@@ -128,7 +132,7 @@ export function refineTiming(ref: Uint8Array, src: Uint8Array, start: number, en
       winner = pos;
     } else if (score > runner) runner = score;
   }
-  if (best < 0.25 || best - runner < 0.04 || !positions.includes(winner)) return null;
+  if (best < 0.25 || best - runner < MIN_LEAD || !positions.includes(winner)) return null;
 
   // A long stretch can dominate the aggregate even across a missed jump.
   // Check each window again against the proposed in-point.
@@ -136,6 +140,12 @@ export function refineTiming(ref: Uint8Array, src: Uint8Array, start: number, en
   agreement(ref, src, start, count, winner, check);
   for (let i = 0; i < check.length; i++) {
     if (windows[i] - check[i] > 0.08) return null;
+  }
+  // Repeated motion can have a convincing local peak a whole cycle away.
+  // Distant occurrences can veto the match, never become a new selection.
+  const last = Math.min(src.length / DETAIL_STRIDE - count, winner + REPEAT_RADIUS);
+  for (let pos = Math.max(0, winner - REPEAT_RADIUS); pos <= last; pos++) {
+    if (!trials.has(pos) && best - agreement(ref, src, start, count, pos) < MIN_LEAD) return null;
   }
   return winner;
 }

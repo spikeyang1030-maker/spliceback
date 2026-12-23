@@ -6,6 +6,7 @@ const DIMENSIONS = 4 * 3 * 3;
 const LEAF_SIZE = 24;
 const SEARCH_LEAVES = 4;
 const NEIGHBORS = 8;
+const MAX_TIES = 24;
 
 function describe(track: Track, frame: number, into: Uint8Array, offset: number) {
   for (let y = 0; y < GRID_H; y += 3) {
@@ -77,14 +78,23 @@ function probe(root: Tree, data: Uint8Array, query: Uint8Array, dimensions: numb
       let distance = 0;
       const base = id * DIMENSIONS;
       for (let j = 0; j < dimensions; j++) distance += Math.min(24, Math.abs(query[j] - data[base + j]));
-      if (nearest.length === NEIGHBORS && nearest[NEIGHBORS - 1].distance <= distance) continue;
+      if (nearest.length >= NEIGHBORS && nearest[NEIGHBORS - 1].distance <= distance) {
+        // If all slots share the best coarse score, let the finer RGB check
+        // distinguish them. One extra entry records overflow on long stills.
+        if (distance === nearest[0].distance && nearest.length <= MAX_TIES) nearest.push({ id, distance });
+        continue;
+      }
       let pos = nearest.length;
       while (pos > 0 && nearest[pos - 1].distance > distance) pos--;
       nearest.splice(pos, 0, { id, distance });
-      if (nearest.length > NEIGHBORS) nearest.pop();
+      // A new leader ends any previous tie for first.
+      if (nearest.length > NEIGHBORS) nearest.length = NEIGHBORS;
     }
   }
+  const overflow = nearest.length > MAX_TIES;
+  if (overflow) nearest.length = NEIGHBORS;
   for (const { id } of nearest) hits.add(id);
+  return overflow;
 }
 
 export function indexFrames(sources: Track[], progress: (fraction: number) => void) {
@@ -121,8 +131,14 @@ export function indexFrames(sources: Track[], progress: (fraction: number) => vo
   return (reference: Track, frame: number) => {
     describe(reference, frame, query, 0);
     const hits = new Set<number>();
-    probe(full, data, query, DIMENSIONS, hits);
-    probe(upper, data, query, DIMENSIONS * 2 / 3, hits);
-    return Array.from(hits, id => ({ source: owner[id], frame: id - starts[owner[id]] }));
+    const fullOverflow = probe(full, data, query, DIMENSIONS, hits);
+    const fullCount = hits.size;
+    const upperOverflow = probe(upper, data, query, DIMENSIONS * 2 / 3, hits);
+    // The first fullCount entries have full-image support, even if the
+    // upper two thirds are static and exhaust the second tree's budget.
+    return Array.from(hits, (id, i) => ({
+      source: owner[id], frame: id - starts[owner[id]],
+      overflow: fullOverflow || (i >= fullCount && upperOverflow),
+    }));
   };
 }

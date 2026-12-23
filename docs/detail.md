@@ -1,4 +1,4 @@
-# Checking the timing of a low-resolution edit
+# Checking the timing of a compressed edit
 
 A proxy can make two nearby source frames look equally plausible. Think of
 a thin wave moving across a dark shoreline. Light entering one side of a
@@ -25,18 +25,18 @@ display order. Each of the 16 × 9 cells covers 12 × 12 pixels.
    Horizontal change occupies the low four bits. A stationary cell gives
    `0x77`.
 
-That costs 144 extra bytes per frame, or 17.28 MB of packed data at
-120,000 frames. This figure excludes temporary buffers and the existing
-RGB and motion signatures. Each sampler keeps 576 bytes of previous
+That costs 144 bytes per frame, or 17.28 MB of packed data at
+120,000 frames. This figure excludes temporary buffers and the 432-byte
+RGB signatures. Each sampler keeps 576 bytes of previous
 contrast sums. A 64 KiB lookup table shared within the worker gives the
 dot product of any two packed cells.
 
 ## When to trust a new in-point
 
 The [timeline matcher](../src/core/match.ts) supplies the tied source
-in-points in RGB rank order. The caller must restrict this check to
-different resolutions, a single source file and shots that pass the
-still-frame test. Adjacent shots need a separate check. If a neighboring
+in-points in RGB rank order. The check works at both original and reduced
+resolution. All candidates must come from a single source file and the
+shot must pass the still-frame test. Adjacent shots need a separate check. If a neighboring
 candidate in the same file has an offset within 14 frames of a tied
 candidate, leave the tie open. Here an offset is the source in-point minus
 the reference start. A high score inside a shot cannot establish the exact
@@ -44,7 +44,7 @@ boundary of a small jump cut.
 
 `refineTiming` checks intervals of at least 16 frames. Positions are
 absolute frame numbers in the source. Every candidate must fit the whole
-interval and overlap the RGB leader. The check skips the first frame's
+interval and be within 14 frames of the RGB leader. The check skips the first frame's
 change because it can depend on the preceding shot.
 
 - Compare the two sequences of packed contrast changes by cosine similarity.
@@ -57,6 +57,11 @@ change because it can depend on the preceding shot.
   offset beats the proposed winner by more than 0.08 in any window, leave
   the tie open. Even a lag that runs past the file boundary can flag a
   conflict where ten changes are available.
+- Check full-length positions up to 64 frames on either side of the
+  proposed winner. If another occurrence is within 0.04 of the best
+  score or beats it, leave the shot open. A distant peak can reject
+  the timing but cannot take over the match. This wider check only runs
+  after all the local checks pass.
 
 A local conflict can indicate a missed cut inside a longer shot. The check
 does not split or move cuts. Very small jumps, repeating patterns and

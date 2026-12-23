@@ -88,6 +88,17 @@ test("stay uncertain on motionless frames and repeated motion", () => {
   assert.equal(refineTiming(repeat, repeat, 0, 30, [4, 5]), null);
 });
 
+test("a second cycle outside the local search can veto an otherwise unique peak", () => {
+  const ref = take(10, 24);
+  const copy = source.slice();
+  copy.set(ref, 50 * cells);
+  assert.equal(refineTiming(ref, source, 0, 24, [10, 11]), 10);
+  assert.equal(refineTiming(ref, copy, 0, 24, [10, 11]), null);
+  assert.equal(refineTiming(ref, copy, 0, 24, [50, 49]), null);
+  // Equal-looking RGB candidates a cycle apart are never a local tie.
+  assert.equal(refineTiming(ref, source, 0, 24, [10, 31]), null);
+});
+
 test("a short conflicting run overrides the strong whole-shot score", () => {
   const ref = take(20, 70);
   ref.set(take(20 + 35 + 5, 10), 35 * cells);

@@ -17,15 +17,14 @@ function closeJump(shot: Reviewed, neighbor?: Reviewed) {
   }));
 }
 
-export function resolveProxies(timeline: Reviewed[], reference: Track, sources: Track[]): Segment[] {
+export function resolveTiming(timeline: Reviewed[], reference: Track, sources: Track[]): Segment[] {
   const byId = new Map(sources.map(src => [src.id,src]));
   return timeline.map((shot,index) => {
     const { competitors, staticFit, ...segment } = shot;
     if (!reference.detail || staticFit || segment.status !== "ambiguous" ||
         !competitors || competitors.length < 2) return segment;
     const src = byId.get(competitors[0].sourceId);
-    if (!src?.detail || (src.width === reference.width && src.height === reference.height) ||
-        competitors.some(c => c.sourceId !== src.id)) return segment;
+    if (!src?.detail || competitors.some(c => c.sourceId !== src.id)) return segment;
     // If a nearby jump may have been placed a frame too early or late, a
     // strong timing result inside the shot cannot resolve the boundary.
     if (closeJump(shot,timeline[index-1]) || closeJump(shot,timeline[index+1])) return segment;

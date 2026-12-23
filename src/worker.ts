@@ -4,7 +4,7 @@ import { matchTimeline } from "./core/match.ts";
 import { validName, nameKey } from "./core/session.ts";
 import { decode, inspectMix, reopen } from "./media.ts";
 
-function clip({ pixels: _, motion: __, detail: ___, ...rest }: Track): Clip { return rest; }
+function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
 self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>) => {
   const files = Array.isArray(event.data) ? event.data : event.data.files;

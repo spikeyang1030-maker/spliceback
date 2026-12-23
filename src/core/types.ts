@@ -14,9 +14,7 @@ export const GRID_H = 9;
 export const STRIDE = GRID_W * GRID_H * 3;
 export interface Track extends Clip {
   pixels: Uint8Array;
-  /** Optional per-cell brightness changes, captured before rounding RGB. */
-  motion?: Int8Array;
-  /** Packed changes in the two local brightness gradients for proxy review. */
+  /** Packed changes in two local brightness gradients for timing review. */
   detail?: Uint8Array;
 }
 /** Sparse, bounded previews of the finished video for the timeline. */

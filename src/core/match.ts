@@ -1,6 +1,5 @@
 import { indexFrames } from "./frame-index.ts";
-import { confirmsTiming } from "./motion.ts";
-import { resolveProxies, type Reviewed } from "./proxy.ts";
+import { resolveTiming, type Reviewed } from "./refine.ts";
 import { STRIDE, type Candidate, type Segment, type Track } from "./types.ts";
 
 // Constant speed at equal frame rates gives one invariant per edit:
@@ -12,6 +11,7 @@ interface Placement {
 }
 interface Vote extends Placement {
   weight: number;
+  overflow: boolean;
 }
 interface Path {
   placement: Placement | null;
@@ -63,7 +63,10 @@ function ranked(groups: Vote[][]): Vote[] {
   for (const hits of groups) {
     for (const hit of hits) {
       const current = totals.get(hit.key);
-      if (current) current.weight += hit.weight;
+      if (current) {
+        current.weight += hit.weight;
+        current.overflow &&= hit.overflow;
+      }
       else totals.set(hit.key, { ...hit });
     }
   }
@@ -157,15 +160,22 @@ function review(reference: Track, sources: Track[], start: number, end: number,
     // while preserving frame-level precision inside the same moving shot.
     const separate = r.track !== top.track ||
       Math.abs(r.candidate.sourceStart - top.candidate.sourceStart) >= end - start;
-    return r.loss - top.loss <= tolerance + (separate ? 0.35 : 0);
+    // A compressed image can favour a nearby but wrong frame. Let the
+    // timing check examine a wider band when the RGB fit is noisy.
+    return r.loss - top.loss <= tolerance + (separate ? 0.35 : Math.min(0.35, 0.08 * top.loss));
   });
+  // If every vote came from a truncated tie, even a perfect visible
+  // candidate may have an unseen duplicate. Do not promote it via motion.
+  if (votes.length && votes.every(v => v.overflow)) {
+    return { start, end, status: "ambiguous", match: null, alternatives: tied.slice(0, 4).map(r => r.candidate) };
+  }
   // If holding a single frame would explain the edit just as well, there is
   // no evidence for the timing, even if only one full-length interval fits.
   const still = top.candidate.sourceStart + Math.floor((end - start) / 2);
   let baseline = 0;
   for (let t = start; t < end; t++) baseline += error(reference, t, top.track, still);
   const staticFit = baseline / (end - start) <= top.loss + tolerance;
-  if (staticFit || (tied.length > 1 && !confirmsTiming(reference, start, end, tied))) {
+  if (staticFit || tied.length > 1) {
     const competitors = tied.map(r => r.candidate);
     return { start, end, status: "ambiguous", match: null, alternatives: competitors.slice(0, 4),
       competitors, staticFit };
@@ -223,11 +233,11 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
   for (let t = 0; t < count; t += PROBE_STEP) {
     const votes: Vote[] = [];
     if (limits[t] > 0) {
-      for (const { source, frame } of nearest(reference, t)) {
+      for (const { source, frame, overflow } of nearest(reference, t)) {
         const loss = error(reference, t, sources[source], frame);
         if (loss > limits[t]) continue;
         const offset = frame - t;
-        votes.push({ source, offset, key: source * width + count + offset, weight: 1 / (1 + loss) });
+        votes.push({ source, offset, key: source * width + count + offset, weight: 1 / (1 + loss), overflow });
       }
     }
     probes.push(votes.sort((a, b) => b.weight - a.weight).slice(0, 8));
@@ -260,7 +270,7 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
     end = start;
     if (timeline.length % 32 === 0) onProgress?.(1 - 0.2 * end / count);
   }
-  const shots = coalesce(resolveProxies(timeline.reverse(), reference, sources));
+  const shots = coalesce(resolveTiming(timeline.reverse(), reference, sources));
   onProgress?.(1);
   return shots;
 }

@@ -89,9 +89,6 @@ export async function decode(file: File, id: string, budget: number, progress: (
     const sink = new VideoSampleSink(video);
     const timestamps: number[] = [];
     const pages: Uint8Array[] = [];
-    const cells = GRID_W * GRID_H;
-    const previous = new Float32Array(cells);
-    const deltas: Int8Array[] = [];
     const details: Uint8Array[] = [];
     const sampler = new DetailSampler();
     const batch = 512;
@@ -113,7 +110,6 @@ export async function decode(file: File, id: string, budget: number, progress: (
         }
         if (i % batch === 0) {
           pages.push(new Uint8Array(batch * STRIDE));
-          deltas.push(new Int8Array(batch * cells));
           details.push(new Uint8Array(batch * DETAIL_STRIDE));
         }
         sampler.sample(rgba, details[details.length - 1], (i % batch) * DETAIL_STRIDE);
@@ -131,11 +127,6 @@ export async function decode(file: File, id: string, budget: number, progress: (
               }
             }
             const area = scale * scale;
-            const cell = (y / scale) * GRID_W + x / scale;
-            const mean = (r + g + b) / (3 * area);
-            const delta = Math.max(-2, Math.min(2, mean - previous[cell]));
-            if (i) deltas[deltas.length - 1][(i % batch) * cells + cell] = Math.round(delta * 32);
-            previous[cell] = mean;
             page[j++] = Math.round(r / area);
             page[j++] = Math.round(g / area);
             page[j++] = Math.round(b / area);
@@ -150,18 +141,15 @@ export async function decode(file: File, id: string, budget: number, progress: (
     const rates = frameRates(timestamps);
     const frameCount = timestamps.length;
     const pixels = new Uint8Array(frameCount * STRIDE);
-    const motion = new Int8Array(frameCount * cells);
     const detail = new Uint8Array(frameCount * DETAIL_STRIDE);
     pages.forEach((p,i) => {
       const offset = i * batch * STRIDE;
       pixels.set(p.subarray(0, pixels.length - offset), offset);
-      const first = i * batch * cells;
-      motion.set(deltas[i].subarray(0, motion.length - first), first);
       const base = i * batch * DETAIL_STRIDE;
       detail.set(details[i].subarray(0, detail.length - base), base);
     });
     progress(1);
-    return { id, name: file.name, rates, fps: rates[0], frameCount, width, height, pixels, motion, detail };
+    return { id, name: file.name, rates, fps: rates[0], frameCount, width, height, pixels, detail };
   } finally {
     input.dispose();
   }

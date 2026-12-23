@@ -19,10 +19,13 @@ the last. The example covers export frames `[42, 94)` and source frames
    frames. One covers the full image. The other uses just the upper two
    thirds to tolerate lower captions.
 2. Every second export frame probes up to four leaves of at most 24 entries
-   per tree. Each tree proposes up to eight neighbours. The matcher checks
-   those candidates at the original 16 × 9 resolution. The search budget
-   stays fixed as the source collection grows, at the cost of potentially
-   missing a neighbour.
+   per tree. Each tree normally proposes eight neighbours. If all eight
+   share the best distance, keep up to 24 tied frames for the 16 × 9 RGB
+   check. Otherwise the ninth file could be the correct take or even an
+   unseen duplicate. Larger ties fall back to eight frames with a warning
+   inside the matcher. A shot supported only by truncated votes stays
+   open for review. A saturated upper tree alone cannot veto evidence
+   from the full image. The fixed leaf budget can still miss candidates.
 3. Each surviving hit votes for a source and offset. The weight is
    `1 / (1 + error)`. Votes for the same placement accumulate across frames.
    Each 12-frame block includes six extra frames of evidence on each side.
@@ -68,27 +71,20 @@ to compare visual fits. It has no probability interpretation.
 | Ambiguous | Several placements fit almost equally well, or holding a single frame explains the shot just as well. A still can have only one legal full-length candidate and still be ambiguous. |
 | Missing | No placement earned sufficient support. Black frames and unseen footage can produce gaps. |
 
-The near-tie margin is `0.01 + 0.02 × best error`. For different files or
-non-overlapping intervals, the matcher allows an extra 0.35 levels for
-individual encodes of the same footage. Only matched segments receive an
-automatic selection.
+The still-frame margin is `0.01 + 0.02 × best error`. For a near tie
+between different files or disjoint intervals, the matcher adds 0.35
+levels to that margin. For overlapping intervals it adds the smaller of
+0.35 and `0.08 × best error`. Only matched segments get an automatic
+selection.
 
-There are two further checks for near ties in overlapping parts of the same
-file. When both videos have the same dimensions, the decoder uses a signed
-byte per cell for the change in mean brightness
-since the previous frame, clipped to ±2 levels and multiplied by 32 before
-rounding. For intervals of at least 24 frames, the matcher compares the
-cosine similarity of these changes, skipping the cut itself. It accepts the
-visual leader only when its motion score is at least 0.20 and beats every
-tied neighbour by 0.06 or more. This check cannot switch files, select a
-different winner or override the still-frame test. The thresholds are
-heuristics. [The field test](field.md) includes a low-motion coastline.
-
-When dimensions differ, compression can displace apparent brightness
-changes by a frame. The [proxy check](detail.md) instead compares changes
-in local contrast across halves of each cell. It tests neighboring offsets
-and rejects timing that is contradicted by a short part of the shot.
-Cross-file ties, stills and nearby same-file jumps stay open.
+In the [three-minute test](long-edit.md), changes in average brightness
+sometimes favoured the wrong frame even at identical resolutions. The
+[timing check](detail.md) now examines changes in local contrast at
+both full and reduced resolutions. When a short window disagrees with
+the overall result, or another cycle competes with the local peak, the
+shot stays open for review. This also removes the previous 144-byte
+brightness-change array per frame, saving 17.28 MB of stored signatures
+at 120,000 frames. The thresholds are heuristics.
 
 Review repeated patterns, slow movement and duplicate
 takes before [exporting](export.md). A cropped, heavily graded or overlaid
