@@ -34,9 +34,9 @@
   <div id="problem" role="alert" hidden>
     <span id="error"></span>
     <div id="review" hidden>
+      <button id="reviewHere" class="primary" data-zh="现在复核">Review now</button>
       <button id="sendReview" class="stroke" data-zh="保存待复核进度">Save for review</button>
-      <a href="https://spikeyang1030-maker.github.io/spliceback/" target="_blank" rel="noopener noreferrer" data-zh="打开完整版 ↗">Open full editor ↗</a>
-      <p data-zh="在完整版打开进度和原文件。为每段指定原片后保存进度，回到这里连同素材一起选入。进度含文件名和剪点，不含视频。">Open the saved project and media in the full editor. Assign a take to each shot, save again and select that project with your files here. Projects include filenames and cut points but no video.</p>
+      <p data-zh="直接进入复核，无需重选文件。为每段指定原片，再点「改剪」。也可保存进度，以后再继续。">Review these shots here using the files you already chose. Assign a take to each shot, then choose Trim shots. You can also save for later.</p>
       <span id="reviewError"></span>
     </div>
     <a id="watch" href="https://spikeyang1030-maker.github.io/spliceback/recut/" data-zh="看两版视频对比 ↗">Watch the comparison ↗</a>
@@ -77,6 +77,8 @@
     </section>
     <div class="actions">
       <p id="summary"></p>
+      <button class="stroke" id="saveSession"><span id="changed" hidden>● </span><span data-zh="保存进度">Save project</span></button>
+      <button class="stroke" id="goEdit" data-zh="复核时间线">Review timeline</button>
       <button class="stroke" id="project" data-zh="导出剪辑工程">Get project</button>
       <button class="primary" id="render" data-zh="生成静音 MP4">Make silent MP4</button>
     </div>
@@ -101,7 +103,7 @@
   <p data-zh="请先试一个短片。需要相同的固定帧率、直切和原速，建议 H.264 MP4。视频在本机处理。">Try a short edit first. Use one constant frame rate, straight cuts and normal speed. Start with H.264 MP4. Files stay local.</p>
   <label><span data-zh="一份成片">Finished movie</span><input id="finished" type="file" accept=".mp4,.mov,.webm" required></label>
   <label><span data-zh="全部原片，可多选">All original takes</span><input id="takes" type="file" multiple accept=".mp4,.mov,.webm" required></label>
-  <label><span data-zh="可选 · 使用完整版保存的复核进度">Optional · Use a project saved in the full editor</span><input id="session" type="file" accept=".json"></label>
+  <label><span data-zh="可选 · 加载已保存的进度。内置示例只需选进度文件。">Optional saved project. For the built-in demo, choose just the JSON file.</span><input id="session" type="file" accept=".json"></label>
   <p data-zh="这条快速路径需要每段都找到原片。剪完的静音 MP4 最长两分钟，需要浏览器支持 H.264 编码。工程导出不受两分钟限制。">This shortcut needs a source for every shot. Silent MP4s can run up to two minutes and require a browser with H.264 encoding. Project downloads can be longer.</p>
   <div class="end"><button class="close" type="button" data-zh="取消">Cancel</button><button class="primary" data-zh="查找剪点">Find the cuts</button></div>
 </form></dialog>
@@ -109,12 +111,13 @@
   <p data-zh="页面用一份十秒成片和三份原片重新寻找匹配。挑一个镜头，将起点拖到更早的位置。原片保留了成片里没有的画面。">The page matches a ten-second movie against three source videos. Pick a shot and move its start earlier. That footage exists in the original take.</p>
   <p data-zh="拖动起点或终点，或按加减键逐帧修剪。预览只播放当前镜头。按「生成静音 MP4」看完整结果，时间线会随修剪移动。音轨不会跟着移动，所以这里仅处理画面。">Drag either endpoint or use the buttons to trim one frame at a time. Preview plays the selected shot. Make a silent MP4 to watch the full sequence. Later shots move with your changes. This tool handles picture only.</p>
   <p data-zh="最多 128 份原片，成片和原片合计不超过 12 万帧。MP4 输出需要所用原片尺寸相同、宽高为偶数、像素总数不超过 1920×1080，帧率不超过 60，最长 120 秒且不超过 7200 帧。建议使用桌面 Chrome 或 Edge。">Up to 128 takes and 120,000 frames including the finished movie. MP4 requires equal, even source dimensions up to 1920×1080 pixels in area, at most 60 fps, 120 seconds and 7,200 frames. Try desktop Chrome or Edge.</p>
-  <p data-zh="检查每个剪点。重复画面可能误配。刷新会丢失手动更改。导出的工程可在 Shotcut 继续剪，不能导回此页。">Check each cut. Repetitive scenes can match the wrong time. Reloading discards edits. Project files reopen in Shotcut only.</p>
+  <p data-zh="检查每个剪点。重复画面可能误配。刷新前点「保存进度」。进度文件和原片可在此页继续剪，导出的 MLT 可在 Shotcut 编辑。">Check each cut. Repetitive scenes can match the wrong time. Save your project before reloading. Reopen the JSON with your original media here. Open the MLT in Shotcut.</p>
   <button class="close" data-zh="关闭">Close</button>
 </dialog>
 <dialog id="packing"><h2 id="work"></h2><progress id="meter" max="1" value="0"></progress><button id="stop" data-zh="取消">Cancel</button></dialog>
 <dialog id="package"><h2 data-zh="在 Shotcut 中继续剪">Continue in Shotcut</h2><p id="packageNote"></p>
   <div class="end"><button class="close" data-zh="返回">Back</button><button id="save" class="primary" data-zh="下载 ZIP">Download ZIP</button></div>
 </dialog>
+<!--SAVE-->
 <dialog id="licenses"><h2 data-zh="开源许可">Licenses</h2><pre><!--LICENSES--></pre><button class="close" data-zh="关闭">Close</button></dialog>
 <script>/*APP*/</script></body></html>

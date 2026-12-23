@@ -130,3 +130,18 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;max-height:55vh;o
   #delivery{display:block;padding:12px}#result{width:100%;margin-bottom:12px}footer span{width:100%}
 }
 @media(max-width:390px){nav{gap:12px}nav a,nav button{font-size:13px}.brand{font-size:17px}#time{font-size:11px}.transport{gap:6px}.lead h1{font-size:24px}}
+#review #reviewHere{color:var(--bg)}
+@media(max-width:870px){.actions p{flex-basis:100%}}
+@media(max-width:450px){.actions{gap:6px}.actions button{font-size:12px;padding-inline:5px}}
+
+#saved .bar,#saved .buttons{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#saved .buttons{justify-content:flex-end}
+#saveProgress{background:var(--green);color:var(--bg)}
+#trimNote,#changed{color:var(--green)}
+#saveError{color:#ffc18c}
+#summary{overflow-wrap:anywhere}
+@media(max-width:970px){.actions p{flex-basis:100%}}
+@media(max-width:620px){
+  .actions{display:grid;grid-template-columns:1fr 1fr}
+  .actions p{grid-column:1/-1}
+}

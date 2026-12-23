@@ -1,5 +1,5 @@
 import type { Clip } from "../core/types.ts";
-import { button, input, range, show, t, video, write } from "../view.ts";
+import { button, input, range, show, t, video, write } from "./view.ts";
 
 // The deck is a window into one source, independent of the finished movie.
 // Use half-open intervals throughout. Rest on frame centres when scrubbing.
@@ -22,6 +22,14 @@ export function pause() {
   cancelAnimationFrame(handle);
   deck.pause();
   if(file) paint(current);
+}
+
+export function release() {
+  pause();
+  if(deck.src) URL.revokeObjectURL(deck.src);
+  file=undefined;
+  deck.removeAttribute("src");
+  deck.load();
 }
 
 function seek(frame:number) {
@@ -73,7 +81,7 @@ deck.onerror=()=>write("guidepost",t("Cannot preview this take. Try H.264 MP4.",
 button("play").onclick=toggle;
 input("scrub").oninput=()=>seek(input("scrub").valueAsNumber+start);
 document.addEventListener("keydown",e=>{
-  if(e.code!=="Space" || !file || document.querySelector("dialog[open]") ||
+  if(!deck.isConnected || e.code!=="Space" || !file || document.querySelector("dialog[open]") ||
      document.getElementById("desk")!.hidden || !(e.target===document.body || e.target===deck))return;
   e.preventDefault();
   if(!e.repeat) void toggle();

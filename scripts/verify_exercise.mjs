@@ -54,21 +54,40 @@ try {
     }
   }
   assert.equal(count,192);
-  await p.goto(cut);
+  // Stay on the same page with exactly the same file objects.
+  await p.click("#goCut");
   await p.waitForSelector("#desk");
-  await p.click("#open");
-  await p.setInputFiles("#finished", file(movie));
-  await p.setInputFiles("#takes", original.map(file).reverse());
-  await p.setInputFiles("#session",{name:"review.json",mimeType:"application/json",buffer:json});
-  await p.click("#pick .primary");
-  await p.waitForSelector("#busy",{state:"hidden"});
+  assert.equal(p.url(), editor);
   await p.locator("#shots button").nth(2).click();
   await p.click("#bring");
   assert.equal(await p.inputValue("#in"),"111");
-  await p.click("#render");
-  const [result] = await Promise.all([p.waitForEvent("download"), p.click("#download")]);
+  await p.click("#saveSession");
+  const [trimmed] = await Promise.all([p.waitForEvent("download"), p.click("#saveProgress")]);
+  const progress = await readFile(await trimmed.path());
+  const checkpoint = JSON.parse(progress.toString());
+  assert.equal(checkpoint.version,2);
+  assert.equal(checkpoint.frame,48);
+  assert.deepEqual(checkpoint.trims[2],{before:48,after:0});
+  assert.deepEqual(checkpoint.edit,edit);
+
+  // Resume from the other entry point after closing the tab, with sources
+  // in reverse order. Do not adjust a second time before rendering.
+  await p.close();
+  const resumed = await browser.newPage({offline:true,locale:"zh-CN"});
+  await resumed.goto(cut);
+  await resumed.waitForSelector("#desk");
+  await resumed.click("#open");
+  await resumed.setInputFiles("#finished", file(movie));
+  await resumed.setInputFiles("#takes", original.map(file).reverse());
+  await resumed.setInputFiles("#session",{name:"review.json",mimeType:"application/json",buffer:progress});
+  await resumed.click("#pick .primary");
+  await resumed.waitForSelector("#busy",{state:"hidden"});
+  assert.equal(await resumed.inputValue("#in"),"111");
+  assert.ok(await resumed.isHidden("#changed"));
+  await resumed.click("#render");
+  const [result] = await Promise.all([resumed.waitForEvent("download"), resumed.click("#download")]);
   await result.saveAs(resolve(root,"extended.mp4"));
-  console.log("Confirmed five suggestions covering 192 frames. Reopened the project and extended the clock by 48 frames.");
+  console.log("Confirmed five suggestions covering 192 frames. Extended the clock by 48 frames and rendered after reopening.");
 } finally {
   await browser.close();
 }

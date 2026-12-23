@@ -1,5 +1,6 @@
 import { MAX_FRAMES, MAX_SOURCES, validateEdit } from "./timing.ts";
 import { MAX_ALTERNATIVES } from "./review.ts";
+import type { Adjustment } from "./recut.ts";
 import type { Candidate, Clip, Edit, Segment } from "./types.ts";
 
 export const MAX_SESSION_BYTES = 4 * 1024 * 1024;
@@ -94,6 +95,29 @@ function checkedEdit(value: unknown): Edit {
   return edit;
 }
 
+// A review can still have unresolved shots. Validate only the adjusted
+// source ranges and keep the original reference timeline intact.
+function checkedTrims(value: unknown, edit: Edit): Adjustment[] | undefined {
+  check(Array.isArray(value) && value.length === edit.segments.length);
+  const lengths = new Map(edit.sources.map(s => [s.id, s.frameCount]));
+  const trims = edit.segments.map(({ match, start, end }, i) => {
+    const t = fields(value[i], ["before", "after"]);
+    const proto = Object.getPrototypeOf(t);
+    check(proto === Object.prototype || proto === null);
+    const before = integer(t.before, -MAX_FRAMES);
+    const after = integer(t.after, -MAX_FRAMES);
+    if (match) {
+      const first = match.sourceStart - before;
+      const limit = match.sourceStart + (end - start) + after;
+      check(first >= 0 && first < limit && limit <= lengths.get(match.sourceId)!);
+    } else {
+      check(before === 0 && after === 0);
+    }
+    return { before, after };
+  });
+  return trims.some(t => t.before || t.after) ? trims : undefined;
+}
+
 function checkSize(text: string, code = "SESSION") {
   check(text.length <= MAX_SESSION_BYTES && new TextEncoder().encode(text).length <= MAX_SESSION_BYTES, code);
 }
@@ -102,7 +126,8 @@ function checkSize(text: string, code = "SESSION") {
 // JSON.parse still handles syntax. The deepest field is a shot alternative.
 function checkStructure(text: string) {
   let depth = 0, quoted = false;
-  let containers = 5 + 2 * (MAX_SOURCES + 1) + MAX_SHOTS * (3 + MAX_ALTERNATIVES);
+  // Version 2 adds one trims array and one adjustment per shot.
+  let containers = 6 + 2 * (MAX_SOURCES + 1) + MAX_SHOTS * (4 + MAX_ALTERNATIVES);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted && ch === "\\") i++;
@@ -124,9 +149,13 @@ function parse(contents: string) {
   } catch {
     throw new Error("SESSION");
   }
-  const p = fields(data, ["format", "version", "edit", "frame", "fingerprints"]);
-  check(p.format === "SpliceBack" && p.version === 1);
+  const keys = ["format", "version", "edit", "frame", "fingerprints"];
+  check(data && typeof data === "object" && "version" in data);
+  if (data.version === 2) keys.push("trims");
+  const p = fields(data, keys);
+  check(p.format === "SpliceBack" && (p.version === 1 || p.version === 2));
   const edit = checkedEdit(p.edit);
+  const trims = p.version === 2 ? checkedTrims(p.trims, edit) : undefined;
   const frame = integer(p.frame, 0, edit.reference.frameCount - 1);
   check(Array.isArray(p.fingerprints) && p.fingerprints.length === 1 + edit.sources.length);
   const fingerprints = p.fingerprints.map((item): Fingerprint => {
@@ -134,7 +163,7 @@ function parse(contents: string) {
     check(typeof f.sha256 === "string" && /^[a-f0-9]{64}$/.test(f.sha256));
     return { size: integer(f.size, 1, Number.MAX_SAFE_INTEGER), sha256: f.sha256 };
   });
-  return { edit, frame, fingerprints };
+  return { edit, frame, fingerprints, trims };
 }
 
 /** Display order is the reference followed by the sources in their saved order. */
@@ -181,9 +210,10 @@ async function fingerprint(file: File): Promise<Fingerprint> {
   }
 }
 
-export async function saveSession(input: Edit, files: File[], frame: number): Promise<string> {
+export async function saveSession(input: Edit, files: File[], frame: number, trims?: Adjustment[]): Promise<string> {
   if (Array.isArray(input?.segments)) check(input.segments.length <= MAX_SHOTS, "SESSION_LIMIT");
   const edit = checkedEdit(input);
+  const changes = trims === undefined ? undefined : checkedTrims(trims, edit);
   integer(frame, 0, edit.reference.frameCount - 1);
   const media = [edit.reference, ...edit.sources];
   const byName = selected(files, media.length);
@@ -193,13 +223,15 @@ export async function saveSession(input: Edit, files: File[], frame: number): Pr
     check(file, "SESSION_FILES");
     fingerprints.push(await fingerprint(file));
   }
-  const text = JSON.stringify({ format: "SpliceBack", version: 1, edit, frame, fingerprints });
+  const text = JSON.stringify({ format: "SpliceBack", version: changes ? 2 : 1, edit, frame, fingerprints, trims: changes });
   checkSize(text, "SESSION_LIMIT");
   return text;
 }
 
-export async function restoreSession(contents: string, files: File[]): Promise<{ edit: Edit; files: File[]; frame: number }> {
-  const { edit, frame, fingerprints } = parse(contents);
+export async function restoreSession(contents: string, files: File[]): Promise<{
+  edit: Edit; files: File[]; frame: number; trims?: Adjustment[];
+}> {
+  const { edit, frame, fingerprints, trims } = parse(contents);
   const media = [edit.reference, ...edit.sources];
   const byName = selected(files, media.length);
   const groups = new Map<string, File[]>();
@@ -227,5 +259,6 @@ export async function restoreSession(contents: string, files: File[]): Promise<{
     return group.pop()!;
   });
   media.forEach((clip, i) => { clip.name = resolved[i].name; });
-  return { edit, files: resolved, frame };
+  const restored = { edit, files: resolved, frame };
+  return trims ? { ...restored, trims } : restored;
 }

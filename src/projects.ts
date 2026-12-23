@@ -1,12 +1,14 @@
-import type { Edit } from "./core/types.ts";
-import { MAX_SESSION_BYTES, inspectSession, restoreSession, saveSession } from "./core/session.ts";
-import { currentEdit, currentFrame, markSaved } from "./editor.ts";
-import { button, dialog, el, explain, input, save, show, t, video, write } from "./view.ts";
+import type { Project } from "./workspace.ts";
+import { bindSave } from "./save-project.ts";
+import { isSampleSet, sampleMedia } from "./sample.ts";
+import { MAX_SESSION_BYTES, inspectSession, restoreSession } from "./core/session.ts";
+import { currentEdit, currentFrame } from "./editor.ts";
+import { button, dialog, el, explain, input, show, t, video, write } from "./view.ts";
 
-type Saved = { edit: Edit, files: File[], frame: number };
+type Saved = Pick<Project,"edit"|"files"|"frame"|"trims">;
 
 export function enableProjects(
-  activeFiles: () => File[], sampleMedia: (size: number) => File[], reopen: (saved: Saved, sample: boolean) => void,
+  active: () => Project, reopen: (saved: Saved, sample: boolean) => void,
 ) {
   const project = dialog("projectFile");
   let text = "", selected:File[] = [];
@@ -18,8 +20,7 @@ export function enableProjects(
   }
   function refresh() {
     show("mediaDrop", !!text);
-    show("reopenSample", !!text && expected.length === 4 && expected.some(f => f.name === "reference.mp4") &&
-      expected.every(f => ["reference.mp4","alpine.mp4","mesa.mp4","moonrise.mp4"].includes(f.name)));
+    show("reopenSample", !!text && isSampleSet(expected));
     button("restore").disabled = !text || expected.length !== selected.length;
     write("mediaCount", selected.length + " / " + expected.length + t(" selected · Add files", " 已选 · 添加文件"));
     const list = el("selectedMedia");
@@ -108,24 +109,8 @@ export function enableProjects(
   button("restore").onclick = () => restore(false);
   button("reopenSample").onclick = () => restore(true);
 
-  button("saveSession").onclick = () => {
+  bindSave(() => {
     video("ref").pause();
-    write("saveTitle", currentEdit().reference.name);
-    write("saveError","");
-    dialog("saved").showModal();
-  };
-  button("saveProgress").onclick = async () => {
-    const edit = currentEdit();
-    const name = edit.reference.name.replace(/\.[^.]*$/,"") + ".spliceback.json";
-    button("saveProgress").disabled = true;
-    try {
-      const data = await saveSession(edit, activeFiles(), currentFrame());
-      if (dialog("saved").open && edit === currentEdit()) {
-        save(name, data, "application/json");
-        markSaved();
-        dialog("saved").close();
-      }
-    } catch(e) { write("saveError",message(e)); }
-    finally { button("saveProgress").disabled = false; }
-  };
+    return { project:active(), edit:currentEdit(), frame:currentFrame() };
+  });
 }

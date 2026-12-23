@@ -1,23 +1,26 @@
+import { isSampleSet, sampleMedia } from "../sample.ts";
+import { bindSave } from "../save-project.ts";
+import { activate, onCutReady, review, unsaved, type Project } from "../workspace.ts";
 import { recut } from "../core/recut.ts";
-import { MAX_SESSION_BYTES,restoreSession,saveSession } from "../core/session.ts";
+import { MAX_SESSION_BYTES,inspectSession,restoreSession,saveSession } from "../core/session.ts";
 import type { Adjustment } from "../core/recut.ts";
 import type { Edit, Still } from "../core/types.ts";
-import { button,dialog,el,explain,input,save,show,t,translateLabels,video,write } from "../view.ts";
+import { button,dialog,el,explain,input,save,show,t,translateLabels,video,write } from "./view.ts";
 import { invalidate,localWorker,outputInfo,project,render } from "./output.ts";
-import { pause,playShot,shot } from "./preview.ts";
+import { pause,playShot,release,shot } from "./preview.ts";
 
-declare const DETECT:string;
+declare const WORKER_SOURCE:string;
 declare const FIELD:boolean;
-declare const MEDIA:{name:string;data:string}[];
 
+
+let loaded:Project|undefined;
 let original:Edit, changes:Adjustment[], sources:File[];
 let sample=false, index=0, task:Worker|undefined;
-let problem:{code:string;name:string;pending?:{edit:Edit;files:File[]}}|undefined;
+let problem:{code:string;name:string;pending?:Project}|undefined;
 const strip=el("shots");
 const pad=(n:number)=>String(n).padStart(2,"0");
 const seconds=(n:number)=> (n/original.reference.fps).toFixed(2);
 const number=(n:number)=> (n>0?"+":"")+Number(seconds(n))+"s";
-const dirty=()=>changes?.some(a=>a.before||a.after);
 const edited=()=>recut(original,changes);
 
 function bounds() {
@@ -44,6 +47,7 @@ function slider(id:"in"|"out",value:number,min:number,max:number) {
 }
 function draw(edge:"in"|"out"="in") {
   const {first,last,start,end,source,media}=bounds();
+  show("changed",unsaved());
   const {fps,frameCount}=original.reference;
   const {before,after}=changes[index];
   const edit=edited();
@@ -82,9 +86,14 @@ function draw(edge:"in"|"out"="in") {
     "从 360p 成片找回 720p 原片，看看雁群过马路的前两秒。"):
     t("Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.",
     "用成片和原素材找回剪点，把灯塔镜头提前两秒。");
-  write("tagline",sample?example:
+  write("tagline",sample && !changes.some(c=>c.before || c.after)?example:
     t("Choose a shot, move its edges and check every match before exporting.","选择镜头，移动起点或终点。导出前请核对每个剪点。"));
-  const tile=strip.children[index] as HTMLElement;
+  updateTile(strip.children[index] as HTMLElement,start,end,before,after);
+  shot(source,media,start,end,first,last,edge);
+  outputInfo(edit);
+}
+
+function updateTile(tile:HTMLElement,start:number,end:number,before:number,after:number) {
   tile.style.flexGrow=String(end-start);
   tile.style.setProperty("--before",Math.min(100,100*Math.max(0,before)/(end-start))+"%");
   tile.style.setProperty("--after",Math.max(0,100-100*Math.max(0,after)/(end-start))+"%");
@@ -92,8 +101,6 @@ function draw(edge:"in"|"out"="in") {
   const badge=tile.querySelector("b")!;
   badge.hidden=!(before||after);
   badge.textContent=number(change);
-  shot(source,media,start,end,first,last,edge);
-  outputInfo(edit);
 }
 
 function select(n:number) {
@@ -107,7 +114,7 @@ function select(n:number) {
   draw();
 }
 
-function mount(stills:Still[]) {
+function mount(stills:Still[],position?:number) {
   const list=document.createDocumentFragment();
   let i=0;
   for(const [n,s] of original.segments.entries()) {
@@ -129,12 +136,16 @@ function mount(stills:Still[]) {
       canvas.getContext("2d")?.putImageData(image.image,0,0);
     } else {canvas.width=1;canvas.height=1;}
     tile.append(canvas,number,extra);
+    const {before,after}=changes[n];
+    updateTile(tile,s.start-before,s.end+after,before,after);
     tile.onclick=()=>select(n);
     list.append(tile);
   }
   strip.replaceChildren(list);
   const focus=original.sources.find(c=>c.name===(FIELD?"geese.mp4":"moonrise.mp4"));
-  select(sample?Math.max(0,original.segments.findIndex(s=>s.match?.sourceId===focus?.id)):0);
+  const chosen=position===undefined ? (sample?original.segments.findIndex(s=>s.match?.sourceId===focus?.id):0) :
+    original.segments.findIndex(s=>s.end>position);
+  select(Math.max(0,chosen));
 }
 
 function adjust(before:number,after:number,edge:"in"|"out"="in") {
@@ -167,14 +178,34 @@ button("bring").onclick=()=>{
 button("reset").onclick=()=>adjust(0,0);
 button("project").onclick=()=>project(edited(),sources,sample);
 button("render").onclick=()=>render(edited(),sources);
-window.addEventListener("beforeunload",e=>{
-  if(dirty()){e.preventDefault();e.returnValue=true;}
+function selectedFrame() {
+  const {start,end}=original.segments[index];
+  return loaded!.frame>=start && loaded!.frame<end ? loaded!.frame : start;
+}
+bindSave(()=>{
+  pause();
+  video("result").pause();
+  return {project:loaded!,edit:original,frame:selectedFrame()};
 });
+button("goEdit").onclick=()=>{
+  if(!loaded || task) return;
+  pause();
+  video("result").pause();
+  loaded.frame=selectedFrame();
+  void review(loaded);
+};
+button("reviewHere").onclick=()=>{
+  if(problem?.pending && !task && canReplace()) {
+    pause();
+    video("result").pause();
+    void review(problem.pending);
+  }
+};
 
 function finish() {
   task?.terminate();
   task=undefined;
-  show("desk",!!original);
+  show("desk",!!loaded);
   show("busy",false);
   button("lang").disabled=button("demo").disabled=button("open").disabled=false;
 }
@@ -187,7 +218,7 @@ function showProblem() {
     "还有 "+unlinked+" 段未指定原片，请先复核。"):explain(code)].filter(Boolean).join(" · "));
   show("review",!!pending);
   show("watch",!pending);
-  const previous=original && (sample?t("the demo","示例"):original.reference.name);
+  const previous=loaded && (sample?t("the demo","示例"):original.reference.name);
   write("retained",previous ? t("Preview and downloads below still belong to "+previous+".",
     "已保留上一个项目「"+previous+"」。下方的预览和下载仍属于该项目。"):"");
 }
@@ -198,20 +229,26 @@ button("sendReview").onclick=async()=>{
   button("sendReview").disabled=true;
   try {
     const first=edit.segments.find(s=>!s.match)!.start;
-    const json=await saveSession(edit,files,first);
+    const json=await saveSession(edit,files,first,pending.trims);
     if(problem?.pending===pending) save("review.spliceback.json",json,"application/json");
   } catch(error) {
     if(problem?.pending===pending) write("reviewError",explain((error as Error).message));
   } finally {button("sendReview").disabled=false;}
 };
-function fail(code:string,name="",pending?:{edit:Edit;files:File[]}) {
+function fail(code:string,name="",pending?:Project) {
   finish();
   problem={code,name,pending};
   showProblem();
 }
+function canReplace() {
+  return !unsaved() || confirm(t("Replace the current project? Unsaved review decisions and trims will be lost.",
+    "替换项目会丢失未保存的复核进度和修剪。确认替换吗？"));
+}
 async function run(files:File[],demo=false,session?:File) {
-  if(dirty() && !confirm(t("Replace the current cut? Unsaved changes will be lost.",
-    "替换当前时间线会丢失手动修改。确认替换吗？"))) return;
+  if(!canReplace()) return;
+  input("session").value="";
+  updateRequired();
+  let restored: Awaited<ReturnType<typeof restoreSession>> | undefined;
   dialog("files").close();
   pause();
   video("result").pause();
@@ -225,7 +262,7 @@ async function run(files:File[],demo=false,session?:File) {
   bar.value=0;
   write("phase",t("Recovering shots…","正在找回剪点…"));
   try {
-    const worker=task=localWorker(DETECT);
+    const worker=task=localWorker(WORKER_SOURCE);
     worker.onerror=()=>{if(task===worker)fail("BROWSER");};
     worker.onmessage=({data})=>{
       if(worker!==task)return;
@@ -239,24 +276,27 @@ async function run(files:File[],demo=false,session?:File) {
         write("phase",t("Looking for cuts…","正在查找剪点…"));
       } else if(data.type==="done") {
         const edit:Edit=data.edit;
-        const missing=edit.segments.filter(s=>!s.match).length;
+        const missing=edit.segments.find(s=>!s.match);
+        const project:Project={edit,files,sample:demo,stills:data.stills,mix:data.mix,frame:missing?.start??restored?.frame??0,trims:restored?.trims};
         if(missing) {
-          fail("RECUT_UNMATCHED",edit.reference.name,{edit,files});
+          fail("RECUT_UNMATCHED",edit.reference.name,project);
           return;
         }
-        invalidate();
-        sample=demo;
-        original=edit;
-        sources=files.slice(1);
-        changes=edit.segments.map(()=>({before:0,after:0}));
-        finish();
-        mount(data.stills);
+        load(project,restored?.frame);
       }
     };
     if(session) {
       try {
         if(!session.size || session.size>MAX_SESSION_BYTES) throw new Error("SESSION");
-        const restored=await restoreSession(await session.text(),files);
+        const contents=await session.text();
+        if(task!==worker) return;
+        if(!files.length) {
+          const need=inspectSession(contents);
+          if(!isSampleSet(need)) throw new Error("SESSION_FILES");
+          files=sampleMedia(need[0].size);
+          demo=true;
+        }
+        restored=await restoreSession(contents,files);
         if(task!==worker) return;
         if(restored.files[0]!==files[0]) throw new Error("SESSION_FILES");
         files=restored.files;
@@ -268,21 +308,21 @@ async function run(files:File[],demo=false,session?:File) {
   } catch {fail("BROWSER");}
 }
 
-function example() {
-  run(MEDIA.map(({name,data})=>new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],
-    name,{type:"video/mp4"})),true);
-}
+function example() { void run(sampleMedia(),true); }
 button("demo").onclick=example;
 button("cancel").onclick=finish;
 button("open").onclick=()=>{pause();dialog("files").showModal();};
+function updateRequired() {
+  const demo=!!input("session").files?.length && !input("finished").files?.length && !input("takes").files?.length;
+  input("finished").required=input("takes").required=!demo;
+}
+for(const id of ["session","finished","takes"]) input(id).onchange=updateRequired;
 el("pick").onsubmit=e=>{
   e.preventDefault();
   const reference=input("finished").files?.[0], takes=input("takes").files;
-  if(reference && takes?.length) {
-    const session=input("session");
-    void run([reference,...takes],false,session.files?.[0]);
-    session.value="";
-  }
+  const session=input("session").files?.[0];
+  if(reference && takes?.length) void run([reference,...takes],false,session);
+  else if(session && !reference && !takes?.length) void run([],true,session);
 };
 for(const [id,target] of [["guide","help"],["credits","licenses"]]) {
   button(id).onclick=()=>{pause();dialog(target).showModal();};
@@ -296,8 +336,39 @@ function translate(toggle=false) {
   if(FIELD) write("tagline",t("Finding the camera shots in a 360p edit…","正在从 360p 成片找回实拍镜头…"));
   document.title=t("Lost the video project? Change the cut. · SpliceBack","工程丢了，镜头还能加长吗？ · SpliceBack");
   showProblem();
-  if(original) draw();
+  if(loaded) draw();
 }
 button("lang").onclick=()=>translate(true);
-translate();
-example();
+function load(project:Project,position?:number) {
+  activate(project,"cut");
+  if(loaded!==project || original!==project.edit) invalidate();
+  if(loaded!==project) problem=undefined;
+  loaded=project;
+  sample=project.sample;
+  original=project.edit;
+  sources=project.files.slice(1);
+  changes=project.trims??=original.segments.map(()=>({before:0,after:0}));
+  finish();
+  mount(project.stills,position);
+  showProblem();
+}
+onCutReady(()=>{
+  invalidate();
+  release();
+  loaded=problem=undefined;
+  sources=[];
+  changes=[];
+  strip.replaceChildren();
+  el<HTMLFormElement>("pick").reset();
+  updateRequired();
+});
+
+export function startCut() {
+  translate();
+  example();
+}
+export function enterCut(project:Project) {
+  load(project,project.frame);
+  translate();
+  button("goEdit").focus({preventScroll:true});
+}

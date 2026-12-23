@@ -165,3 +165,13 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   footer{align-items:flex-start;flex-direction:column;gap:6px}
   dialog{padding:16px}
 }
+#goCut{color:var(--lime);white-space:nowrap}
+#goCut:disabled{color:var(--dim)}
+@media(max-width:1080px){.intro{flex-wrap:wrap}}
+@media(max-width:670px){
+  .intro .buttons{gap:6px}
+  .intro .buttons svg{display:none}
+  .intro button{flex:auto;white-space:nowrap}
+}
+@media(max-width:370px){.intro button{font-size:12px;padding-inline:3px}}
+#trimNote{color:var(--lime)}

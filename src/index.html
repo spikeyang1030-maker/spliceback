@@ -23,9 +23,10 @@
 <main>
   <section class="intro">
     <div><h1 data-zh="找回剪辑时间线">Recover your timeline</h1>
-      <p data-zh="用一条成片和一组原素材，重建可编辑的视频轨道。">Turn a finished video and its source footage back into an editable cut.</p></div>
+      <p id="introHint" data-zh="用一条成片和一组原素材，重建可编辑的视频轨道。">Turn a finished video and its source footage back into an editable cut.</p></div>
     <div class="buttons">
       <button id="open"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l3 3h8v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span data-zh="选择视频">Open footage</span></button>
+      <button id="goCut" disabled data-zh="改剪">Trim shots</button>
       <button class="accent" id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-zh="导出时间线">Export timeline</span></button>
     </div>
   </section>
@@ -96,7 +97,7 @@
 </main>
 <dialog id="discard">
   <div class="bar"><h2 data-zh="替换未保存的项目？">Replace unsaved work?</h2></div>
-  <p data-zh="你还有未保存的改动。如要保留进度，请返回当前项目并点击「保存进度」。">You have unsaved edits. To keep a copy, go back to the current timeline and choose Save project.</p>
+  <p data-zh="替换后会丢失未保存的复核进度和修剪。请先保存进度。">Replacing this project loses unsaved review decisions and trims. Save the project first to keep them.</p>
   <div class="buttons"><button id="keep" data-zh="返回">Go back</button><button id="replace" data-zh="替换项目">Replace project</button></div>
 </dialog>
 <dialog id="input">
@@ -122,8 +123,9 @@
 <dialog id="saved">
   <div class="bar"><h2 data-zh="保存进度">Save project</h2><button class="close" aria-label="Close">×</button></div>
   <p id="saveTitle"></p>
-  <p data-zh="保存镜头、候选入点和播放头位置。项目会记录文件名与校验信息，不含视频、完整路径或撤销历史。请保留全部视频。">Save the cuts, alternatives and playhead. The project records filenames and media checks, without video data, full paths or undo history. Keep all your media.</p>
-  <p class="fine" data-zh="以后从「选择视频」进入「打开保存的项目」，再选择这份 JSON 文件和全部视频。">Next time, choose Open footage → Open a saved project, then select this JSON file and your videos.</p>
+  <p id="trimNote" hidden></p>
+  <p data-zh="保存镜头、候选入点、播放头位置和修剪。项目会记录文件名与校验信息，不含视频、完整路径或撤销历史。请保留全部视频。">Save the cuts, alternatives, playhead and trims. The project records filenames and media checks, without video data, full paths or undo history. Keep all your media.</p>
+  <p class="fine" data-zh="在复核页选择「选择视频」→「打开保存的项目」。改剪页选择「用自己的视频」。重新选入 JSON 和视频即可继续。">Next time, choose Open footage → Open a saved project, then select this JSON file and your videos.</p>
   <p id="saveError" class="error" role="alert"></p>
   <div class="buttons"><button class="accent" id="saveProgress" data-zh="下载项目">Download project</button></div>
 </dialog>
@@ -172,6 +174,7 @@
   <p data-zh="工程丢了，成片还在？选中成片和乱序原素材。程序在本机逐帧比较画面，推算每个镜头的原文件和入点。">Lost your project? Open the finished export and the original takes in any order. SpliceBack compares frames locally to recover the source file and in point of each shot.</p>
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
+  <p data-zh="每段都指定原片后可点「改剪」调整时长并生成静音视频。点击「复核时间线」返回此处。这里导出的仍是原时长。">Once every shot has a source, choose Trim shots to change the duration or make a silent MP4. Review timeline brings you back here. Exports here keep the recovered timing.</p>
   <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
   <p data-zh="MLT 和 XML 工程默认使用成片分辨率。当已匹配的原素材分辨率相同、比成片高且宽高比相同时，可按原素材分辨率建工程。XML 还需所有镜头都已匹配。">MLT and XML projects default to the finished video’s resolution. You can choose the originals’ resolution when all matched sources share one higher resolution with the same aspect ratio. XML also requires every shot to be matched.</p>
   <p data-zh="成片带有一条同步的单声道或立体声 AAC-LC 音轨时，可以点击扬声器试听。导出 MLT 或 OTIO 时可勾选保留整条混音。请保留成片文件。无法拆出单独的人声和配乐。">Use the speaker to preview a compatible AAC-LC mix. In MLT or OTIO, you can keep one aligned mono or stereo mix from the finished video. Keep that file available. Voices and music stay together.</p>

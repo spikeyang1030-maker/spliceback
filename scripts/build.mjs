@@ -12,7 +12,7 @@ async function bundle(file) {
 }
 
 const [app, worker, css, template, mit, mpl, fflate] = await Promise.all([
-  bundle("src/app.ts"), bundle("src/worker.ts"), read("src/style.css"), read("src/index.html"),
+  bundle("src/workspace.ts"), bundle("src/worker.ts"), read("src/style.css"), read("src/index.html"),
   read("LICENSE"), read("node_modules/mediabunny/LICENSE"), read("node_modules/fflate/LICENSE"),
 ]);
 
@@ -31,30 +31,14 @@ const previous = {
   prefix: legacy.subarray(0, offset < 0 ? legacy.length : start).toString("base64"),
   offset: Math.max(0, offset),
 };
-const script = [
-  "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
-  "const DEMO=" + JSON.stringify(demo) + ";",
-  "const SILENT=" + JSON.stringify(previous) + ";",
-  app,
-].join("\n");
 const notices = ["SpliceBack", mit, "fflate 0.8.2", fflate,
   "Mediabunny 1.66.8 · Vanilagy\nUnmodified sources under MPL-2.0\nhttps://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz", mpl].join("\n\n");
 const version = JSON.parse(await read("package.json")).version;
-const html = template
-  .replace("<!--VERSION-->", () => version)
-  .replace("/*CSS*/", () => css)
-  .replace("<!--LICENSES-->", () => notices.replaceAll("&", "&amp;").replaceAll("<", "&lt;"))
-  .replace("/*APP*/", () => script.replace(/<\/script/gi, "<\\/script"));
-
 await mkdir("dist", {recursive: true});
 const fixed = {level: 0, mtime: new Date(2026, 0, 1)};
 const zip = zipSync({...Object.fromEntries(files), "LICENSE.txt": Buffer.from(mit)}, fixed);
-await Promise.all([
-  writeFile("dist/SpliceBack.html", html),
-  writeFile("dist/index.html", html),
-  writeFile("dist/SpliceBack-demo.zip", zip),
-]);
-console.log("Built self-contained app (" + (Buffer.byteLength(html)/1048576).toFixed(2) + " MiB)");
+await writeFile("dist/SpliceBack-demo.zip", zip);
+
 
 const [audioApp, audioWorker, audioPage, audioCSS, mp3] = await Promise.all([
   bundle("src/conform/app.ts"), bundle("src/audio-worker.ts"), read("src/conform/index.html"),
@@ -73,37 +57,52 @@ const audio = audioPage.replace("/*CSS*/",()=>audioCSS)
 await writeFile("dist/SpliceBack-Audio.html",audio);
 console.log("Built audio workspace (" + (Buffer.byteLength(audio)/1048576).toFixed(2) + " MiB)");
 
-// Cut preview. Reuse the same recovery worker. Only source media and the
-// finished export travel with the page, never the expected edit.
-const [cutApp, renderWorker, cutPage, cutCss] = await Promise.all([
-  bundle("src/cut/app.ts"), bundle("src/cut/render-worker.ts"),
-  read("src/cut/index.html"), read("src/cut/style.css"),
+// One copy of the takes and workers per file, regardless of the initial
+// pane. Inactive markup stays in an inert template until the first switch.
+const [renderWorker, cutPage, cutCss] = await Promise.all([
+  bundle("src/cut/render-worker.ts"), read("src/cut/index.html"), read("src/cut/style.css"),
 ]);
-async function buildCut(name, clips, field = false) {
+async function buildWorkspace(name, clips, field = false, first = "cut") {
   const credits = field ? await read("docs/camera-credits.txt") : mit;
   const script = [
-    "const DETECT=" + JSON.stringify(worker) + ";",
+    "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
     "const FIELD=" + JSON.stringify(field) + ";",
+    "const SILENT=" + JSON.stringify(previous) + ";",
     "const MEDIA_LICENSE=" + JSON.stringify(credits) + ";",
-    cutApp,
+    app,
   ].join("\n");
-  const page = field ? cutPage.replace("spliceback/cut/\">","spliceback/cut/camera/\">")
+  const page = field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
   const info = field ? credits + "\n" + notices : notices;
-  const cut = page.replace("/*CSS*/",()=>cutCss)
-    .replace("<!--LICENSES-->",()=>info.replaceAll("&","&amp;").replaceAll("<","&lt;"))
-    .replace("/*APP*/",()=>script.replace(/<\/script/gi,"<\\/script"));
-  await writeFile("dist/"+name,cut);
-  console.log("Built "+name+" ("+(Buffer.byteLength(cut)/1048576).toFixed(2)+" MiB)");
+  function prepare(source, styles) {
+    return source.replace("<!--VERSION-->", () => version)
+      .replace("/*CSS*/", () => styles)
+      .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
+  }
+  const full = prepare(template,css);
+  const saveDialog = full.match(/<dialog id="saved">[\s\S]*?<\/dialog>/)?.[0];
+  if (!saveDialog) throw new Error("Missing project dialog");
+  const trim = prepare(page,cutCss).replace("<!--SAVE-->", () => saveDialog);
+  const [home,other] = first === "cut" ? [trim,full] : [full,trim];
+  const style = other.match(/<style>[\s\S]*?<\/style>/)?.[0];
+  const body = other.match(/<body[^>]*>([\s\S]*?)<script>/)?.[1];
+  if (!style || !body) throw new Error("Missing workspace markup");
+  const html = home.replace("<body",'<body data-pane="'+first+'"')
+    .replace("<script>", () => '<template id="otherPane">'+style+body+'</template><script>')
+    .replace("/*APP*/", () => script.replace(/<\/script/gi, "<\\/script"));
+  await writeFile("dist/"+name,html);
+  if (first === "review") await writeFile("dist/index.html",html);
+  console.log("Built "+name+" ("+(Buffer.byteLength(html)/1048576).toFixed(2)+" MiB)");
 }
-await buildCut("SpliceBack-Cut.html",demo);
+await buildWorkspace("SpliceBack.html",demo,false,"review");
+await buildWorkspace("SpliceBack-Cut.html",demo);
 if(process.argv.includes("--field")) {
   const names=["crossing.mp4","geese.mp4","skyline.mp4","takeoff.mp4"];
   const clips=await Promise.all(names.map(async name=>({
     name,data:(await readFile(".cache/cut-real/"+name)).toString("base64")
   })));
-  await buildCut("SpliceBack-Camera.html",clips,true);
+  await buildWorkspace("SpliceBack-Camera.html",clips,true);
 }

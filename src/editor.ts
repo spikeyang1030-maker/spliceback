@@ -1,3 +1,4 @@
+import { hasTrims, trimsChanged } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
 import { clock } from "./core/timing.ts";
@@ -136,11 +137,11 @@ ref.onplay = () => { identifyPlay(); cancelAnimationFrame(animation); tick(); };
 ref.onpause = () => {
   identifyPlay();
   cancelAnimationFrame(animation);
-  if (ref.paused && !ref.seeking && inspect === null && edit) update(Math.floor(ref.currentTime * edit.reference.fps));
+  if (ref.isConnected && ref.paused && !ref.seeking && inspect === null && edit) update(Math.floor(ref.currentTime * edit.reference.fps));
 };
 ref.onended = () => update(edit.reference.frameCount - 1);
 
-function jump(n: number) {
+export function jump(n: number) {
   ref.pause();
   inspect = null;
   update(n);
@@ -177,7 +178,7 @@ button("nextShot").onclick = () => stepShot(1);
 button("play").onclick = play;
 ref.onclick = play;
 document.addEventListener("keydown", e => {
-  if (!edit || el("workspace").hidden || document.querySelector("dialog[open]") || e.metaKey || e.altKey || e.ctrlKey) return;
+  if (!ref.isConnected || !edit || el("workspace").hidden || document.querySelector("dialog[open]") || e.metaKey || e.altKey || e.ctrlKey) return;
   if ((e.target as HTMLElement).matches("input:not(#playhead),select,textarea,a") || (e.code === "Space" && e.target instanceof HTMLButtonElement)) return;
   if (e.shiftKey && e.key === "ArrowLeft") stepShot(-1);
   else if (e.shiftKey && e.key === "ArrowRight") stepShot(1);
@@ -249,14 +250,25 @@ export function redraw() {
   show("zip", isSample);
   show("example", !isSample);
   show("demo", isSample);
-  write("title", isSample ? t("The coastal drive", "一路向海") : r.name);
+  write("title", !isSample ? r.name : r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
   show("shotNav", segments.length > 8);
   const { pending, kept, linked } = reviewCounts(segments);
   show("pending", pending > 0);
-  show("changed",changed());
+  button("goCut").disabled = pending + kept > 0;
+  button("goCut").title = pending + kept ?
+    t("Assign original footage to every shot before trimming.","请先为每个镜头指定原片，包括沿用成片的镜头。") :
+    t("Trim this shot and make a silent MP4.","调整镜头时长并生成静音 MP4。");
+  show("changed",changed() || trimsChanged());
+  write("introHint", pending + kept ?
+    t("Choose a source for every shot to unlock trimming. You can still export this timeline.",
+      "每段都指定原片后可改剪。现在也可以导出时间线。") :
+    hasTrims() ? t("Review uses the original timing. Choose Trim shots to return to your changes.",
+      "复核和时间线导出沿用原时长。点「改剪」继续调整和生成新片。") :
+    t("Turn a finished video and its source footage back into an editable cut.",
+      "用一条成片和一组原素材，重建可编辑的视频轨道。"));
   el("result").classList.toggle("warn", !!pending);
   write("result", pending ? t(pending+" to review",pending+" 段待确认") :
     kept ? t("✓ "+linked+" linked · "+kept+" kept","✓ 已链接 "+linked+" 段 · 沿用成片 "+kept+" 段") :
@@ -274,6 +286,19 @@ export function redraw() {
   button("undo").disabled = !history.length;
   identifyPlay();
   update(frame);
+}
+
+export function releaseMedia() {
+  ref.pause();
+  for (const url of urls.values()) URL.revokeObjectURL(url);
+  urls.clear();
+  for (const player of [ref,take,first,compare]) {
+    player.removeAttribute("src");
+    player.load();
+  }
+  history = [];
+  previews = [];
+  options = [];
 }
 
 export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0) {

@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node scripts/verify_browser.mjs && node scripts/verify_review.mjs && node scripts/verify_session.mjs && node scripts/verify_navigation.mjs",
+    "test:browser": "node scripts/verify_browser.mjs && node scripts/verify_review.mjs && node scripts/verify_session.mjs && node scripts/verify_navigation.mjs && node scripts/verify_workspace.mjs && node scripts/verify_trim_session.mjs",
     "test:field": "node scripts/verify_field.mjs",
     "example": "node scripts/verify_browser.mjs --pack",
     "check": "tsc --noEmit",

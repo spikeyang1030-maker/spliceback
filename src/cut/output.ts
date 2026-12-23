@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { originalSizePlan, toCsv, toMlt } from "../core/export.ts";
 import type { Edit } from "../core/types.ts";
-import { button,dialog,el,save,show,t,video,write } from "../view.ts";
+import { button,dialog,el,save,show,t,video,write } from "./view.ts";
 import { pause } from "./preview.ts";
 
 declare const RENDER:string;

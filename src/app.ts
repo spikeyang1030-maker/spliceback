@@ -1,37 +1,26 @@
+import { sampleMedia } from "./sample.ts";
+import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
-import type { Edit } from "./core/types.ts";
 import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
 import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
-import { changed, currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
+import { changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
 declare const WORKER_SOURCE: string;
-declare const DEMO: {name: string, data: string}[];
-declare const SILENT: {size: number, prefix: string, offset: number};
+declare const MEDIA_LICENSE: string;
 
+let loaded: Project | undefined;
 let reference: File | undefined;
 let sources: File[] = [];
-let activeFiles: File[] = [];
 let task: Worker | null = null;
 let workerUrl = "";
 let failure: { code: string, file: string } | null = null;
 
-function sampleMedia(savedSize?: number) {
-  return DEMO.map(({name,data}) => {
-    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-    if (name === "reference.mp4" && savedSize === SILENT.size) {
-      const header = Uint8Array.from(atob(SILENT.prefix), c => c.charCodeAt(0));
-      const video = bytes.subarray(SILENT.offset, SILENT.offset + SILENT.size - header.length);
-      return new File([header,video], name, {type:"video/mp4"});
-    }
-    return new File([bytes], name, { type: "video/mp4" });
-  });
-}
 async function sampleZip() {
-  const media = await Promise.all(sampleMedia(activeFiles[0]?.size).map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
-  const license = el("help").querySelector("pre")!.textContent!.split("\n\nfflate ")[0];
+  const media = await Promise.all(loaded!.files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
+  const license = MEDIA_LICENSE;
   const zip = zipSync({...Object.fromEntries(media), "LICENSE.txt": strToU8(license)}, {level: 0});
   save("SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
 }
@@ -49,6 +38,7 @@ function state() {
   show("notice", !!failure);
   show("workspace", ready);
   button("export").disabled = !ready;
+  button("goCut").disabled = !ready || currentEdit().segments.some(s => !s.match);
   button("open").disabled = busy;
   button("lang").disabled = busy;
   if (failure) {
@@ -63,8 +53,8 @@ function fail(code: string, file = "") {
   failure = {code,file};
   state();
 }
-function recover(files: File[], sample: boolean, session?: {edit: Edit, frame:number}, confirmed = false) {
-  if (!confirmed && changed()) {
+function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">, confirmed = false) {
+  if (!confirmed && unsaved()) {
     const warning = dialog("discard");
     video("ref").pause();
     button("replace").onclick = () => {
@@ -99,9 +89,7 @@ function recover(files: File[], sample: boolean, session?: {edit: Edit, frame:nu
           break;
         case "done":
           stop();
-          activeFiles = files;
-          setMix(data.mix);
-          openEdit(data.edit, files, sample, data.stills, session?.frame ?? 0);
+          load({files, sample, edit:data.edit, stills:data.stills, mix:data.mix, frame:session?.frame ?? 0, trims:session?.trims});
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
@@ -116,10 +104,6 @@ function recover(files: File[], sample: boolean, session?: {edit: Edit, frame:nu
 }
 button("cancel").onclick = () => { stop(); state(); if (!currentEdit()) openFiles(); };
 button("keep").onclick = () => dialog("discard").close();
-window.addEventListener("beforeunload", event => {
-  if (changed()) { event.preventDefault(); event.returnValue = true; }
-});
-
 function fileLabels() {
   write("refLabel", reference?.name ?? t("Drop one file or click to browse","拖入一个文件或点击选择"));
   write("srcLabel", sources.length ? t("Add more files · "+sources.length+" selected","继续添加 · 已选 "+sources.length+" 个") :
@@ -243,6 +227,46 @@ for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
   close.onclick = () => close.closest("dialog")!.close();
 }
 button("lang").onclick = () => { translate(true); redraw(); state(); formatFields(); };
-enableProjects(() => activeFiles, sampleMedia, (saved,sample) => recover(saved.files,sample,saved));
-translate();
-recover(sampleMedia(),true);
+enableProjects(() => loaded!, (saved,sample) => recover(saved.files,sample,saved));
+
+function load(project: Project) {
+  activate(project,"review");
+  loaded = project;
+  setMix(project.mix);
+  openEdit(project.edit, project.files, project.sample, project.stills, project.frame);
+}
+
+button("goCut").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  void trim(loaded,currentEdit(),currentFrame());
+};
+
+onReviewReady(() => !!loaded && changed(), () => {
+  loaded = undefined;
+  reference = undefined;
+  sources = [];
+  releaseMedia();
+}, () => { if (loaded) markSaved(); });
+
+export function startReview() {
+  translate();
+  recover(sampleMedia(),true);
+}
+
+export function enterReview(project: Project) {
+  translate();
+  failure = null;
+  if (loaded === project) {
+    redraw();
+    jump(project.frame);
+  } else {
+    reference = project.sample ? undefined : project.files[0];
+    sources = project.sample ? [] : project.files.slice(1);
+    input("root").value = "";
+    load(project);
+  }
+  state();
+  formatFields();
+  button("goCut").focus({preventScroll:true});
+}
