@@ -74,18 +74,24 @@ def detail_error(output, expected):
     return np.mean(np.diff(output.astype(np.float32) - expected, axis=1) ** 2)
 
 
-def check_editor_sound(audio, baseline, track):
+def check_editor_sound(audio, baseline, track, *, meter):
     # In MLT 7.22 a path through filter_audioconvert.c converts normalized
     # floats to int16 with a C cast of 32767*f. PCM decode divides by 32768.
     # Use one prediction for the *entire* track, including the quiet tail.
     assert audio.shape == track.shape == (2, COUNT * RATE // FPS)
-    pcm16 = np.trunc(audio.astype(np.float32) * 32767) / 32768
     if np.array_equal(track, baseline):
         print("  Identical to the unedited render")
     else:
+        # Recent Shotcut saves add an audiolevel filter. Feed its prediction
+        # the renderer's PCM samples, which have already been rounded.
+        source = baseline if meter else audio
+        print("  Converting to signed 16-bit from", "rendered PCM" if meter else "AAC decode")
+        pcm16 = np.trunc(source.astype(np.float32) * 32767) / 32768
         different = np.count_nonzero(track != pcm16)
         print(f"  Samples outside the MLT 7.22 int16 prediction: {different} of {track.size}")
-        assert different == 0, np.max(np.abs(track - pcm16))
+        if different:
+            c, i = np.argwhere(track != pcm16)[0]
+            raise AssertionError((c, i, audio[c, i], baseline[c, i], track[c, i], pcm16[c, i]))
     for label, x, y in zip("LR", audio, track):
         error = np.max(np.abs(y - x))
         gain = (x @ y) / (x @ x)
@@ -134,7 +140,10 @@ def check(base, melt, *, editor=False):
             baseline = track
             verify_audio(audio, baseline, COUNT)
         else:
-            check_editor_sound(audio, baseline, track)
+            project = ET.parse(base / (name + ".mlt"))
+            meter = any(p.text == "audiolevel" for p in
+                        project.findall("./playlist/filter/property[@name='mlt_service']"))
+            check_editor_sound(audio, baseline, track, meter=meter)
             if first_save is None:
                 first_save = track
             else:
