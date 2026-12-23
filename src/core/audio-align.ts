@@ -164,8 +164,17 @@ export function audioEdit(camera: Clip, filename: string, source: Float32Array, 
       gap(start);
       const candidate = {sourceId:camera.id,sourceStart:start+offset,score:Math.min(1,r.score/r.count)};
       const uncertain = r.count === 1;
-      segments.push({start,end,status:uncertain ? "ambiguous" : "matched",
-        match:uncertain ? null : candidate, alternatives:uncertain ? [candidate] : []});
+      // Small clock differences can split an audio run without changing any
+      // video frames. Join only during analysis, before the user can cut.
+      const last = segments.at(-1);
+      if (!uncertain && last?.match && last.end === start &&
+          last.match.sourceId === candidate.sourceId && last.match.sourceStart-last.start === offset) {
+        last.end = end;
+        last.match.score = Math.min(last.match.score,candidate.score);
+      } else {
+        segments.push({start,end,status:uncertain ? "ambiguous" : "matched",
+          match:uncertain ? null : candidate, alternatives:uncertain ? [candidate] : []});
+      }
       cursor = end;
     }
     if (next) {

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { findAudioAnchors } from "../src/core/audio-index.ts";
 import { audioEdit } from "../src/core/audio-align.ts";
+import { splitAt } from "../src/core/review.ts";
+import { toAudioMlt } from "../src/core/export.ts";
 
 const rate=8000;
 const camera={id:"camera",name:"interview.mp4",fps:25,frameCount:500,width:640,height:360};
@@ -32,6 +34,23 @@ test("assemble a reordered, gain-adjusted episode without accumulating frame-rou
       assert.equal(s.match!.sourceStart-s.start,Math.round(offset*fps/rate));
     }
   }
+});
+
+test("collapse sub-frame changes on the same picture, preserving single-frame skips and manual cuts",()=>{
+  const mix = new Float32Array(4*rate);
+  const anchors = [];
+  for (const [i,offset] of [0,4,8,320].entries()) {
+    mix.set(source.slice(i*rate+offset,(i+1)*rate+offset),i*rate);
+    for(let at=i*rate+1200;at<=(i+1)*rate-1200;at+=800)
+      anchors.push({at,offset,score:i===1 ? .875 : 1,ambiguous:false});
+  }
+  const edit=audioEdit(camera,"podcast.wav",source,mix,anchors);
+  assert.deepEqual(edit.segments.map(s=>[s.start,s.end,s.match?.sourceStart,s.match?.score]),
+    [[0,75,0,.875],[75,100,76,1]]);
+  const xml=toAudioMlt(splitAt(edit,0,25));
+  assert.ok(xml.includes('<entry producer="chain0" in="0" out="24"/>'));
+  assert.ok(xml.includes('<entry producer="chain0" in="25" out="74"/>'));
+  assert.ok(xml.includes('<entry producer="chain0" in="76" out="100"/>'));
 });
 
 test("new intro, ad and outro stay blank and never shift later speech",()=>{

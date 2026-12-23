@@ -33,9 +33,11 @@ The app computes the four picture segments when you open it.
    Use one or two audio channels at 8–192 kHz. Both files are limited to
    one hour each. Long recordings need substantial memory. An hour of
    analysis audio alone takes about 110 MiB per file.
-3. Review each join. A gap may be an advertisement, a repeated phrase or
-   a place where the match failed. Listen on both sides. Adjust the source
-   in point or split a segment if necessary.
+3. Review each join. The map counts stretches with no picture and their
+   total duration. Use **Longest gap** to go to the largest one, then
+   **Next gap** to step through the others. Listen on both sides. A gap
+   may be an advertisement, a repeated phrase or a missed match. Adjust
+   the source in point or split a segment if necessary.
 4. Export the MLT and put it beside both files. Keep the filenames unchanged.
    Shotcut gets the muted camera picture on V1 and the entire finished mix
    on A1. Unassigned sections stay blank. The export rounds the end of the
@@ -56,7 +58,10 @@ A worker reads camera frame timestamps and decodes both soundtracks into
 then checks candidates against the waveform by normalized cross-correlation.
 A run of matching offsets suggests a continuous excerpt. Near a possible
 join, the matcher compares the residual error of the two placements in
-5 ms blocks. The result is rounded to the camera frame grid.
+5 ms blocks. The result is rounded to the camera frame grid. Two automatic
+placements that line up end to end in both the mix and the source become
+one clip. This keeps tiny clock differences from introducing extra cuts.
+Splits you make in the preview are preserved.
 
 The [search](../src/core/audio-index.ts) caps the number of candidates.
 The [alignment step](../src/core/audio-align.ts) can leave a gap when
@@ -81,10 +86,32 @@ node --experimental-strip-types scripts/verify_audio_recut.mjs
 python scripts/verify_audio_recut.py check .cache/voice-example
 ```
 
-For the Windows MLT 7.43.0 check we also extracted the ZIP downloaded from
-the offline app. All 162 frames selected the expected nearest source frames
-from the original 240. Each channel had 324,000 samples. Cross-correlation
-peaked at zero lag in all 162 windows per channel. The decoder logged
-timestamp warnings at the MP3 edges. These are command-line render results.
-The [Shotcut desktop exercise](export.md#split-save-and-reopen-in-shotcut)
-covers the separate picture recovery workflow.
+## Split the recovered video in Shotcut
+
+Open a copy of `short.mlt` in Shotcut. Select V1, move to one second and
+press **S**. Save, quit and reopen the project. Move to 5.75 seconds on
+V1, press **S** again and save. Six clips should now sit above a single
+MP3 on A1. The project still lasts 6.75 seconds.
+
+![Shotcut 24.04.01 showing six video clips over the continuous music track](audio-shotcut.png)
+
+The [desktop test](https://github.com/spikeyang1030-maker/spliceback/actions/runs/51427995386)
+uses a ZIP downloaded from the offline page. Shotcut 24.04.01 and 26.11.15
+on Linux both saved the splits at frames 24 and 138. To repeat on Ubuntu
+with the [desktop dependencies](export.md#reproduce-the-desktop-check)
+and the build above, run these commands.
+
+```sh
+node scripts/verify_audio_preview.mjs --pack
+bash scripts/verify_shotcut.sh .cache/SpliceBack-audio-example.zip shotcut short
+```
+
+We rendered the original and both saves from each editor with MLT 7.22
+on Linux and again with MLT 7.43.0 on Windows. All 162 frames selected
+the expected nearest pictures from the original 240. Each channel had
+324,000 samples. Cross-correlation peaked at zero lag in all 162 windows
+per channel. On Linux the largest absolute sample difference from the
+decoded MP3 was 0.00004601. On Windows it was zero. The two saves
+produced identical audio within each run. Both platforms logged MP3
+timestamp warnings. This short music exercise cannot establish lip sync
+on a spoken interview.

@@ -90,10 +90,34 @@ try {
     await page.click("#adjust");
     await page.click("#clear");
     assert.equal(await page.isVisible("#blank"),true);
-    await page.click("#gap");
+    assert.match(await page.innerText("#status"),/00:02\.25/);
+    assert.equal(await page.isVisible("#gap"),false);
+    await page.click("#longest");
     assert.equal(await page.inputValue("#seek"),"108");
+    // A manual split must survive export, even inside one continuous gap.
+    await page.click("#next");
+    await page.click("#split");
+    assert.equal(await page.isVisible("#gap"),false);
+    if(width===1360) {
+      const edited=unzipSync(await download("SpliceBack-audio-example.zip"));
+      assert.match(Buffer.from(edited["short.mlt"]).toString(),/<blank length="1"\/>\s*<blank length="53"\/>/);
+    }
+    await clips.nth(1).click();
+    await page.click("#adjust");
+    await page.click("#clear");
+    assert.match(await page.innerText("#status"),/00:03\.75/);
+    assert.match(await page.innerText("#longest"),/00:02\.25/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await page.click("#longest");
+    assert.equal(await page.inputValue("#seek"),"108");
+    await page.click("#gap");
+    assert.equal(await page.inputValue("#seek"),"42");
+    await page.click("#undo");
+    await page.click("#undo");
+    await page.click("#longest");
     for(let i=0;i<3;i++) await page.click("#undo");
     assert.equal(await clips.count(),4);
+    assert.equal(await page.isVisible("#longest"),false);
     await verifyFrame(108,185);
     if(width===1360) {
       const archive=await download("SpliceBack-audio-example.zip");

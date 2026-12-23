@@ -112,22 +112,44 @@ function rangeAt(segments:Segment[], f:number) {
   }
   return lo;
 }
+// A split inside a blank section creates two editable rows but only one
+// interruption in the picture. Preserve the rows for manual assignments.
+function gapsIn(segments:Segment[]) {
+  const gaps:{start:number;end:number}[]=[];
+  for (const s of segments) {
+    if (s.match) continue;
+    const last=gaps.at(-1);
+    if (last && last.end===s.start) last.end=s.end;
+    else gaps.push({start:s.start,end:s.end});
+  }
+  return gaps;
+}
 function render() {
   if (!edit) return;
   const {reference:ref,sources:[src],segments}=edit;
   const fps=ref.fps;
-  const blank=segments.reduce((n,s)=>n+(s.match?0:s.end-s.start),0);
+  const gaps=gapsIn(segments);
+  const blank=gaps.reduce((n,g)=>n+g.end-g.start,0);
   const linked=segments.filter(s=>s.match).length;
   write("summary",t(linked+" linked",linked+" 段已关联"));
-  write("status",blank ? t(blank+" frames without picture",blank+" 帧画面留空") :
+  el("status").classList.toggle("incomplete",!!blank);
+  write("status",blank ? t(gaps.length+(gaps.length===1?" gap":" gaps")+" · "+seconds(blank/fps)+" blank",
+    gaps.length+" 处空白 · 共 "+seconds(blank/fps)) :
     t("Picture throughout","全程有画面"));
+  show("longest",!!blank);
+  if (blank) {
+    const longest=gaps.reduce((a,b)=>a.end-a.start>=b.end-b.start?a:b);
+    const time=seconds((longest.end-longest.start)/fps);
+    write("longest",gaps.length===1?t("Go to gap","定位空白"):t("Longest gap · ","最长空白 · ")+time);
+    button("longest").onclick=()=>jump(longest.start);
+  }
   write("info",isDemo ? t("Demo · Only the MP3 and the original video were used to find these cuts.",
     "示例 · 仅用剪好的 MP3 和原录像定位剪点。") : src.name+"  →  "+ref.name);
   el("info").title=src.name+" / "+ref.name;
   write("rate",fps.toFixed(2)+" fps");
   write("long",seconds(src.frameCount/fps));
   write("short",seconds(ref.frameCount/fps));
-  show("gap",!!blank);
+  show("gap",gaps.length>1);
   button("undo").disabled=!history.length;
   seek.max=String(ref.frameCount-1);
   seek.setAttribute("aria-label",t("Mix position","成品音频位置"));
@@ -247,8 +269,8 @@ button("next").onclick=()=>jump(frame+1);
 button("play").onclick=toggle;
 button("gap").onclick=()=>{
   if(!edit) return;
-  const gaps=edit.segments.filter(s=>!s.match);
-  jump((gaps.find(s=>s.start>frame)??gaps[0]).start);
+  const gaps=gapsIn(edit.segments);
+  if(gaps.length) jump((gaps.find(s=>s.start>frame)??gaps[0]).start);
 };
 document.addEventListener("keydown",e=>{
   if(!edit || worker || document.querySelector("dialog[open]") || e.ctrlKey || e.altKey || e.metaKey) return;
