@@ -65,7 +65,7 @@ export function validateEdit(edit: Edit): void {
   let cursor = 0;
   for (const part of segments) {
     if (part.start !== cursor || !Number.isSafeInteger(part.end) || part.end <= cursor) throw new Error("DATA");
-    if (!["matched", "ambiguous", "missing"].includes(part.status) ||
+    if (!["matched", "ambiguous", "missing", "kept"].includes(part.status) ||
         (part.status === "matched") !== Boolean(part.match)) throw new Error("DATA");
     for (const c of [...part.alternatives, ...(part.match ? [part.match] : [])]) {
       const src = byId.get(c.sourceId);

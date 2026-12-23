@@ -1,9 +1,9 @@
 import { MAX_FRAMES, MAX_SOURCES, validateEdit } from "./timing.ts";
+import { MAX_ALTERNATIVES } from "./review.ts";
 import type { Candidate, Clip, Edit, Segment } from "./types.ts";
 
 export const MAX_SESSION_BYTES = 4 * 1024 * 1024;
 const MAX_SHOTS = 10_000;
-const MAX_ALTERNATIVES = 8;
 const SAMPLE_BYTES = 64 * 1024;
 
 interface Fingerprint {
@@ -69,7 +69,7 @@ function candidate(value: unknown): Candidate {
 
 function segment(value: unknown): Segment {
   const s = fields(value, ["start", "end", "status", "match", "alternatives"]);
-  check(s.status === "matched" || s.status === "missing" || s.status === "ambiguous");
+  check(s.status === "matched" || s.status === "missing" || s.status === "ambiguous" || s.status === "kept");
   check(Array.isArray(s.alternatives) && s.alternatives.length <= MAX_ALTERNATIVES);
   return {
     start: integer(s.start, 0), end: integer(s.end, 1), status: s.status,

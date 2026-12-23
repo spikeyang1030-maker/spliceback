@@ -17,7 +17,7 @@ function cuts(edit: Edit) {
     const input = match?.sourceStart ?? start;
     const output = input + (end - start);
     const name = match ? clip.name : `[${status.toUpperCase()}] ${clip.name}`;
-    const manual = match?.manual ?? false;
+    const manual = status === "kept" || !!match?.manual;
     const score = manual ? null : match?.score ?? null;
     return { start, end, status, clip, input, output, name, score, manual };
   });

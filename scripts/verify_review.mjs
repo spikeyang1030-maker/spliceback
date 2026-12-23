@@ -65,7 +65,24 @@ async function imports(page) {
   await page.click("#pending");
   await videoFrame(page, "first", last.start);
   assert.ok(await page.isDisabled("#diff"), "Cannot compare a missing source");
-  await page.keyboard.press("Escape");
+  await page.click("#apply");
+  assert.ok(await page.isHidden("#pending"));
+  assert.match(await page.textContent("#result"), /4 linked · 1 kept/);
+  await videoFrame(page, "source", last.start);
+  await page.click("#next");
+  await page.click("#split");
+  assert.match(await page.textContent("#result"), /4 linked · 2 kept/);
+  const kept = await readEdit(page);
+  assert.match(await page.textContent("#exportInfo"), /0 unresolved · 2 kept/);
+  for (let i = last.start; i < total; i++) {
+    assert.equal(kept[i].status, "kept");
+    assert.equal(kept[i].name, reference);
+    assert.equal(kept[i].frame, i);
+  }
+  await page.click("#undo");
+  await page.click("#undo");
+  assert.ok(await page.isVisible("#pending"));
+  assert.deepEqual(await readEdit(page), partial);
   for (const cut of cuts) {
     for (let i = cut.start; i < cut.end; i++) {
       if (cut.source === last.source) {
@@ -97,7 +114,7 @@ async function imports(page) {
       assert.equal(edit[i].status, "matched");
     }
   }
-  console.log("Verified missing-source fallback, duplicate rejection and full recovery.");
+  console.log("Verified missing-source fallback, explicit keep, split, undo, duplicate rejection and full recovery.");
   return edit;
 }
 

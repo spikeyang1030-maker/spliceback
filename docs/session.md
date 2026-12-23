@@ -40,6 +40,13 @@ ordered by the finished video first, followed by the saved source order.
 The file contains no video, thumbnails, directory paths or author fields.
 Filenames can still reveal information about a production.
 
+Choosing **Use the finished export → Apply to shot** saves the shot as
+`kept`. This removes it from **Next unresolved**. You can still choose
+**Review** to restore a suggested take. Existing `ambiguous` and `missing`
+shots stay pending when you reopen an older project. Older readers that
+only recognize the three original statuses reject projects containing
+`kept` shots. Open these projects with the updated app.
+
 Each fingerprint records the byte length and one SHA-256 digest. For files
 up to 192 KiB, the digest covers the whole file. For larger files it covers
 three concatenated 64 KiB samples from the beginning, center and end.

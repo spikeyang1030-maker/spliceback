@@ -1,6 +1,18 @@
 import type { Candidate, Edit, Segment } from "./types.ts";
 import { validateEdit } from "./timing.ts";
 
+export const MAX_ALTERNATIVES = 8;
+
+export function needsReview(shot: Segment): boolean {
+  return shot.status === "ambiguous" || shot.status === "missing";
+}
+
+export function reviewCounts(segments: Segment[]) {
+  const pending = segments.filter(needsReview).length;
+  const kept = segments.filter(s => s.status === "kept").length;
+  return { pending, kept, linked: segments.length - pending - kept };
+}
+
 /** Every revision shares the clip metadata and untouched segments with its parent. */
 export function replace(edit: Edit, index: number, ...shots: Segment[]): Edit {
   if (!edit.segments[index]) throw new RangeError("Invalid shot");
@@ -22,10 +34,15 @@ export function splitAt(edit: Edit, index: number, frame: number): Edit {
 
 export function assign(edit: Edit, index: number, match: Candidate | null): Edit {
   const segment = edit.segments[index];
+  if (segment.match === match && !needsReview(segment)) return edit;
+  // Keep the last placement, including a manual trim, available for relinking.
+  if (!match) {
+    const alternatives = segment.match ? [segment.match, ...segment.alternatives].slice(0, MAX_ALTERNATIVES) : segment.alternatives;
+    return replace(edit, index, { ...segment, match, alternatives, status: "kept" });
+  }
   const alternatives = [segment.match, ...segment.alternatives].filter(
     (c): c is Candidate => !!c && !c.manual &&
-      !(match && c.sourceId === match.sourceId && c.sourceStart === match.sourceStart && !match.manual)
-  );
-  return replace(edit, index, { ...segment, match, alternatives,
-    status: match ? "matched" : alternatives.length ? "ambiguous" : "missing" });
+      !(c.sourceId === match.sourceId && c.sourceStart === match.sourceStart && !match.manual)
+  ).slice(0, MAX_ALTERNATIVES);
+  return replace(edit, index, { ...segment, match, alternatives, status: "matched" });
 }

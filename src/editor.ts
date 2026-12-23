@@ -1,5 +1,5 @@
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
-import { assign, splitAt } from "./core/review.ts";
+import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
 import { clock } from "./core/timing.ts";
 import { difference } from "./difference.ts";
 import { button, dialog, el, input, range, show, t, video, write } from "./view.ts";
@@ -29,6 +29,7 @@ function color(c: Candidate | null): string {
 }
 function time(n: number) { return clock(n, edit.reference.fps); }
 function altText(shot: Segment) {
+  if (shot.status === "kept") return t("Kept export", "已沿用成片");
   return shot.status === "missing" ? t("Missing", "缺失") : t("Review", "待确认");
 }
 function seek(v: HTMLVideoElement, id: string, pos: number) {
@@ -39,14 +40,24 @@ function seek(v: HTMLVideoElement, id: string, pos: number) {
 }
 function renderSource() {
   const shot = edit.segments[index];
-  const selection = shot.match ?? shot.alternatives[0];
-  show("empty", !selection);
-  show("source", !!selection);
+  const kept = shot.status === "kept";
+  const selection = kept ? null : shot.match ?? shot.alternatives[0];
+  show("empty", !selection && !kept);
+  show("source", !!selection || kept);
   button("handle").disabled = !selection || !selection.sourceStart;
   input("scan").disabled = !selection;
   button("resetShot").disabled = inspect === null;
-  write("resetShot", inspect === null ? t("Linked", "已联动") : t("Relink", "恢复联动"));
+  write("resetShot", kept ? t("Synced", "同步") : inspect === null ? t("Linked", "已联动") : t("Relink", "恢复联动"));
   take.parentElement!.parentElement!.style.setProperty("--tone", color(selection));
+  if (kept) {
+    seek(take, edit.reference.id, frame);
+    range("scan", frame, edit.reference.frameCount - 1);
+    write("sourceName", altText(shot) + " · " + edit.reference.name);
+    write("sourceTime", time(frame));
+    write("hint", t("This shot uses the finished video. Choose Review to link a source instead.",
+      "已确认沿用成片。如需改用原素材，请点击「复核」。"));
+    return;
+  }
   if (!selection) {
     range("scan", 0, 0);
     write("sourceName", t("Unresolved", "未匹配"));
@@ -181,6 +192,7 @@ function drawRows() {
   for (const [i, shot] of edit.segments.entries()) {
     const m = shot.match, n = String(i+1).padStart(2,"0");
     const name = m ? source(m.sourceId).name : altText(shot);
+    const start = m?.sourceStart ?? (shot.status === "kept" ? shot.start : null);
     const tab = document.createElement("button"), caption = document.createElement("span");
     caption.textContent = n + "   " + name;
     tab.title = n + " · " + name;
@@ -193,8 +205,8 @@ function drawRows() {
     strip.append(tab);
     const row = table.insertRow();
     row.onclick = () => jump(shot.start);
-    for (const text of [n, time(shot.start), name, m ? time(m.sourceStart) : "—",
-      m ? time(m.sourceStart + shot.end - shot.start) : "—",
+    for (const text of [n, time(shot.start), shot.status === "kept" ? edit.reference.name : name,
+      start === null ? "—" : time(start), start === null ? "—" : time(start + shot.end - shot.start),
       !m ? altText(shot) : m.manual ? t("Manual", "手动") : (100*m.score).toFixed(1)+"%"]) {
       row.insertCell().textContent = text;
     }
@@ -218,11 +230,12 @@ export function redraw() {
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
-  const missing = segments.filter(s=>!s.match).length;
-  show("pending", missing > 0);
+  const { pending, kept, linked } = reviewCounts(segments);
+  show("pending", pending > 0);
   show("changed",changed());
-  el("result").classList.toggle("warn", !!missing);
-  write("result", missing ? t(missing+" to review",missing+" 段待确认") :
+  el("result").classList.toggle("warn", !!pending);
+  write("result", pending ? t(pending+" to review",pending+" 段待确认") :
+    kept ? t("✓ "+linked+" linked · "+kept+" kept","✓ 已链接 "+linked+" 段 · 沿用成片 "+kept+" 段") :
     t("✓ "+segments.length+" / "+segments.length+" linked","✓ 已链接 "+segments.length+" / "+segments.length));
   const ruler = el("ruler");
   ruler.replaceChildren();
@@ -257,6 +270,7 @@ export function openEdit(result: Edit, files: File[], sample: boolean, stills: S
 }
 
 function revise(revision: Edit) {
+  if (revision === edit) return;
   ref.pause();
   history.push(edit);
   if (history.length > 50) history.shift();
@@ -283,7 +297,7 @@ button("pending").onclick = () => {
   const shots = edit.segments;
   for (let i = 1; i <= shots.length; i++) {
     const s = shots[(index + i) % shots.length];
-    if (!s.match) { jump(s.start); openReview(); return; }
+    if (needsReview(s)) { jump(s.start); openReview(); return; }
   }
 };
 function openReview() {
@@ -302,6 +316,7 @@ function openReview() {
       (c.manual ? t("Manual","手动") : (100*c.score).toFixed(1)+"%"), c);
   }
   add(t("Use the finished export","沿用成片"), null);
+  if (s.status === "kept") choice.selectedIndex = options.length - 1;
   for (const clip of edit.sources) {
     if (clip.frameCount >= s.end-s.start) add(clip.name, {sourceId:clip.id,sourceStart:0,score:0,manual:true});
   }
@@ -330,6 +345,11 @@ first.onseeked = compare.onseeked = compareFrames;
 function compareHint() {
   const diff = button("diff").getAttribute("aria-pressed") === "true";
   if (!diff) delta.hidden = true;
+  if (!options[choice.selectedIndex]) {
+    write("compareHint", t("Both sides show the finished video. Apply to keep this shot and mark it reviewed.",
+      "两侧均为成片画面。点击「应用到该镜头」即可确认沿用成片，完成复核。"));
+    return;
+  }
   write("compareHint", diff ? t("Bright areas on the right show changes, amplified 4×. Compression and subtitles also show up.",
     "右侧将差异放大 4 倍，越亮表示差异越大。压缩噪声和字幕也会显示。") :
     t("Scrub to compare the finished shot (left) and proposed take (right). The in point stays fixed.",

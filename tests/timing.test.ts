@@ -44,11 +44,22 @@ test("split keeps both ends and every suggestion in sync, with independent undo 
   assert.deepEqual(updated.segments.map(s=>[s.start,s.end,s.match?.sourceStart,s.alternatives[0].sourceStart]),
     [[0,19,2,55],[19,20,21,74]]);
   const unlinked = assign(updated,1,null);
-  assert.equal(unlinked.segments[1].status,"ambiguous");
+  assert.equal(unlinked.segments[1].status,"kept");
   assert.equal(unlinked.segments[1].alternatives.length,2);
   const restored = assign(unlinked,1,unlinked.segments[1].alternatives[0]);
   assert.deepEqual(restored,updated);
   assert.deepEqual(edit, example());
+});
+test("keeping a manual trim preserves its in point and alternatives across splits", () => {
+  const manual = assign(example(),0,{sourceId:"s",sourceStart:7,score:0,manual:true});
+  const kept = assign(manual,0,null);
+  assert.equal(assign(kept,0,null),kept);
+  const split = splitAt(kept,0,5);
+  assert.deepEqual(split.segments.map(s=>[s.status,s.match,s.alternatives.map(a=>a.sourceStart)]),
+    [["kept",null,[7,2,55]],["kept",null,[12,7,60]]]);
+  const relinked = assign(split,1,split.segments[1].alternatives[0]);
+  assert.deepEqual(relinked.segments[1],splitAt(manual,0,5).segments[1]);
+  assert.equal(relinked.segments[0].status,"kept");
 });
 test("reject invalid cuts and source placements at the point of editing", () => {
   const edit = example();

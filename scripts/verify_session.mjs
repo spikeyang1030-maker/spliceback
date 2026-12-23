@@ -79,6 +79,14 @@ try {
   await page.goto(html.href);
   await state(page);
   assert.equal(await page.getAttribute("html", "lang"), "en");
+  const last = page.locator("#shots tr").last().locator("button");
+  await last.click();
+  await page.selectOption("#choice", { label: "Use the finished export" });
+  await page.click("#apply");
+  assert.match(await page.textContent("#sourceName"), /Kept export · reference.mp4/);
+  assert.ok(await page.isDisabled("#handle"));
+  assert.ok(await page.isDisabled("#scan"));
+  assert.ok(await page.isHidden("#pending"));
   await page.locator("#shots tr").nth(1).locator("button").click();
   await page.fill("#frame", String(manualIn));
   await page.click("#apply");
@@ -94,7 +102,18 @@ try {
   await restore(page, "#reopenSample");
   await checkReview(page, shot.source);
   assert.deepEqual(await save(page), saved);
-  console.log("Verified review, download, reload and sample restoration across languages.");
+  await last.click();
+  assert.equal(await page.textContent("#choice option:checked"), "沿用成片");
+  assert.ok(await page.isDisabled("#diff"));
+  assert.equal(await page.locator("#source").evaluate(v => v.src), await page.locator("#ref").evaluate(v => v.src));
+  await page.selectOption("#choice", { index: 0 });
+  assert.equal(await page.inputValue("#frame"), String(cuts.at(-1).sourceStart));
+  await page.click("#apply");
+  assert.equal(await page.textContent("#sourceName"), cuts.at(-1).source);
+  await page.click("#undo");
+  assert.match(await page.textContent("#sourceName"), /已沿用成片/);
+  assert.ok(await page.isHidden("#changed"));
+  console.log("Verified manual and kept shots, reload and relinking across languages.");
 
   const clips = [saved.edit.reference, ...saved.edit.sources];
   const files = await Promise.all(clips.map(async (clip, i) => ({

@@ -44,6 +44,9 @@ against the finished video after relinking.
 * **matched** uses the selected source. Automatic matches include a visual
   similarity score from 0 to 1. It is not a probability. Manual placements
   have an empty score and set `manual` to `true` in the OTIO clip metadata.
+* **kept** means you chose to use the finished video for this shot. Keep the
+  reference file available even when the review queue is empty. OTIO and
+  FCP 7 XML label the clip `[KEPT]`. OTIO records a manual choice with no score.
 * **ambiguous** and **missing** keep the corresponding reference frames.
   Look for `[AMBIGUOUS]` and `[MISSING]` in OTIO or FCP 7 XML clip names.
   MLT uses the reference filename. Check CSV status for the reason. These rows have no

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { assign, needsReview, reviewCounts } from "../src/core/review.ts";
 import { inspectSession, MAX_SESSION_BYTES, restoreSession, saveSession } from "../src/core/session.ts";
 import type { Edit } from "../src/core/types.ts";
 
@@ -37,6 +38,22 @@ test("session saves only the portable edit, playhead, sizes and fingerprints", a
   assert.equal(restored.frame, 71);
   restored.files.forEach((file, i) => assert.equal(file, files[i]));
   assert.equal(await saveSession(restored.edit, restored.files, restored.frame), contents);
+});
+
+test("legacy fallback shots stay pending until explicitly kept, including on reopen", async () => {
+  const { edit, files } = fixture();
+  const legacy = await restoreSession(await saveSession(edit,files,33),files);
+  assert.deepEqual(legacy.edit.segments.filter(needsReview),edit.segments.slice(1,3));
+  const partial = assign(legacy.edit,1,null);
+  assert.deepEqual(reviewCounts(partial.segments),{pending:1,kept:1,linked:2});
+  const kept = assign(partial,2,null);
+  const text = await saveSession(kept,files,33);
+  const reopened = await restoreSession(text,files);
+  assert.deepEqual(reopened.edit.segments.filter(needsReview),[]);
+  assert.deepEqual(reopened.edit.segments.slice(1,3),edit.segments.slice(1,3).map(s=>({...s,status:"kept"})));
+  const invalid = JSON.parse(text);
+  invalid.edit.segments[0].status = "kept";
+  assert.throws(()=>inspectSession(JSON.stringify(invalid)),/SESSION/);
 });
 
 test("relink renamed or swapped files by content and carry current names into future exports", async () => {

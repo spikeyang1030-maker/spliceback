@@ -37,7 +37,8 @@ export interface Candidate {
 export interface Segment {
   start: number;
   end: number;
-  status: "matched" | "ambiguous" | "missing";
+  /** "kept" records an explicit choice to use the finished video. */
+  status: "matched" | "ambiguous" | "missing" | "kept";
   /** Only confirmed matches have a selected take. */
   match: Candidate | null;
   /** Optional alternatives for human review, including the top result if ambiguous. */

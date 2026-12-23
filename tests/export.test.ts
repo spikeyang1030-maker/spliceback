@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { toCsv, toMlt, toOtio, toXmeml } from "../src/core/export.ts";
+import { assign } from "../src/core/review.ts";
 import type { Edit } from "../src/core/types.ts";
 
 function example(fps = 24): Edit {
@@ -36,6 +37,18 @@ test("OTIO preserves handles and plays the reference for every unresolved frame"
     assert.equal(clip.source_range.duration.value, segment.end - segment.start);
     assert.equal(clip.source_range.duration.rate, edit.reference.fps);
   }
+});
+
+test("explicitly kept shots export the exact reference interval with no similarity score", () => {
+  const edit = assign(example(),3,null);
+  const clip = JSON.parse(toOtio(edit)).tracks.children[0].children[3];
+  assert.deepEqual(clip.metadata.spliceback, {status:"kept",manual:true,score:null});
+  assert.equal(clip.media_references.DEFAULT_MEDIA.target_url,"final.mp4");
+  assert.equal(clip.source_range.start_time.value,20);
+  assert.equal(clip.source_range.duration.value,10);
+  assert.equal(toCsv(edit).split("\r\n")[4],'20,30,kept,"final.mp4",20,30,');
+  assert.match(toXmeml(edit),/\[KEPT\] final\.mp4[\s\S]*<in>20<\/in><out>30<\/out>/);
+  assert.ok(toMlt(edit).includes('<entry producer="chain1" in="20" out="29"/>'));
 });
 
 test("XMEML retains half-open cuts, distinct clip IDs and shared file definitions", () => {

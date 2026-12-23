@@ -24,6 +24,7 @@ The demo matches four embedded video files locally. The [answer key](demo/manife
 1. Choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
 2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play and the arrow keys to step.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.
+   Choose **Use the finished export → Apply to shot** to keep a section as it is and remove it from the review queue. You can still change it later.
 4. **Save project** downloads an [editable review session](docs/session.md). Reopen it with the same videos to resume without matching again.
 5. Choose **Export timeline**. Missing and unconfirmed shots keep their exact interval of the finished video. Check every cut before finishing.
 

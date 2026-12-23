@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from "fflate";
 import type { Edit } from "./core/types.ts";
+import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
 import { changed, currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
@@ -161,8 +162,10 @@ format.onchange = formatFields;
 button("export").onclick = () => {
   video("ref").pause();
   const {segments,reference} = currentEdit();
-  write("exportInfo", reference.name + " · " + t(segments.length + " shots · " + segments.filter(s => !s.match).length + " unresolved",
-    segments.length + " 个镜头 · " + segments.filter(s => !s.match).length + " 段待确认"));
+  const { pending, kept } = reviewCounts(segments);
+  write("exportInfo", reference.name + " · " + t(segments.length + " shots · " + pending + " unresolved",
+    segments.length + " 个镜头 · " + pending + " 段待确认") +
+    (kept ? t(" · " + kept + " kept from the finished video", " · 已确认沿用成片 " + kept + " 段") : ""));
   show("media", sampleOpen());
   formatFields();
   dialog("output").showModal();
