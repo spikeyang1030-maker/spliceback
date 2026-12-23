@@ -9,6 +9,7 @@ import { button, dialog, el, explain, input, save, show, t, translate, video, wr
 
 declare const WORKER_SOURCE: string;
 declare const DEMO: {name: string, data: string}[];
+declare const SILENT: {size: number, prefix: string, offset: number};
 
 let reference: File | undefined;
 let sources: File[] = [];
@@ -17,14 +18,19 @@ let task: Worker | null = null;
 let workerUrl = "";
 let failure: { code: string, file: string } | null = null;
 
-function sampleMedia() {
+function sampleMedia(savedSize?: number) {
   return DEMO.map(({name,data}) => {
     const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    if (name === "reference.mp4" && savedSize === SILENT.size) {
+      const header = Uint8Array.from(atob(SILENT.prefix), c => c.charCodeAt(0));
+      const video = bytes.subarray(SILENT.offset, SILENT.offset + SILENT.size - header.length);
+      return new File([header,video], name, {type:"video/mp4"});
+    }
     return new File([bytes], name, { type: "video/mp4" });
   });
 }
 async function sampleZip() {
-  const media = await Promise.all(sampleMedia().map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
+  const media = await Promise.all(sampleMedia(activeFiles[0]?.size).map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
   const license = el("help").querySelector("pre")!.textContent!.split("\n\nfflate ")[0];
   const zip = zipSync({...Object.fromEntries(media), "LICENSE.txt": strToU8(license)}, {level: 0});
   save("SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");

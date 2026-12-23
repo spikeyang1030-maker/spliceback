@@ -6,7 +6,7 @@ import { button, dialog, el, explain, input, save, show, t, video, write } from 
 type Saved = { edit: Edit, files: File[], frame: number };
 
 export function enableProjects(
-  activeFiles: () => File[], sampleMedia: () => File[], reopen: (saved: Saved, sample: boolean) => void,
+  activeFiles: () => File[], sampleMedia: (size: number) => File[], reopen: (saved: Saved, sample: boolean) => void,
 ) {
   const project = dialog("projectFile");
   let text = "", selected:File[] = [];
@@ -93,7 +93,7 @@ export function enableProjects(
     button("restore").disabled = button("reopenSample").disabled = true;
     write("sessionError","");
     try {
-      const result = await restoreSession(text, sample ? sampleMedia() : selected.slice());
+      const result = await restoreSession(text, sample ? sampleMedia(expected[0].size) : selected.slice());
       if (id === generation && project.open) {
         project.close();
         reopen(result,sample);

@@ -15,10 +15,10 @@ links and edit decisions only. Each file needs a unique name, even across folder
 For the best chance of automatic linking, put the media together and enter
 the folder's **absolute local path** on the editing computer before exporting.
 For example, use `D:\Project Files\Day 1`, `/Volumes/Rushes/Day 1` or
-`/home/editor/rushes`. SpliceBack appends each filename and encodes the result
-as a file URL. Enter the plain folder path, including spaces. Drive-letter and
+`/home/editor/rushes`. SpliceBack appends each filename. OTIO and XML use
+file URLs. MLT uses filesystem paths. Enter the plain folder path, including spaces. Drive-letter and
 POSIX paths are supported. UNC shares and pre-encoded URLs are unsupported.
-The folder is recorded in both timeline files, so check it before sharing.
+The folder is recorded in exported projects, so check it before sharing.
 
 With the folder blank, OTIO and FCP 7 XML use relative, percent-encoded filenames.
 Try saving the timeline next to the media. If an editor reports offline clips,
@@ -30,7 +30,7 @@ In that case, supply an absolute folder and export again.
 
 Import at the reference frame rate. The sequence has one video track with
 normal-speed hard cuts. All media use the same constant frame rate. Frame 0
-is the first decoded frame of each file. Source timecode offsets, audio,
+is the first decoded frame of each file. Source timecode offsets, separate sound stems,
 transitions, effects, transforms and speed changes are outside the export.
 XML assumes progressive, square-pixel video with zero-based non-drop timecode.
 It uses an integer timebase and the NTSC flag for rates such as 30000/1001.
@@ -55,6 +55,68 @@ against the finished video after relinking.
 Import CSV as UTF-8, comma-delimited text. To discourage spreadsheet formula
 execution, the CSV writer prefixes formula-like filenames with an apostrophe.
 The timeline files retain the original names.
+
+## Keep the finished mix
+
+Choose **Export timeline**, select **Shotcut / MLT** or **OpenTimelineIO**,
+then check **Keep the finished audio**. A1 is one continuous clip pointing
+to the finished file. V1 still uses the original takes where available.
+Leave the box clear for picture only. The speaker in the preview is
+independent of this choice. XML exports one video track. CSV lists shots.
+
+Keep the finished video next to the media, even when every shot is linked.
+Listen after relinking. The audio stays together when you change a source
+in point. If you insert, remove or move time in the edit, adjust sound to
+match. There is no automatic separation of voices and music.
+
+The option requires a single continuous mono or stereo AAC-LC track at
+44.1 or 48 kHz in a non-fragmented MP4 or MOV. The app checks the packet
+grid and the movie's track duration and edit list. One normal-speed edit
+is supported. The timing check allows one 1,024-sample AAC preroll packet
+and final padding, with about one millisecond for container rounding.
+A track with several edits, a gap, a shortened presentation or an unknown
+layout leaves video export available. Timing checks cannot detect silence
+or lip-sync problems already present in the source.
+
+### Verify independent tracks
+
+After building and packaging the example as below, install the Python
+packages used in the OTIO and MLT checks plus `imageio-ffmpeg==0.8.2`.
+The following commands create synthetic test footage in a scratch directory.
+Use a fresh location. Repeating the commands replaces generated files there.
+
+```sh
+python scripts/verify_mix.py make .cache/mix
+node scripts/verify_mix.mjs
+python scripts/verify_otio.py .cache/mix
+python scripts/verify_mix.py check .cache/mix
+```
+
+The [browser test](../scripts/verify_mix.mjs) imports the files offline,
+downloads the projects and reopens a review with its media in reverse
+order. It also covers files with short or trimmed audio, multiple tracks,
+surround sound and an audio-first 44.1 kHz stream. One negative example
+stores ten seconds of audio but plays only five via an edit list.
+
+The [render test](../scripts/verify_mix.py) uses the sample score and two
+calibration signals. Each camera has different sound so an accidental mix
+is measurable. It renders once, then advances every V1 source in point by
+one frame without moving A1. It identifies each rendered frame against the
+sources and compares each output channel with a separate decode of the
+finished soundtrack over one window per video frame.
+
+| Input | Frames per render | Samples per output channel | Measured lag |
+| --- | ---: | ---: | ---: |
+| Demo score, stereo, 24 fps | 240 | 480,000 | 0 samples |
+| Stereo calibration, 24 fps | 240 | 480,000 | 0 samples |
+| Mono calibration, 30000/1001 fps | 240 | 384,384 | 0 samples |
+
+All six renders on Windows with MLT 7.43.0 matched the expected pictures.
+Stereo gain was 1. Mono was distributed across the two output channels
+at gain 0.707107 each. Some AAC decodes logged a discarded-sample timestamp
+warning at the tail. The output counts and measured alignment still passed.
+These checks cover the tested files and engine. The OTIO test verifies
+track structure and media references with a separate reader.
 
 ## Reproduce the checks
 
@@ -85,7 +147,7 @@ The [MLT XML](https://www.mltframework.org/docs/mltxml/) writer uses plain
 file paths and inclusive out points. It sets [Shotcut annotations](https://www.shotcut.org/notes/mltxml-annotations/)
 for the project and video track. Place the project in the media folder or
 provide its absolute path on export. The profile uses progressive video,
-square pixels and Rec. 709. The writer does not restore audio, original
+square pixels and Rec. 709. The writer does not restore original
 color metadata or source timecode.
 
 The optional integration test requires installed Chrome, Python with

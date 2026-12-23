@@ -3,9 +3,11 @@
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 from imageio_ffmpeg import get_ffmpeg_exe
 
+from score import RATE, score
 from tour import HEIGHT, WIDTH, frame
 
 HERE = Path(__file__).resolve().parent
@@ -29,6 +31,18 @@ def source(name):
         raise subprocess.CalledProcessError(process.returncode, cmd)
 
 
+def soundtrack(source, target):
+    # One uninterrupted stereo mix. Keep the original video packets intact.
+    audio = score()
+    assert audio.shape == (10 * RATE, 2)
+    cmd = FFMPEG + [
+        "-i", str(source), "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
+        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+        "-chunk_duration", "11000000", "-movflags", "+faststart", str(target)
+    ]
+    subprocess.run(cmd, input=audio.astype("<f4").tobytes(), check=True)
+
+
 def reference():
     # Trim decoded video by frame number to keep cuts exact even between keyframes.
     cmd = FFMPEG.copy()
@@ -43,7 +57,10 @@ def reference():
         clips.append(label)
     graph.append("".join(clips) + f"concat=n={len(clips)}:v=1:a=0[out]")
     cmd += ["-filter_complex", ";".join(graph), "-map", "[out]"]
-    subprocess.run(cmd + encode(PLAN["reference"], 23), check=True)
+    with tempfile.TemporaryDirectory() as directory:
+        silent = Path(directory) / "picture.mp4"
+        subprocess.run(cmd + encode(silent, 23), check=True)
+        soundtrack(silent, HERE / PLAN["reference"])
 
 
 if __name__ == "__main__":

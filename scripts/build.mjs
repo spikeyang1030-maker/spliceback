@@ -20,9 +20,21 @@ const [app, worker, css, template, mit, mpl, fflate] = await Promise.all([
 const names = ["reference.mp4", "mesa.mp4", "alpine.mp4", "moonrise.mp4"];
 const files = await Promise.all(names.map(async name => [name, await readFile("demo/" + name)]));
 const demo = files.map(([name, data]) => ({name, data: data.toString("base64")}));
+// Saved sample reviews check the original media fingerprint. The 0.2
+// reference was silent. Reuse its unchanged H.264 bytes when available,
+// falling back to the entire legacy file after a custom demo rebuild.
+const legacy = await readFile("demo/legacy/reference.mp4");
+const start = legacy.indexOf("mdat") + 4;
+const offset = start >= 4 ? files[0][1].indexOf(legacy.subarray(start)) : -1;
+const previous = {
+  size: legacy.length,
+  prefix: legacy.subarray(0, offset < 0 ? legacy.length : start).toString("base64"),
+  offset: Math.max(0, offset),
+};
 const script = [
   "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
   "const DEMO=" + JSON.stringify(demo) + ";",
+  "const SILENT=" + JSON.stringify(previous) + ";",
   app,
 ].join("\n");
 const notices = ["SpliceBack", mit, "fflate 0.8.2", fflate,

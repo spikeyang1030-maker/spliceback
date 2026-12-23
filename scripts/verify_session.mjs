@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
+import { unzipSync } from "fflate";
 
 const html = new URL("../dist/SpliceBack.html", import.meta.url);
 const demo = name => readFile(new URL("../demo/" + name, import.meta.url));
@@ -159,6 +160,22 @@ try {
   await state(page, "error");
   assert.match(await page.textContent("#error"), /unique|duplicate/i);
   assert.deepEqual(await save(page), current);
+  // This session comes from the publicly released 0.2.0 HTML. The new
+  // sample has an AAC soundtrack and a different fingerprint.
+  const legacy = JSON.parse(await readFile(new URL("../tests/fixtures/sample-v020.spliceback.json",import.meta.url), "utf8"));
+  await open(page, legacy);
+  await restore(page, "#reopenSample");
+  await checkReview(page,shot.source);
+  assert.ok(await page.isHidden("#listen"));
+  assert.deepEqual(await save(page), legacy);
+  const [downloaded] = await Promise.all([page.waitForEvent("download"), page.click("#zip")]);
+  const files020 = unzipSync(await readFile(await downloaded.path()));
+  assert.deepEqual(Buffer.from(files020["reference.mp4"]),await demo("legacy/reference.mp4"));
+  await page.click("#export");
+  await page.selectOption("#format","mlt");
+  assert.ok(await page.isDisabled("#mix") && await page.isHidden("#mix"));
+  assert.match(await page.textContent("#mixNote"),/no audio/);
+  console.log("Reopened a 0.2.0 sample review and downloaded the original silent media.");
   await context.close();
   assert.deepEqual(issues, []);
   console.log("Verified altered frame counts and failed imports leave the current project intact.");

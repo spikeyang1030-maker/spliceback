@@ -1,0 +1,202 @@
+{
+  "format": "SpliceBack",
+  "version": 1,
+  "edit": {
+    "reference": {
+      "id": "reference",
+      "name": "reference.mp4",
+      "fps": 24,
+      "frameCount": 240,
+      "width": 640,
+      "height": 360
+    },
+    "sources": [
+      {
+        "id": "s1",
+        "name": "mesa.mp4",
+        "fps": 24,
+        "frameCount": 168,
+        "width": 640,
+        "height": 360
+      },
+      {
+        "id": "s2",
+        "name": "alpine.mp4",
+        "fps": 24,
+        "frameCount": 168,
+        "width": 640,
+        "height": 360
+      },
+      {
+        "id": "s3",
+        "name": "moonrise.mp4",
+        "fps": 24,
+        "frameCount": 168,
+        "width": 640,
+        "height": 360
+      }
+    ],
+    "segments": [
+      {
+        "start": 0,
+        "end": 42,
+        "status": "matched",
+        "match": {
+          "sourceId": "s1",
+          "sourceStart": 24,
+          "score": 0.9923666225749559
+        },
+        "alternatives": [
+          {
+            "sourceId": "s1",
+            "sourceStart": 23,
+            "score": 0.9554036458333334
+          },
+          {
+            "sourceId": "s1",
+            "sourceStart": 25,
+            "score": 0.95494033840388
+          },
+          {
+            "sourceId": "s1",
+            "sourceStart": 22,
+            "score": 0.9236144696593915
+          }
+        ]
+      },
+      {
+        "start": 42,
+        "end": 94,
+        "status": "matched",
+        "match": {
+          "sourceId": "s2",
+          "sourceStart": 7,
+          "score": 0,
+          "manual": true
+        },
+        "alternatives": [
+          {
+            "sourceId": "s2",
+            "sourceStart": 82,
+            "score": 0.9914891604344729
+          },
+          {
+            "sourceId": "s2",
+            "sourceStart": 83,
+            "score": 0.9638254540598291
+          },
+          {
+            "sourceId": "s2",
+            "sourceStart": 81,
+            "score": 0.9635110621438746
+          },
+          {
+            "sourceId": "s2",
+            "sourceStart": 84,
+            "score": 0.9368333082932692
+          }
+        ]
+      },
+      {
+        "start": 94,
+        "end": 142,
+        "status": "matched",
+        "match": {
+          "sourceId": "s1",
+          "sourceStart": 97,
+          "score": 0.9922703872492284
+        },
+        "alternatives": [
+          {
+            "sourceId": "s1",
+            "sourceStart": 98,
+            "score": 0.9549138575424383
+          },
+          {
+            "sourceId": "s1",
+            "sourceStart": 96,
+            "score": 0.9548776885609568
+          },
+          {
+            "sourceId": "s1",
+            "sourceStart": 99,
+            "score": 0.9223995255835262
+          }
+        ]
+      },
+      {
+        "start": 142,
+        "end": 184,
+        "status": "matched",
+        "match": {
+          "sourceId": "s2",
+          "sourceStart": 24,
+          "score": 0.9929332699514991
+        },
+        "alternatives": [
+          {
+            "sourceId": "s2",
+            "sourceStart": 23,
+            "score": 0.9646250137786596
+          },
+          {
+            "sourceId": "s2",
+            "sourceStart": 25,
+            "score": 0.9639601934523809
+          },
+          {
+            "sourceId": "s2",
+            "sourceStart": 22,
+            "score": 0.9380922240134479
+          }
+        ]
+      },
+      {
+        "start": 184,
+        "end": 240,
+        "status": "matched",
+        "match": {
+          "sourceId": "s3",
+          "sourceStart": 62,
+          "score": 0.9914357018849206
+        },
+        "alternatives": [
+          {
+            "sourceId": "s3",
+            "sourceStart": 61,
+            "score": 0.9534711888227513
+          },
+          {
+            "sourceId": "s3",
+            "sourceStart": 63,
+            "score": 0.9532541749338624
+          },
+          {
+            "sourceId": "s3",
+            "sourceStart": 60,
+            "score": 0.9204188109705688
+          }
+        ]
+      }
+    ]
+  },
+  "frame": 43,
+  "fingerprints": [
+    {
+      "size": 725739,
+      "sha256": "9509d9ff7658ecffc5f35fc89b61d9b55d942791c60cb70667ca70c6cca60e08"
+    },
+    {
+      "size": 785225,
+      "sha256": "a5ae743e5afcb12dd207c499d37aa43b2bc5c639b8c366d495a5245bc06eff9a"
+    },
+    {
+      "size": 907324,
+      "sha256": "fd7da97ae84637841b2c82dd7362aa59363af434aa1b5da01321570b42162b69"
+    },
+    {
+      "size": 759633,
+      "sha256": "fdb53746c3e4143c701498997802512d9929696670619c6716d1af1dfb25044e"
+    }
+  ]
+}

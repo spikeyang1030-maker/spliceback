@@ -12,6 +12,11 @@ computer, copy the project and the same media files.
 4. Choose **Resume review**. Check the selected shot and playhead, then
    continue editing. Download a fresh project after your next changes.
 
+The player starts muted each time you open a project. The app checks audio
+timing again. To export the finished soundtrack, select it in the export
+dialog. Neither setting is stored in the project. Saved sample reviews from
+0.2.0 reopen with their original silent reference.
+
 The project preserves cuts, manual in points, automatic matches, unresolved
 shots, alternative placements and the playhead frame. SpliceBack verifies
 the media and rebuilds the preview strip without repeating the match search.

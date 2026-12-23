@@ -17,7 +17,11 @@ Open the demo in desktop Chrome or Edge. Pick **shot 05**, then **Before cut** u
 
 The demo matches four embedded video files locally. The [answer key](demo/manifest.json) lives outside the app.
 
+**Keep the music while you recut.** Click the speaker under the left monitor, then play. The [original score](demo/score.py) resolves as the lighthouse appears. Only the finished video contains that music. Select **Keep the finished audio** in the MLT or OTIO export to place it on a separate A1 track.
+
 [**Download the editable example**](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip) and unzip it. We rendered the recovered MLT timeline without the finished video, then moved the last in point back by two seconds. All **288 frames** matched their expected source positions, including 48 frames absent from the original 240-frame edit. [Reproduce this test](docs/export.md#render-the-mlt-project)
+
+Open `road-trip.mlt` for picture only. Open `road-trip-mix.mlt` to keep the soundtrack. Both are also available as OTIO files. Leave the media next to the project.
 
 ## Recover your own cut
 
@@ -41,7 +45,8 @@ Timeline files link to local media. You may need to relink by filename. We verif
 
 - **One video track, straight cuts, normal speed.** All files must share one constant frame rate and start at timestamp zero. Repeated shots, reordered footage and jumps inside a take are supported.
 - **MP4, MOV and WebM** depend on the browser's native decoders. Try H.264 MP4 first. Up to 128 source files and 120,000 total frames including the finished video, about 83 minutes combined at 24 fps.
-- **Video only.** The project does not recreate sound, effects, transitions, retiming, source timecode or layers. Identical takes, static scenes, one- or two-frame inserts, crops and heavy grading are difficult. Even high similarity can be wrong.
+- **Optional finished mix.** MLT and OTIO can reference one continuous, aligned mono or stereo AAC-LC track from the finished MP4 or MOV. Keep the finished video available. Voices, music and sound effects stay together. [Requirements and sync checks](docs/export.md#keep-the-finished-mix)
+- The project does not recreate effects, transitions, retiming, source timecode or layers. Identical takes, static scenes, one- or two-frame inserts, crops and heavy grading are difficult. Even high similarity can be wrong.
 
 ## How it finds the original
 

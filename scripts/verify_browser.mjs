@@ -33,9 +33,10 @@ function checkOtio(text) {
   }
 }
 
-async function download(page, format) {
+async function download(page, format, mix = false) {
   await page.locator("#export").click();
   await page.locator("#format").selectOption(format);
+  if (mix) await page.locator("#mix").check();
   const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
   await page.locator("#format").waitFor({ state: "hidden" });
   assert.ok(file.suggestedFilename().endsWith("." + format), file.suggestedFilename());
@@ -120,6 +121,11 @@ try {
     const folder = new URL("../dist/", import.meta.url);
     const files = unzipSync(await readFile(new URL("SpliceBack-demo.zip",folder)));
     for (const [ext,text] of Object.entries({mlt, otio, xml, csv})) files["road-trip." + ext] = strToU8(text);
+    for (const ext of ["mlt","otio"]) {
+      const pair = await download(page,ext,true);
+      assert.match(pair, ext === "mlt" ? /shotcut:audio">1/ : /"kind": "Audio"/);
+      files["road-trip-mix." + ext] = strToU8(pair);
+    }
     const zip = zipSync(files, { level:0, mtime:new Date(2026,0,1) });
     await writeFile(new URL("SpliceBack-example.zip",folder),zip);
   }

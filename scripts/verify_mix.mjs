@@ -34,9 +34,9 @@ try {
 
   await page.goto(new URL("../dist/SpliceBack.html",import.meta.url).href);
   await ready();
-  assert.ok(await listen.isHidden());
+  assert.ok(await listen.isVisible() && await muted());
   await page.click("#export");
-  assert.ok(await option.isHidden() && await option.isDisabled());
+  assert.ok(await option.isVisible() && !(await option.isChecked()));
   await page.keyboard.press("Escape");
 
   for (const [name,rate] of [["stereo24",24], ["mono2997",30000/1001]]) {
@@ -117,7 +117,7 @@ try {
     await page.click("#lang");
     await page.click("#example");
     await ready();
-    assert.ok(await listen.isHidden());
+    assert.ok(await listen.isVisible() && await muted());
     console.log("Verified A1, V1, muted preview, project reopen and downloads for",name);
   }
   const folder = join(root,"stereo24");

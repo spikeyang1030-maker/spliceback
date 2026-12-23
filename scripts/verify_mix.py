@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 
 import av
 import numpy as np
@@ -149,12 +150,12 @@ def verify_audio(reference, output, frames):
               f"min correlation {min(corr):.9f}, peak error {max(error):.2g}")
 
 
-def slip_video(work):
+def slip_video(work, reference):
     # Move only V1. This distinguishes the actual source pictures from the
     # near-identical finished reference while A1 should play exactly as before.
     project = ET.parse(work / "audio.mlt")
     resources = project.findall("./chain/property[@name='resource']")
-    assert {prop.text for prop in resources} == {*PLAN["sources"], MIX}
+    assert {prop.text for prop in resources} == {*PLAN["sources"], reference}
     entries = project.findall("./playlist[@id='playlist0']/entry")
     assert len(entries) == len(PLAN["cuts"])
     for entry in entries:
@@ -163,7 +164,7 @@ def slip_video(work):
     project.write(work / "slipped.mlt", encoding="utf-8", xml_declaration=True)
 
 
-def check(base, fps, channels, melt):
+def check(base, fps, channels, melt, filename=MIX):
     binary = shutil.which(melt)
     if not binary:
         raise SystemExit("Pass the path to an installed melt executable.")
@@ -172,15 +173,15 @@ def check(base, fps, channels, melt):
     vectors = np.concatenate([rows for _, rows in shots])
     truth = [(cut["source"], cut["sourceStart"] + i)
              for cut in PLAN["cuts"] for i in range(cut["end"] - cut["start"])]
-    reference = samples(base / MIX, channels)
+    reference = samples(base / filename, channels)
     # Some AAC decoders leave padding from the final 1024-sample block.
     count = int(len(truth) * RATE / fps)
     assert count <= reference.shape[1] < count + 1024
     with tempfile.TemporaryDirectory(dir=base) as folder:
         work = Path(folder)
-        for name in [*PLAN["sources"], MIX, "audio.mlt"]:
+        for name in [*PLAN["sources"], filename, "audio.mlt"]:
             shutil.copyfile(base / name, work / name)
-        slip_video(work)
+        slip_video(work, filename)
         for slip, name in enumerate(["audio", "slipped"]):
             render = name + ".mkv"
             subprocess.run([
@@ -208,6 +209,17 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("melt", nargs="?", default="melt")
     args = parser.parse_args()
+    if args.action == "check":
+        # The release archive must work with the actual music as well as
+        # with the calibration signals. Only use a locally built archive.
+        with tempfile.TemporaryDirectory(dir=args.directory) as temp:
+            sample = Path(temp) / "demo"
+            sample.mkdir()
+            with ZipFile(DEMO.parent / "dist/SpliceBack-example.zip") as archive:
+                for name in [*PLAN["sources"], PLAN["reference"]]:
+                    (sample / name).write_bytes(archive.read(name))
+                (sample / "audio.mlt").write_bytes(archive.read("road-trip-mix.mlt"))
+            check(sample, Fraction(PLAN["fps"]), 2, args.melt, PLAN["reference"])
     for name, fps, channels in CASES:
         base = args.directory / name
         if args.action == "make":
