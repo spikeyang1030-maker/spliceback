@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>SpliceBack · An 18-second demo</title>
+<meta name="description" content="Find a missing shot in the original footage and change the edit. See a real recovered timeline in Shotcut.">
+<meta property="og:title" content="SpliceBack · The two missing seconds">
+<meta property="og:description" content="The project is gone. Watch a 10-second cut become a 12-second movie using only the finished edit and its original takes.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/recut/lighthouse.jpg">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/clips/">
+<link rel="stylesheet" href="show.css">
+<script src="show.js" defer></script>
+</head>
+<body>
+<header>
+<a href="../cut/sound/" class="brand"><svg viewBox="0 0 38 32" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</a>
+<nav><button id="language">中文</button><a href="https://github.com/spikeyang1030-maker/spliceback">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="story">
+<div class="duration"><i></i><span data-zh="18 秒演示">18-second demo</span></div>
+<h1><span data-zh="把剪掉的">Bring back</span> <em data-zh="两秒">two seconds</em><span class="tail" data-zh="找回来。">.</span></h1>
+<p data-zh="工程丢了，原片还在。SpliceBack 从成片找回剪点。把过桥镜头加长，听听那两声喇叭。">Lost the project but kept the footage? SpliceBack finds the shot in the original take. Move the start back and listen for two taps of the horn.</p>
+</section>
+<section class="watch">
+<video id="movie" playsinline controls preload="none" width="1080" height="1920" src="en.mp4" poster="en.jpg" aria-label="SpliceBack in 18 seconds"></video>
+<button id="start" data-zh="播放短片" aria-controls="movie">Play demo</button>
+</section>
+<section class="next">
+<div class="links">
+<a class="action" href="../cut/sound/" data-zh="亲手改剪 →">Try the editor →</a>
+<a href="../recut/" data-zh="听两版差别">Compare cuts</a>
+<a id="download" download="SpliceBack-en.mp4" href="en.mp4" data-zh="下载短片 ↓">Download MP4 ↓</a>
+</div>
+<p class="local" data-zh="开源 · 在本机浏览器处理 · 需要原素材">Open source · Runs locally · Original footage required</p>
+<details>
+<summary data-zh="它找回了什么？">What was recovered?</summary>
+<p data-zh="灯塔镜头原本从原片第 62 帧开始。把起点改到第 14 帧，就能加回 48 帧，以及原片中两声合成的喇叭。预览短片用两版 Shotcut 工程渲染的画面和声音制作。浏览器直接导出的 MP4 仍为静音。">The lighthouse shot started at frame 62. Moving it to frame 14 restored 48 frames and two synthesized horn taps from the take. Both cuts here were rendered from Shotcut projects. Direct browser MP4 exports are silent.</p>
+<p data-zh="这是一组特选样例。三分钟实拍测试里，720p 版本 72 个镜头有 63 个完全匹配，360p 版本为 42 个。重复画面需要复核。">This is a selected example. A three-minute test yielded 63 exact matches out of 72 shots at 720p and 42 at 360p. Repeated movements need review.</p>
+<a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/long-edit.md" data-zh="测试方法和失败案例 ↗">Test results and limitations ↗</a>
+</details>
+</section>
+</main>
+<footer><span data-zh="项目主要由 OpenAI Codex 开发。">Implemented with OpenAI Codex.</span>
+<a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/cut.md#hear-the-two-missing-seconds" data-zh="复现演示 ↗">Reproduce the demo ↗</a></footer>
+</body>
+</html>
