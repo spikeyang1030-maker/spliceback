@@ -74,8 +74,9 @@ def detail_error(output, expected):
     return np.mean(np.diff(output.astype(np.float32) - expected, axis=1) ** 2)
 
 
-def check(base, melt):
-    check_projects(base)
+def check(base, melt, *, editor=False):
+    if not editor:
+        check_projects(base)
     binary = shutil.which(melt)
     if not binary:
         raise SystemExit("Pass the path to an installed melt executable.")
@@ -84,7 +85,9 @@ def check(base, melt):
              for cut in CUTS for i in range(cut["end"] - cut["start"])]
     proxy = list(pictures(base / PROXY, LOW))
     audio = samples(base / PROXY, 2)[:, :COUNT * RATE // FPS]
-    for name, linked in [("original", COUNT), ("kept", CUTS[-1]["start"])]:
+    cases = ([("saved-1", COUNT), ("saved-2", COUNT)] if editor else
+             [("original", COUNT), ("kept", CUTS[-1]["start"])])
+    for name, linked in cases:
         render = name + ".mkv"
         subprocess.run([
             str(Path(binary).resolve()), "-silent", name + ".mlt", "-consumer", "avformat:" + render,
@@ -105,11 +108,11 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O to enable verification.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["make", "check"])
+    parser.add_argument("action", choices=["make", "check", "editor"])
     parser.add_argument("directory", type=Path)
     parser.add_argument("melt", nargs="?", default="melt")
     args = parser.parse_args()
     if args.action == "make":
         make(args.directory)
     else:
-        check(args.directory, args.melt)
+        check(args.directory, args.melt, editor=args.action == "editor")

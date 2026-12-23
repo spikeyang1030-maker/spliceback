@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Exercise Shotcut in a private X server. Only use SpliceBack's own example ZIP.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+archive=${1:-dist/SpliceBack-example.zip}
+editor=$(command -v "${2:-shotcut}")
+mkdir -p .cache
+work=$(mktemp -d "$PWD/.cache/shotcut.XXXXXX")
+echo "Scratch project and screenshots in $work"
+unzip -q "$archive" restored.mlt proxy.mp4 mesa.mp4 alpine.mp4 moonrise.mp4 -d "$work"
+python scripts/check_shotcut.py "$work/restored.mlt"
+
+# Keep all keyboard input and screen capture inside this disposable desktop.
+xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" \
+    dbus-run-session -- bash -seu -- "$work" "$editor" <<'DESKTOP'
+work=$1
+editor=$2
+export HOME="$work/home" LC_ALL=C.UTF-8 QT_QPA_PLATFORM=xcb SDL_AUDIODRIVER=dummy
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
+mkdir -p "$HOME/app"
+openbox >"$work/openbox.log" 2>&1 &
+wm=$!
+trap 'kill "$wm" 2>/dev/null || true' EXIT
+sleep 1
+
+edit() {
+    local n=$1 project="$work/restored.mlt" window
+    shift
+    cp "$project" "$work/before-$n.mlt"
+    "$editor" --noupgrade --appdata "$HOME/app" "$project" >"$work/editor-$n.log" 2>&1 &
+    local pid=$!
+    window=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name 'restored.*Shotcut') || {
+        scrot "$work/blocked-$n.png"
+        tail -n 35 "$work/editor-$n.log"
+        exit 1
+    }
+    xdotool windowactivate --sync "$window"
+    sleep 3
+    xdotool key --clearmodifiers --delay 350 k 0 "$@"
+    sleep 1
+    scrot "$work/open-$n.png"
+    xdotool key --clearmodifiers --delay 500 s ctrl+s
+    for attempt in {1..50}; do
+        if ! cmp -s "$project" "$work/before-$n.mlt"; then break; fi
+        sleep 0.2
+    done
+    sleep 1
+    scrot "$work/saved-$n.png"
+    cp "$project" "$work/saved-$n.mlt"
+    python scripts/check_shotcut.py "$project" --splits "$n"
+    xdotool key ctrl+q
+    wait "$pid"
+    cmp "$project" "$work/saved-$n.mlt"
+}
+
+# First shot, then launch a fresh process and split the last shot.
+edit 1 Home Next
+edit 2 End Prior
+DESKTOP
+python scripts/verify_size.py editor "$work"
