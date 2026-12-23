@@ -89,6 +89,8 @@ In a [three-minute test](docs/long-edit.md), we used a new arrangement of nine f
 
 More conservative matching also left more frames unresolved in our shorter tests. Check every shot, even one with a high similarity score.
 
+**New in the source build** · [One-frame jump test](docs/jumps.md). Across two new 720p edits of the same nine recordings, the matcher recovered 112 of 144 shots exactly, up from 81 with 0.5.0. Wrong automatic links dropped from 150 frames to one. There were 1,230 frames to review in 28 pieces, up from 18 pieces. The new check requires equal frame dimensions.
+
 [Short edits](docs/validation.md) · [Development fixtures](docs/field.md) · [Algorithm](docs/matching.md) · [How the animation was made](demo/README.md)
 
 ## Local processing

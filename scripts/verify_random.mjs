@@ -7,7 +7,8 @@ import { resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
 
 const saveProject = process.argv.at(-1) === "--mlt";
-const args = process.argv.slice(2, saveProject ? -1 : undefined);
+const jumpTest = process.argv.at(-1) === "--jumps";
+const args = process.argv.slice(2, saveProject || jumpTest ? -1 : undefined);
 const external = Boolean(args[0]);
 const root = external ? pathToFileURL(resolve(args[0]) + sep) : new URL("../.cache/random/", import.meta.url);
 const html = args[1] ? pathToFileURL(resolve(args[1])) : new URL("../dist/SpliceBack.html", import.meta.url);
@@ -16,7 +17,7 @@ const plan = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
 const profiles = ["normal", "proxy"];
 const edits = Object.entries(plan.edits);
 const long = external && typeof plan.sourceFrames === "object";
-assert.ok(!saveProject || long, "--mlt needs the long edit experiment");
+assert.ok(!(saveProject || jumpTest) || long, "--mlt and --jumps need a long edit experiment");
 const lengthOf = source => long ? plan.sourceFrames[source] : plan.sourceFrames;
 assert.equal(edits.length, long ? 1 : external ? 12 : 16);
 assert.equal(plan.fps, 24);
@@ -183,7 +184,7 @@ function score(expected, actual) {
   const extras = [...found].filter(t => !wanted.has(t));
   const verified = t => found.has(t) && correct[t - 1] && correct[t];
   const jumps = [...wanted].filter(t => truth[t - 1].source === truth[t].source);
-  assert.equal(jumps.length, long ? 0 : 2);
+  assert.equal(jumps.length, jumpTest ? 45 : long ? 0 : 2);
   for (const t of jumps) {
     assert.notEqual(truth[t - 1].sourceStart - truth[t - 1].start, truth[t].sourceStart - t);
   }
@@ -202,6 +203,45 @@ function score(expected, actual) {
   return { counts, misses, extras };
 }
 
+// Each third reuses the same source windows. Score edges between windows
+// separately from within-take jumps, and count automatic errors even where
+// the detector did not emit a boundary.
+function controls(expected, actual) {
+  const expand = list => list.flatMap(c => Array(c.end - c.start).fill(c));
+  const truth = expand(expected);
+  const got = expand(actual);
+  return ["intact", "oneFrame", "insert"].map((name, i) => {
+    const start = 1440 * i;
+    const end = start + 1440;
+    const result = {name, correct:0, unlinked:0, wrong:0, jumps:0, hits:0, verified:0, extra:0};
+    const correct = t => got[t].status === "matched" && got[t].source === truth[t].source &&
+      got[t].sourceStart - got[t].start === truth[t].sourceStart - truth[t].start;
+    for (let t = start; t < end; t++) {
+      if (correct(t)) result.correct++;
+      else if (got[t].status === "matched") result.wrong++;
+      else result.unlinked++;
+      if (t % 160 === 0) {
+        assert.equal(truth[t].start, t);
+        assert.equal(truth[t].source, truth[t % 1440].source);
+        assert.equal(truth[t].sourceStart, truth[t % 1440].sourceStart);
+        continue;
+      }
+      if (truth[t].start === t) {
+        assert.equal(truth[t].source, truth[t - 1].source);
+        const delta = Math.abs(truth[t].sourceStart - t - truth[t - 1].sourceStart + truth[t - 1].start);
+        assert.ok(i === 1 ? delta === 1 : delta >= 2 && delta <= 12);
+        result.jumps++;
+        if (got[t].start === t) {
+          result.hits++;
+          if (correct(t - 1) && correct(t)) result.verified++;
+        }
+      } else if (got[t].start === t) result.extra++;
+    }
+    assert.equal(result.jumps, [0,18,27][i]);
+    return result;
+  });
+}
+
 const totals = Object.fromEntries(profiles.map(p => [p, { ...counters(), edits: 0, perfect: 0 }]));
 const records = [];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -215,12 +255,14 @@ try {
       const { otio, recoveryMs, review } = await exportEdit(page, reference, edit.sources);
       const actual = readCuts(otio, reference, edit);
       const result = score(edit.cuts, actual);
+      if (jumpTest) result.controls = controls(edit.cuts, actual);
       const suggestions = long ? scoreReview(review, edit.cuts, actual) : undefined;
       records.push({ name, profile, recoveryMs, ...result, actual, suggestions });
       if (long) {
         const {total,first,firstFour} = suggestions;
         assert.equal(total, result.counts.reviewSegments);
         console.log(profile, recoveryMs + " ms", {total,first,firstFour}, result.counts);
+        if (jumpTest) console.table(result.controls);
       }
       const sum = totals[profile];
       const c = result.counts;

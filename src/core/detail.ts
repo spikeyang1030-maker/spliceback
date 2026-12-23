@@ -58,6 +58,20 @@ for (let i = 0; i < dot.length; i++) {
   dot[i] = ((a & 15) - 7) * ((b & 15) - 7) + ((a >> 4) - 7) * ((b >> 4) - 7);
 }
 
+/** Normalized agreement for a single change. During the offset search
+ * quiet frames supply little evidence. At a cut two quiet frames can
+ * support a repeat, so score them by their normalized residual instead. */
+export function stepAgreement(ref: Uint8Array, src: Uint8Array, t: number, u: number,
+                              includeQuiet = false): number {
+  let power = 0, cross = 0;
+  for (let k = 0; k < DETAIL_STRIDE; k++) {
+    const a = ref[t * DETAIL_STRIDE + k], b = src[u * DETAIL_STRIDE + k];
+    power += dot[a * 257] + dot[b * 257];
+    cross += dot[(a << 8) | b];
+  }
+  return (2 * cross + (includeQuiet ? 32 : 0)) / (power + 32);
+}
+
 function cosine(aa: number, bb: number, ab: number): number {
   return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
 }

@@ -1,4 +1,5 @@
 import { indexFrames } from "./frame-index.ts";
+import { repairJumps } from "./jumps.ts";
 import { motionSuggestions } from "./detail.ts";
 import { resolveTiming, type Reviewed } from "./refine.ts";
 import { STRIDE, type Candidate, type Segment, type Track } from "./types.ts";
@@ -191,7 +192,7 @@ function review(reference: Track, sources: Track[], start: number, end: number,
 
 // Run only after the automatic timing and boundary decisions. Even excellent
 // agreement inside a shot can hide a jump at one of its ends.
-function suggest(segment: Segment, {competitors}: Reviewed, reference: Track,
+function suggest({competitors, staticFit:_, ...segment}: Reviewed, reference: Track,
                  sources: Track[], limits: Float32Array, span: number): Segment {
   if (segment.status !== "ambiguous" || !reference.detail || !competitors?.length) return segment;
   const {sourceId, score} = competitors[0];
@@ -290,23 +291,30 @@ export function matchTimeline(reference: Track, sources: Track[], onProgress?: (
     if (start % (BLOCK * 8) === 0) onProgress?.(0.5 + 0.3 * start / count);
   }
 
+  const check = (start:number, end:number, placement:Placement) =>
+    review(reference, sources, start, end, placement, ranked(range(start, end)), limits);
   const timeline: Reviewed[] = [];
   let end = count;
   for (let path: Path | null = best(paths); path; path = path.previous) {
     const { start, placement } = path;
     if (start === end) continue; // Empty initial gap when the first frame matches.
-    if (placement) timeline.push(review(reference, sources, start, end, placement, ranked(range(start, end)), limits));
+    if (placement) timeline.push(check(start, end, placement));
     else timeline.push({ start, end, status: "missing", match: null, alternatives: [] });
     end = start;
     if (timeline.length % 32 === 0) onProgress?.(1 - 0.2 * end / count);
   }
   timeline.reverse();
-  const resolved = resolveTiming(timeline, reference, sources);
+  // Keep the original neighbors for the timing veto. A new boundary must
+  // never silently enable a match outside the group being reconsidered.
+  const calibrated = resolveTiming(timeline, reference, sources);
+  const original = timeline.map((shot,i) => calibrated[i].match ? calibrated[i] : shot);
+  const resolved = repairJumps(original, reference, sources, (start,end,source,offset) =>
+    check(start, end, {source,offset,key:source * width + count + offset}));
   // Share a fixed budget across pending frames. This scans short takes in
   // full while bounding the extra work for long and highly repetitive edits.
   const pending = resolved.reduce((n,s) => s.status === "ambiguous" ? n + s.end - s.start : n, 0);
   const span = Math.min(1024, Math.floor(8_000_000 / Math.max(1, pending)));
-  const shots = coalesce(resolved.map((s,i) => suggest(s,timeline[i],reference,sources,limits,span)));
+  const shots = coalesce(resolved.map(s => suggest(s,reference,sources,limits,span)));
   onProgress?.(1);
   return shots;
 }

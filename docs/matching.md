@@ -91,6 +91,51 @@ takes before [exporting](export.md). A cropped, heavily graded or overlaid
 shot may lose its neighbours. Dissolves, retiming, reverse playback and
 mixed frame rates fall outside this model.
 
+## A skip or repeat inside one take
+
+The [jump pass](../src/core/jumps.ts) looks for a change in offset even
+when the average color barely moves. It runs on equal-sized frames only.
+A change of resolution can move the apparent boundary by several frames.
+It groups adjacent intervals whose leading offsets are within 14 frames
+of the first and which point to one file. Gaps, ties across files and
+overflow-only intervals interrupt the search.
+
+1. For groups of at least 24 frames, search the 29 offsets around the
+   first in point. Compare the [packed contrast changes](detail.md) of
+   adjacent frames using `2 dot(a,b) / (|a|² + |b|² + 32)`. Ignore the
+   first change, which may cross into the group from another take.
+   Staying earns that score. Switching costs 0.5 and skips the comparison
+   at the join. The best and second-best predecessors suffice. Each state
+   stores one byte per frame for backtracking, up to 3.48 MB at the
+   120,000-frame input limit.
+2. Require at least one point of improvement over both zero and the best
+   constant offset. Reject paths averaging fewer than eight frames per
+   interval. Search up to six frames around each proposed cut, bounded
+   by the source ends and midpoints between cuts. Each original boundary
+   needs its own counterpart within six frames.
+3. At a jump, sum the source changes between the two source frames.
+   A repeat predicts zero change. A backwards step negates the sum.
+   Clamp each component to the sampler's range. Quantization and clipping
+   make this an approximation. Compare each boundary on the same window,
+   now using `1 − |a-b|² / (|a|² + |b|² + 32)` so matching quiet frames
+   can support a repeat.
+4. Linking needs a crossing score of at least 0.2 and a lead over the
+   runner-up of at least 0.1 and half the crossing residual. Each piece
+   needs at least three frames, mean internal agreement of 0.35, and
+   a separate check at both ends. Hold neighboring frames fixed and
+   test replacing the first or last frame by one up to 14 frames away.
+   Compare the sum of the scores for the changes on either side, using
+   just one change at the group limits. A rival leading by more than
+   0.1 vetoes the placement. If the end change has less than 65% of the
+   mean agreement, require the chosen frame to lead by at least 0.05.
+5. Recheck the RGB evidence on the new interval. Only a placement that
+   also wins that review (including its local timing check) can link.
+   Uncertain intervals retain the finished video.
+
+These thresholds are empirical. A very short insert can fall entirely
+between two strong runs. See [the paired jump tests](jumps.md) for
+exact-frame scores and misses.
+
 ## Ordering suggestions for manual review
 
 When a wave breaks or a turbine turns, two frames may look almost the same.
