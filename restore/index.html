@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>Same frame. More detail. · SpliceBack</title>
+<meta name="description" content="Slide between a 360p edit and the same frame rendered from the recovered timeline with 720p source footage.">
+<meta property="og:title" content="Same frame. More detail. · SpliceBack">
+<meta property="og:description" content="Compare a low-resolution edit with a fresh render from the original footage. Try three shots from a three-minute cut.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/restore/skyline-render.png">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/restore/">
+<link rel="stylesheet" href="restore.css">
+<script defer src="frames.js"></script>
+<script defer src="restore.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../"><svg viewBox="0 0 38 32" fill="currentColor" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</a>
+  <button id="language">中文</button>
+  <a href="https://github.com/spikeyang1030-maker/spliceback">GitHub ↗</a>
+</header>
+<main>
+  <div class="intro">
+    <h1><span data-zh="同一帧，">Same frame. </span><em data-zh="更多细节。">More detail.</em></h1>
+    <p data-zh="左右拖动，看用原素材重新渲染后多了哪些细节。">Drag the divider to compare a low-resolution edit with the same frame rendered again from the original footage.</p>
+  </div>
+  <section id="viewer" aria-label="Frame comparison">
+    <div id="screen">
+      <img id="render" alt="">
+      <div class="overlay"><img id="proxy" alt=""></div>
+      <span class="badge left"><span data-zh="低清成片">Finished edit</span> <b>640×360</b></span>
+      <span class="badge right"><span data-zh="重新渲染">New render</span> <b>1280×720</b></span>
+      <span class="divider" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></svg>
+      </span>
+      <input id="wipe" type="range" min="0" max="100" value="50" aria-label="Divider position" aria-describedby="frames">
+      <p id="problem" role="alert" hidden data-zh="画面加载失败，请尝试下方的 PNG 链接。">Couldn’t load the comparison. Try the PNG links below.</p>
+    </div>
+    <div class="tools">
+      <button id="zoom" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path id="plus" d="M10 7v6"/></svg>
+        <span data-zh="像素放大 2×">Pixels at 2×</span>
+      </button>
+      <button id="share">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4m-4-2 3-3a4.24 4.24 0 0 1 6 6l-3 3M8 10l-3 3a4.24 4.24 0 0 0 6 6l3-3"/></svg>
+        <span data-zh="复制画面链接">Copy shot link</span>
+      </button>
+      <input id="link" readonly hidden aria-label="Shot link">
+    </div>
+    <div id="pan" hidden>
+      <button id="map" aria-describedby="panHint">
+        <img id="overview" alt="" draggable="false">
+        <span id="crop"></span>
+      </button>
+      <p id="panHint" data-zh="拖动缩略图内的方框或用方向键平移。右图每个像素放大到 2×2，左图同位置放大到 4×4。">Drag on this preview or use arrow keys to pan. Each render pixel fills a 2×2 square and each edit pixel fills 4×4.</p>
+    </div>
+    <p id="frames" aria-live="polite"></p>
+  </section>
+  <div id="shots" role="group" aria-label="Choose a shot"></div>
+</main>
+<footer>
+  <div>
+    <h2 data-zh="细节从哪来？">Where did the detail come from?</h2>
+    <a class="open" href="../" data-zh="打开剪辑恢复工具 →">Try SpliceBack →</a>
+  </div>
+  <div>
+    <p data-zh="我们把 9 段实拍素材统一为 720p、每秒 24 帧，随机剪成 3 分钟的视频，导出 360p 成片。SpliceBack 把成片中的镜头匹配回原素材，重建了时间线。右图取自这条时间线的 720p 渲染结果。">We converted nine recordings to 720p at 24 fps, cut them into a random three-minute sequence and exported it at 360p. SpliceBack matched shots in that edit to the source files and rebuilt the timeline. The right side shows a frame from its 720p render.</p>
+    <p data-zh="这里选了三个匹配成功的镜头，其他镜头仍需人工复核。帧号从 0 开始。">These are three successful matches. Other shots still need manual review. Frame numbers start at zero.</p>
+    <p class="source"><a id="credit"></a> · Wikimedia Commons · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></p>
+    <div class="evidence">
+      <a id="original" data-zh="成片 PNG">Edit PNG</a>
+      <a id="output" data-zh="渲染 PNG">Render PNG</a>
+      <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/long-edit.md" data-zh="实测方法与结果 ↗">Test results ↗</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
