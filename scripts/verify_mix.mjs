@@ -121,7 +121,8 @@ try {
     console.log("Verified A1, V1, muted preview, project reopen and downloads for",name);
   }
   const folder = join(root,"stereo24");
-  for (const [name,note] of [["short",/timing/],["dual",/several/],["surround",/AAC-LC/],["reversed",/44\.1/]]) {
+  for (const [name,note] of [["short",/timing/],["trimmed",/timing/],["dual",/several/],
+                             ["surround",/AAC-LC/],["reversed",/44\.1/]]) {
     await page.click("#open");
     await page.setInputFiles("#refFile",join(folder,name+".mp4"));
     await page.setInputFiles("#srcFiles",manifest.sources.map(n => join(folder,n)));
@@ -141,7 +142,7 @@ try {
     await page.click("#example");
     await ready();
   }
-  console.log("Verified short, duplicate, surround and audio-first 44.1 kHz streams.");
+  console.log("Verified short, trimmed, duplicate, surround and audio-first 44.1 kHz streams.");
   assert.deepEqual(issues,[]);
 } finally {
   await browser.close();

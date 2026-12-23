@@ -5,6 +5,7 @@ import { frameRates } from "./core/timing.ts";
 import { DetailSampler, DETAIL_STRIDE } from "./core/detail.ts";
 import { checkMix } from "./core/mix.ts";
 import type { Mix } from "./core/mix.ts";
+import { coversPicture } from "./core/presentation.ts";
 
 /** Recheck on reopen too. A saved session cannot opt into audio or supply
  * track metadata. Failure here must never prevent recovering the picture. */
@@ -18,8 +19,11 @@ export async function inspectMix(file: File, reference: Clip): Promise<Mix> {
     if (await audio.getCodec() !== "aac") return {status:"unsupported"};
     const config = await audio.getDecoderConfig();
     const sink = new EncodedPacketSink(audio);
-    return await checkMix(config?.codec, await audio.getNumberOfChannels(), await audio.getSampleRate(),
-      reference.frameCount / reference.fps, sink.packets(undefined, undefined, { metadataOnly:true }));
+    const duration = reference.frameCount / reference.fps;
+    const mix = await checkMix(config?.codec, await audio.getNumberOfChannels(), await audio.getSampleRate(),
+      duration, sink.packets(undefined, undefined, { metadataOnly:true }));
+    if (mix.status === "ready" && !await coversPicture(file, duration, mix.sampleRate)) return {status:"timing"};
+    return mix;
   } catch {
     return {status:"unknown"};
   } finally { input.dispose(); }

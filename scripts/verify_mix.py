@@ -32,6 +32,27 @@ def signal(samples, channels, seed):
                      for row in noise.T], axis=1).astype("<f4").tobytes()
 
 
+def trim_mix(source, target):
+    # Shorten only the presentation in the known stereo24 fixture. Keep
+    # all ten seconds of encoded AAC, but let an editor play only five.
+    data = bytearray(source.read_bytes())
+    limit = data.index(b"mdat")
+    track = data.rindex(b"tkhd", 0, limit)
+    edits = data.index(b"elst", track, limit)
+    assert data[track + 4] == data[edits + 4] == 0
+    assert data[edits + 8:edits + 12] == (1).to_bytes(4, "big")
+    assert b"soun" in data[edits:limit]
+    for pos in (track + 24, edits + 12):
+        assert data[pos:pos + 4] == (10 * 240000).to_bytes(4, "big")
+        data[pos:pos + 4] = (5 * 240000).to_bytes(4, "big")
+    target.write_bytes(data)
+    with av.open(str(target)) as media:
+        assert media.streams.video[0].frames == 240
+        audio = media.streams.audio[0]
+        assert audio.duration * audio.time_base == 5
+        assert sum(frame.samples for frame in media.decode(audio=0)) == 5 * 48000
+
+
 def make(base, fps, channels):
     from imageio_ffmpeg import get_ffmpeg_exe
 
@@ -56,6 +77,7 @@ def make(base, fps, channels):
         ], input=signal(int(count * RATE / fps), audio_channels, seed), check=True, timeout=90)
     print(f"Created {base.name} at {fps} fps with {channels}-channel AAC.")
     if base.name == "stereo24":
+        trim_mix(base / MIX, base / "trimmed.mp4")
         # An audio issue may rule out A1. It must never prevent the video
         # track from being recovered from otherwise valid footage.
         for name, maps, changes in [
