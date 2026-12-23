@@ -8,9 +8,11 @@
 
 [![第 03 段的起点提前到了第 44 帧，整片从 10 秒变为 12 秒](docs/camera-cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
 
+**剪掉的两秒里，藏着两声喇叭。** [用手机听两版差别](https://spikeyang1030-maker.github.io/spliceback/recut/)。想自己动手，打开[有声练习](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)，点扬声器，再点「加回两秒」。点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 里继续剪，声音会跟着镜头移动。示例音效由程序合成。[下载有声工程和原片](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip)
+
 [0.5.0 预览版](docs/cut.md)适合直切短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。点「导出剪辑工程」可在 Shotcut 里继续剪。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
 
-[新版离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [0.4.0 稳定版，仅复核](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/) · [直接看两版成片](https://spikeyang1030-maker.github.io/spliceback/recut/)
+[新版离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [0.4.0 稳定版，仅复核](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/)
 
 **播客的声音剪好了，视频还没剪？** [试试用成品 MP3 或 WAV 找回画面剪点 →](https://spikeyang1030-maker.github.io/spliceback/audio/) 这是单独的实验版，文件留在本机。
 
@@ -22,7 +24,7 @@
 
 示例包含三份原素材和一条重新编码的成片。浏览器打开后会现场计算。用于验收的[剪辑清单](demo/manifest.json)没有打包进网页。
 
-**想保留配乐继续剪？** 点左侧预览下方的扬声器，再点播放。灯塔出现时，[原创配乐《Last Light》](demo/score.py)落在最后一个和弦上。这段配乐只存在于成片中。导出 MLT 或 OTIO 时，勾选「保留成片的声音」，即可把它放在单独的 A1 音轨。
+**想按原时长保留成片配乐？** 点左侧预览下方的扬声器，再点播放。灯塔出现时，[原创配乐《Last Light》](demo/score.py)落在最后一个和弦上。这段配乐只存在于成片中。导出 MLT 或 OTIO 时，勾选「保留成片的声音」，即可把它放在单独的 A1 音轨。
 
 [下载完整示例工程](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip)并解压。我们用 Shotcut 自带的 MLT 引擎，在没有成片文件的目录里渲染了重建工程。把最后一段向前拉长两秒后，视频从 240 帧变成 288 帧，逐帧检查全部对应到预期的原始位置。[复现实验](docs/export.md#render-the-mlt-project)
 

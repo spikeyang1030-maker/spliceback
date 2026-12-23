@@ -13,9 +13,11 @@ Open the first link in desktop Chrome or Edge. Click **Bring back 2 seconds** an
   </picture>
 </a>
 
+**Can you hear the van?** [Compare the two cuts with sound](https://spikeyang1030-maker.github.io/spliceback/recut/). Two horn taps are hiding in the 48 frames before the cut. In the [sound exercise](https://spikeyang1030-maker.github.io/spliceback/cut/sound/), turn on the speaker and click **Bring back 2 seconds**. Choose **Get project → Use audio from the takes** to keep the sound with the picture in Shotcut. [Get the finished project](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip)
+
 In the [0.5.0 preview](docs/cut.md), **Review timeline** and **Trim shots** use the same files in one tab. **Save project** keeps your decisions and trims in a [small JSON file](docs/session.md). **Get project** gives you an editable Shotcut timeline. The preview handles straight cuts and short, silent renders.
 
-[Offline preview ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable 0.4.0 · review only](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/)
+[Offline preview ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable 0.4.0 · review only](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/)
 
 **Already edited the podcast?** [Cut the video to your MP3 or WAV →](https://spikeyang1030-maker.github.io/spliceback/audio/) This separate preview matches sound from one camera recording, entirely in the browser.
 
@@ -25,7 +27,7 @@ On the [review page](https://spikeyang1030-maker.github.io/spliceback/), pick **
 
 The demo matches four embedded video files locally. The [answer key](demo/manifest.json) lives outside the app.
 
-**Keep the music while you recut.** Click the speaker under the left monitor, then play. The [original score](demo/score.py) resolves as the lighthouse appears. Only the finished video contains that music. Select **Keep the finished audio** in the MLT or OTIO export to place it on a separate A1 track.
+**Keep the music at its original timing.** Click the speaker under the left monitor, then play. The [original score](demo/score.py) resolves as the lighthouse appears. Only the finished video contains that music. Select **Keep the finished audio** in the MLT or OTIO export to place it on a separate A1 track.
 
 [**Download the editable example**](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip) and unzip it. We rendered the recovered MLT timeline without the finished video, then moved the last in point back by two seconds. All **288 frames** matched their expected source positions, including 48 frames absent from the original 240-frame edit. [Reproduce this test](docs/export.md#render-the-mlt-project)
 

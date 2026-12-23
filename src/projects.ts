@@ -100,7 +100,8 @@ export function enableProjects(
         reopen(result,sample);
       }
     } catch(e) {
-      if (id === generation) write("sessionError", message(e));
+      const mismatch = sample && e instanceof Error && e.message === "SESSION_FILES";
+      if (id === generation) write("sessionError", mismatch ? explain("SESSION_SAMPLE") : message(e));
     } finally {
       button("reopenSample").disabled = false;
       refresh();

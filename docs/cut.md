@@ -15,6 +15,18 @@ A finished movie tells you when a shot ended. The source recording can show you 
 
 The camera example uses a 360p edit and silent 720p source videos. The browser decodes the selected source ranges and encodes a new 720p movie. The finished edit supplies the timing. All the output pixels come from the source videos.
 
+## Hear the two missing seconds
+
+[Compare both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) or [open the sound exercise](https://spikeyang1030-maker.github.io/spliceback/cut/sound/). The finished movie has music. The three original takes have their own [synthesized sounds](../demo/location_sound.py), including two horn taps as the van crosses the bridge. The taps start at source frames 25 and 36. A shot starting at frame 62 misses both.
+
+1. In the sound exercise, click the speaker by **Play shot**. Play the lighthouse shot once. You can hear the van and the surf.
+2. Choose **Bring back 2 seconds**. The new shot begins at frame 14. Listen for the horn taps in those extra frames. In the twelve-second movie they start at 8.125 s and about 8.583 s.
+3. Choose **Get project → Use audio from the takes → Download ZIP**. Unzip everything into one directory, then open `recut.mlt` in Shotcut. Each clip on V1 uses one source range for both sound and picture. The finished movie and its music are absent. [Download this project with the three takes](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip).
+
+The speaker controls preview only. Every export starts with source audio off. To offer the option, SpliceBack checks each used take for a single AAC-LC mono or stereo track at 44.1 or 48 kHz with timing that covers the picture. If a track fails the checks, you can still export a picture-only project. Listen at each cut for abrupt changes in background sound. The checks cannot tell whether a recording was already out of sync.
+
+[Download all four input files](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-Sound.zip) to repeat the recovery with **Use my footage**. The files have the same names as the silent road trip takes. Keep the two sets separate. To resume a built-in sound exercise, select the saved JSON in the sound exercise itself.
+
 ## Use your own footage
 
 Choose **Use my footage**, select one finished movie and all the takes, then **Find the cuts**. The browser processes the media locally. The example archives include their takes. With your files the ZIP contains only project data. Unzip beside the source videos and keep their filenames unchanged.
@@ -25,7 +37,7 @@ Before reloading, choose **Save project → Download project**. To [resume](sess
 
 - Use straight cuts at normal speed, one constant frame rate and starting timestamps of zero. Start with H.264 MP4. File support depends on your browser. Allow up to 128 takes and 120,000 frames total including the movie.
 - The MP4 encoder needs WebCodecs H.264 support. All used takes must share even dimensions with at most 1920 × 1080 pixels in area. Stay within 60 fps, 120 seconds and 7,200 frames. Output is assembled in memory. Use the project download for longer edits or if encoding is unavailable.
-- The recut exports picture only. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
+- The in-browser MP4 is silent. The Shotcut project can carry source audio. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
 - Similar frames can produce a wrong match. In a separate test with a slowly changing clock face, the correct start was missing from the first four candidates. Inspect repeated motions and static shots manually. In a [longer test](long-edit.md), 42 of 72 shots matched exactly at 360p and 63 at 720p.
 
 ## What we checked
@@ -73,6 +85,33 @@ To test the project exports, extract `.cache/movie/demo.zip` and `.cache/movie/c
 
 ```sh
 melt -silent recut.mlt -consumer avformat:render.mp4 vcodec=libx264 crf=0 preset=ultrafast pix_fmt=yuv420p an=1 real_time=-1
+```
+
+### Verify the sound and the picture
+
+The [desktop test](https://github.com/spikeyang1030-maker/spliceback/actions/runs/51444308163) uses independent calibration signals for the left and right channels. Both Linux Shotcut packages in the test (24.04.01 and 26.11.15) split V1 at frame 24, saved, quit, reopened and split it again at frame 264. They saved seven clips carrying their own sound. We rendered the saved timelines with MLT on Linux and again on Windows with the corresponding local test files. All 288 pictures matched. For each channel we compared each of the 288 audio windows to the matching source and measured zero samples of delay at 24 fps.
+
+[![Seven clips with audio waveforms on V1 after the second split](source-shotcut.png)](https://github.com/spikeyang1030-maker/spliceback/actions/runs/51444308163)
+
+A separate [test](../scripts/verify_source_sound.py) also shifts the final clip by a frame without changing its duration. At 30000/1001 fps a frame spans a fractional number of samples. In a 300-frame Windows render we measured up to two samples of delay at 48 kHz. We allow three in that test. These checks cover the supplied fixtures. They do not establish lip sync for arbitrary recordings.
+
+To reproduce the comparison page, add `imageio-ffmpeg==0.8.2` to the packages above and put `melt` on the path. The two audio-bearing MP4s are made outside the browser. The renderer takes the two projects from browser downloads, excludes the finished video and checks all 528 frame positions. It also compares the decoded AAC on each side of each cut against the corresponding source ranges.
+
+```sh
+python demo/location_sound.py
+npm run build -- --sound
+node scripts/verify_source_sound.mjs --demo-only
+python scripts/render_proof.py melt --source-sound --output .cache/comparison
+node scripts/verify_recut.mjs
+```
+
+For the calibration test, run the following commands in the same environment. The last command requires an isolated Linux graphical environment with the packages from the [Shotcut workflow](../.github/workflows/shotcut.yml). The test files contain noise. Use them only for measurement.
+
+```sh
+python scripts/verify_mix.py make .cache/mix
+node scripts/verify_source_sound.mjs --pack
+python scripts/verify_source_sound.py check .cache/mix
+bash scripts/verify_shotcut.sh .cache/SpliceBack-source.zip shotcut recut
 ```
 
 ### Camera footage

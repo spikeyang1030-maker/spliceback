@@ -1,14 +1,14 @@
 // View-only comparison of two MLT renders. Playback never touches user media.
 const $ = id => document.getElementById(id);
-const [cut, extended] = document.querySelectorAll("video");
+// Keep the same media element for both parts of a user-initiated comparison.
+const active = document.querySelector("video");
 const fps = 24, lastCut = 184, extra = 48;
 const shots = ["mesa", "alpine", "mesa", "alpine", "moonrise"];
-let active = cut, chinese = navigator.language.startsWith("zh"), request = 0;
+let plus = false, comparing = false, chinese = navigator.language.startsWith("zh"), request = 0;
 const t = (en, zh) => chinese ? zh : en;
 const pad = n => String(n).padStart(2, "0");
 
 function update() {
-  const plus = active === extended;
   const total = plus ? 288 : 240;
   const frame = Math.min(total - 1, Math.floor(active.currentTime * fps + 0.0001));
   const shot = [42, 94, 142, lastCut].filter(start => frame >= start).length;
@@ -23,6 +23,20 @@ function update() {
   for (const id of ["screen","play"]) $(id).setAttribute("aria-label", action);
   $("icon").setAttribute("d", paused ? "M6 3v18l15-9z" : "M5 3h5v18H5zM14 3h5v18h-5z");
 }
+function controls() {
+  $("original").setAttribute("aria-pressed", String(!plus));
+  $("longer").setAttribute("aria-pressed", String(plus));
+  $("addition").hidden = !plus;
+  $("wave").toggleAttribute("hidden", comparing);
+  $("stop").toggleAttribute("hidden", !comparing);
+  $("compareLabel").textContent = comparing
+    ? t("Stop", "停止对比") + (plus ? " · 2 / 2" : " · 1 / 2")
+    : t("Compare with sound", "开声对比两版");
+  $("speaker").setAttribute("d", active.muted ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8M19 5q7 7 0 14");
+  $("sound").setAttribute("aria-pressed", String(!active.muted));
+  $("sound").setAttribute("aria-label", t("Sound", "声音"));
+  $("soundLabel").textContent = active.muted ? t("Muted", "已静音") : t("Sound on", "已开声");
+}
 function translate() {
   document.documentElement.lang = t("en","zh-CN");
   document.title = t("Bring back two seconds · SpliceBack", "把剪掉的两秒找回来 · SpliceBack");
@@ -33,23 +47,31 @@ function translate() {
     elem.dataset.en ??= elem.textContent;
     elem.textContent = t(elem.dataset.en, elem.dataset.zh);
   }
+  controls();
   update();
 }
 function play() {
   $("problem").hidden = true;
-  const target = active;
-  target.play().catch(error => {
-    if (active === target && error.name !== "AbortError") $("problem").hidden = false;
+  active.play().catch(error => {
+    if (error.name !== "AbortError") playbackError();
   });
 }
-function compare(target) {
+function playbackError() {
+  $("problem").hidden = false;
+  comparing = false;
+  controls();
+  update();
+}
+function fromCut(longer, sequence = false) {
   active.pause();
-  active = target;
-  for (const video of [cut, extended]) video.hidden = video !== active;
-  $("original").setAttribute("aria-pressed", String(active === cut));
-  $("longer").setAttribute("aria-pressed", String(active === extended));
-  $("addition").hidden = active === cut;
+  comparing = sequence;
+  if (plus !== longer || active.error) {
+    plus = longer;
+    active.src = plus ? "extended.mp4" : "cut.mp4";
+    active.load();
+  }
   active.currentTime = (lastCut - fps) / fps;
+  controls();
   update();
   play();
 }
@@ -57,28 +79,43 @@ function tick() {
   update();
   if (!active.paused) request = requestAnimationFrame(tick);
 }
-for (const video of [cut, extended]) {
-  video.addEventListener("play", () => {
-    if (video !== active) return;
-    cancelAnimationFrame(request);
-    tick();
-  });
-  for (const name of ["pause", "seeked", "ended", "loadedmetadata"]) {
-    video.addEventListener(name, () => { if (video === active) update(); });
-  }
-  video.addEventListener("error", () => { if (video === active) $("problem").hidden = false; });
+active.addEventListener("play", () => {
+  cancelAnimationFrame(request);
+  tick();
+});
+for (const name of ["pause", "seeked", "loadedmetadata"]) active.addEventListener(name, update);
+active.addEventListener("volumechange", controls);
+active.addEventListener("error", playbackError);
+active.addEventListener("ended", () => {
+  if (!active.ended) return;
+  if (comparing && !plus) return fromCut(true, true);
+  comparing = false;
+  controls();
+  update();
+});
+function stopPlayback() {
+  active.pause();
+  comparing = false;
+  controls();
 }
-$("longer").onclick = () => compare(extended);
-$("original").onclick = () => compare(cut);
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopPlayback(); });
+$("compare").onclick = () => {
+  if (comparing) return stopPlayback();
+  active.muted = false;
+  fromCut(false, true);
+};
+$("sound").onclick = () => { active.muted = !active.muted; };
+$("longer").onclick = () => fromCut(true);
+$("original").onclick = () => fromCut(false);
 $("play").onclick = $("screen").onclick = () => active.paused ? play() : active.pause();
-$("seek").onpointerdown = () => active.pause();
+$("seek").onpointerdown = stopPlayback;
 $("seek").oninput = () => {
   const frame = Number($("seek").value);
-  active.pause();
+  stopPlayback();
   active.currentTime = (frame + 0.5) / fps;
   update();
 };
 $("language").onclick = () => { chinese = !chinese; translate(); };
-cut.currentTime = (lastCut + 0.5) / fps;
+active.currentTime = (lastCut + 0.5) / fps;
 translate();
-if (cut.error) $("problem").hidden = false;
+if (active.error) playbackError();

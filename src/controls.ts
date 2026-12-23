@@ -37,6 +37,8 @@ export function explain(code: string) {
       "项目格式、版本或大小不受支持。请使用 4 MiB 以内的原始项目文件。"),
     SESSION_LIMIT: t("Review projects are limited to 10,000 shots and 4 MiB. Use Export timeline to keep your edit decisions.",
       "保存进度最多支持 1 万个镜头和 4 MiB。请用「导出时间线」保留剪辑决定。"),
+    SESSION_SAMPLE: t("These files differ from this demo. Reopen the same exercise (Road trip, Sound or Street crossing), or select the original files.",
+      "当前示例与进度里的素材不符。请打开保存时使用的示例（灯塔、有声或雁群），也可以手动选入原文件。"),
     SESSION_FILES: t("Media does not match the saved project. Check that you selected every original and the finished video.",
       "视频与保存的项目不一致。请检查是否选择了原来的成片及全部原素材。"),
     SESSION_AMBIGUOUS: t("Several files look identical. Restore their original names before reopening.",

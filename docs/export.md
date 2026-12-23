@@ -234,8 +234,9 @@ one second before the final edit. The highlighted section in the longer
 version shows source frames 14 through 61, inclusive. The player uses two
 pre-rendered MP4s. It does not run the matching algorithm.
 
-To reproduce the player media, run the commands above to package the
-example, then use the same MLT executable and Python environment.
+The player now has [two versions with source sound](cut.md#verify-the-sound-and-the-picture).
+To reproduce their picture-only counterparts, run the commands above to
+package the example, then use the same MLT executable and Python environment.
 
 ```sh
 python scripts/render_proof.py /path/to/melt --output .cache/recut

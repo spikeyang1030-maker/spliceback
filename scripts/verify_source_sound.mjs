@@ -49,7 +49,7 @@ async function project(p,audio) {
   }
   return {data,files,xml};
 }
-try {
+async function fixtures() {
   const page = await open("Cut");
   await page.click("#project");
   await page.getByText(/These takes have no audio tracks/).waitFor();
@@ -106,13 +106,24 @@ try {
   }
   console.log("Short, multitrack, surround and edited tracks keep a usable silent export.");
   await page.close();
+}
 
-  if (process.argv.includes("--demo")) {
+try {
+  if (!process.argv.includes("--demo-only")) await fixtures();
+  if (process.argv.includes("--demo") || process.argv.includes("--demo-only")) {
     const p = await open("Sound","zh-CN",390);
+    await p.waitForSelector("#hearTake");
+    const original = await project(p,true);
+    await writeFile(".cache/SpliceBack-bridge.zip",original.data);
     await p.click("#hearTake");
     await p.click("#bring");
     await p.waitForFunction(()=>!document.querySelector("#picture").paused);
     assert.ok(!await muted(p));
+    p.once("dialog",d=>d.dismiss());
+    assert.ok(await p.evaluate(()=>{
+      document.querySelector("#demo").click();
+      return document.querySelector("#picture").paused;
+    }), "Pause the take before the replacement prompt");
     assert.equal(await p.inputValue("#in"),"14");
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
     const {data,files} = await project(p,true);
@@ -122,6 +133,38 @@ try {
     await p.click("#project");
     assert.ok(!await p.isChecked("#takeSound"));
     assert.match(await p.textContent("#takeChoice"),/使用原片同期声/);
+    await p.keyboard.press("Escape");
+    await p.click("#saveSession");
+    assert.match(await p.textContent("#sampleHint"),/SpliceBack-Sound/);
+    const [checkpoint] = await Promise.all([p.waitForEvent("download"),p.click("#saveProgress")]);
+    assert.equal(checkpoint.suggestedFilename(),"road-trip-sound.spliceback.json");
+    const path = await checkpoint.path();
+    const folder = resolve("demo");
+    await load(p,folder,names.map(name=>join(folder,name)),"reference.mp4");
+    await p.click("#demo");
+    await p.waitForSelector("#desk");
+    await p.click("#open");
+    assert.equal(await p.inputValue("#finished"),"");
+    assert.equal(await p.inputValue("#takes"),"");
+    await p.setInputFiles("#session",path);
+    await p.click("#pick .primary");
+    await p.waitForSelector("#busy",{state:"hidden"});
+    assert.equal(await p.inputValue("#in"),"14");
+    await p.waitForSelector("#hearTake");
+    assert.ok(await muted(p));
+    const silent = await open("Cut");
+    await silent.click("#open");
+    await silent.setInputFiles("#session",path);
+    await silent.click("#pick .primary");
+    await silent.waitForSelector("#problem");
+    assert.match(await silent.textContent("#error"),/same exercise/);
+    await silent.click("#goEdit");
+    await silent.click("#open");
+    await silent.click("#resume");
+    await silent.setInputFiles("#sessionFile",path);
+    await silent.click("#reopenSample");
+    await silent.locator("#sessionError").filter({hasText:"same exercise"}).waitFor();
+    await silent.close();
     await p.close();
     console.log("Saved the Chinese road trip demo with its three sound-bearing takes.");
   }

@@ -89,7 +89,12 @@ function draw(edge:"in"|"out"="in") {
     "从 360p 成片找回 720p 原片，看看雁群过马路的前两秒。"):
     t("Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.",
     "用成片和原素材找回剪点，把灯塔镜头提前两秒。");
-  write("tagline",sample && !changes.some(c=>c.before || c.after)?example:
+  if(SOUND_DEMO) write("headline",sample?t("Can you hear the van?","能听到小车的喇叭声吗？"):
+    t("Lost the project? Extend the shot.","工程丢了，镜头还能加长吗？"));
+  const hearAgain=sample && SOUND_DEMO && source.name==="moonrise.mp4" && before===48;
+  write("tagline",hearAgain?t("Replay with the speaker on. Use Get project to include the van’s sound in Shotcut.",
+    "打开扬声器重听这一段。点「导出剪辑工程」把原片声音带进 Shotcut。"):
+    sample && !changes.some(c=>c.before || c.after)?example:
     t("Choose a shot, move its edges and check every match before exporting.","选择镜头，移动起点或终点。导出前请核对每个剪点。"));
   updateTile(strip.children[index] as HTMLElement,start,end,before,after);
   shot(source,media,start,end,first,last,edge);
@@ -255,13 +260,15 @@ function canReplace() {
     "替换项目会丢失未保存的复核进度和修剪。确认替换吗？"));
 }
 async function run(files:File[],demo=false,session?:File) {
+  // A modal confirmation blocks animation frames. Pause first so playback
+  // cannot cross the selected out point while the user decides.
+  pause();
+  video("result").pause();
   if(!canReplace()) return;
   input("session").value="";
   updateRequired();
   let restored: Awaited<ReturnType<typeof restoreSession>> | undefined;
   dialog("files").close();
-  pause();
-  video("result").pause();
   button("lang").disabled=button("demo").disabled=button("open").disabled=true;
   problem=undefined;
   write("reviewError","");
@@ -313,7 +320,8 @@ async function run(files:File[],demo=false,session?:File) {
         files=restored.files;
         worker.postMessage({edit:restored.edit,files});
       } catch(error) {
-        if(task===worker) fail((error as Error).message,session.name);
+        const code=(error as Error).message;
+        if(task===worker) fail((demo && code==="SESSION_FILES")?"SESSION_SAMPLE":code,session.name);
       }
     } else worker.postMessage(files);
   } catch {fail("BROWSER");}
@@ -362,6 +370,10 @@ function load(project:Project,position?:number) {
   loaded=project;
   sample=project.sample;
   original=project.edit;
+  // A successful replacement must not leave stale file pickers overriding
+  // a later JSON-only restore of the embedded exercise.
+  el<HTMLFormElement>("pick").reset();
+  updateRequired();
   sources=project.files.slice(1);
   changes=project.trims??=original.segments.map(()=>({before:0,after:0}));
   checkTakes(original,sources,()=>localWorker(WORKER_SOURCE));

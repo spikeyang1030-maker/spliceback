@@ -18,10 +18,10 @@ PLAN = json.loads((ROOT / "demo/manifest.json").read_text("utf-8"))
 FPS = PLAN["fps"]
 
 
-def read(path):
+def read(path, sound=False):
     rows = []
     with av.open(str(path)) as media:
-        assert not media.streams.audio
+        assert len(media.streams.audio) == int(sound)
         video = media.streams.video[0]
         assert video.average_rate == FPS
         for i, frame in enumerate(media.decode(video=0)):
@@ -32,8 +32,8 @@ def read(path):
     return np.asarray(rows, dtype=np.float32)
 
 
-def verify(base, render, extension=0):
-    original = [(name, read(base / name)) for name in PLAN["sources"]]
+def verify(base, render, extension=0, *, sound=False):
+    original = [(name, read(base / name, sound)) for name in PLAN["sources"]]
     keys = [(name, i) for name, frames in original for i in range(len(frames))]
     vectors = np.concatenate([frames for _, frames in original])
     truth = [
@@ -45,7 +45,7 @@ def verify(base, render, extension=0):
         extra = [(last["source"], n) for n in range(last["sourceStart"] - extension, last["sourceStart"])]
         assert not set(extra).intersection(truth), "The new frames must be absent from the original edit"
         truth[last["start"]:last["start"]] = extra
-    output = read(render)
+    output = read(render, sound)
     assert len(output) == len(truth)
     for index, row in enumerate(output):
         # Verify content independently of the JS matcher. Frame count alone

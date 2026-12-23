@@ -186,6 +186,7 @@ function formatFields() {
 format.onchange = formatFields;
 button("export").onclick = () => {
   video("ref").pause();
+  input("mix").checked = false;
   const {segments,reference} = currentEdit();
   const { pending, kept } = reviewCounts(segments);
   write("exportInfo", reference.name + " · " + t(segments.length + " shots · " + pending + " unresolved",

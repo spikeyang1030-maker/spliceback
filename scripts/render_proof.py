@@ -2,6 +2,8 @@
 
 Run verify_browser.mjs --pack first. Use only the local example it generated.
 Then run python scripts/render_proof.py path/to/melt --output DIR.
+For --source-sound use the two archives from verify_source_sound.mjs
+--demo-only instead. See docs/cut.md for the complete build steps.
 """
 import argparse
 from pathlib import Path
@@ -35,21 +37,72 @@ def check_web_video(path):
                 raise ValueError(f"{path.name} lacks a nearby keyframe at frame {i}")
 
 
-def render(binary, base):
-    with ZipFile(ROOT / "dist/SpliceBack-example.zip") as archive:
-        for name in [*PLAN["sources"], "road-trip.mlt"]:
-            (base / name).write_bytes(archive.read(name))
-    extend_last(base, 2 * FPS)
+def check_audio(base, path, extra):
+    import numpy as np
+    from verify_mix import samples, RATE
+
+    with av.open(str(path)) as media:
+        stream, = media.streams.audio
+        assert stream.codec_context.name == "aac" and stream.start_time == 0
+        assert stream.duration * stream.time_base == (240 + extra) / FPS, stream.duration
+    output = samples(path, 2)
+    unit = RATE // FPS
+    start = 0
+    for shot in PLAN["cuts"]:
+        extra_frames = extra if shot == PLAN["cuts"][-1] else 0
+        pos = (shot["sourceStart"] - extra_frames) * unit
+        end = start + (shot["end"] - shot["start"] + extra_frames) * unit
+        source = samples(base / shot["source"], 2)
+        for channel in range(2):
+            x = source[channel, pos:pos + end - start]
+            y = output[channel, start:end]
+            corr = (x @ y) / np.sqrt((x @ x) * (y @ y))
+            assert corr > .97, (shot["source"], channel, corr)
+        start = end
+    print(f"Verified {start} AAC samples per channel against the five source ranges.")
+
+
+def render(binary, base, sound):
+    if sound:
+        # The browser exported both decisions. Neither archive includes the finished edit.
+        for label, (project, _, _) in zip(["bridge", "horn"], PROJECTS):
+            with ZipFile(ROOT / (".cache/SpliceBack-" + label + ".zip")) as archive:
+                for name in PLAN["sources"]:
+                    original = base / name
+                    if original.exists():
+                        assert original.read_bytes() == archive.read(name)
+                    else:
+                        original.write_bytes(archive.read(name))
+                (base / project).write_bytes(archive.read("recut.mlt"))
+    else:
+        with ZipFile(ROOT / "dist/SpliceBack-example.zip") as archive:
+            for name in [*PLAN["sources"], "road-trip.mlt"]:
+                (base / name).write_bytes(archive.read(name))
+        extend_last(base, 2 * FPS)
     for project, filename, extra in PROJECTS:
         # Keep every MLT resource and consumer path relative to the project.
-        subprocess.run([
-            binary, "-silent", project, "-consumer", "avformat:" + filename,
-            "vcodec=libx264", "preset=slow", "crf=21.5", f"g={GOP}",
-            "pix_fmt=yuv420p", "movflags=+faststart", "an=1", "real_time=-1", "threads=2",
-        ], cwd=base, check=True, timeout=90)
+        codec = ["vcodec=libx264", "preset=slow", "crf=21.5", f"g={GOP}", "pix_fmt=yuv420p",
+                 "movflags=+faststart", "real_time=-1", "threads=2"]
+        if sound:
+            from imageio_ffmpeg import get_ffmpeg_exe
+            # Use PCM as the intermediate. Direct MLT AAC exports can include
+            # the padding of the last packet in the MP4 presentation duration.
+            raw = project + ".mkv"
+            subprocess.run([binary, "-silent", project, "-consumer", "avformat:" + raw,
+                            "vcodec=ffv1", "pix_fmt=yuv420p", "acodec=pcm_f32le", "ar=48000",
+                            "channels=2", "real_time=-1", "threads=2"], cwd=base, check=True, timeout=90)
+            subprocess.run([get_ffmpeg_exe(), "-loglevel", "error", "-i", raw,
+                            "-c:v", "libx264", "-preset", "slow", "-crf", "21.5", "-g", str(GOP),
+                            "-threads", "2", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+                            filename], cwd=base, check=True, timeout=90)
+        else:
+            subprocess.run([binary, "-silent", project, "-consumer", "avformat:" + filename, *codec, "an=1"],
+                           cwd=base, check=True, timeout=90)
         path = base / filename
         check_web_video(path)
-        verify(base, path, extra)
+        verify(base, path, extra, sound=sound)
+        if sound:
+            check_audio(base, path, extra)
         if not extra:
             with av.open(str(path)) as media:
                 start = PLAN["cuts"][-1]["start"]
@@ -61,6 +114,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("melt", help="Path to the melt executable")
     parser.add_argument("--output", required=True, type=Path, help="Directory for both MP4s and the poster")
+    parser.add_argument("--source-sound", action="store_true",
+                        help="Use both projects downloaded by verify_source_sound.mjs --demo-only")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing regular output files")
     args = parser.parse_args()
     if not __debug__:
@@ -82,7 +137,7 @@ def main():
     # Verify both encodes before publishing either one.
     with tempfile.TemporaryDirectory(dir=args.output) as folder:
         base = Path(folder)
-        render(binary, base)
+        render(binary, base, args.source_sound)
         for target in targets:
             source = base / target.name
             if args.overwrite:

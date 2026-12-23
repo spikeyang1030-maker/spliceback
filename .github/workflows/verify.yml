@@ -58,6 +58,7 @@ jobs:
           node scripts/verify_source_sound.mjs --demo
           python scripts/verify_source_sound.py check .cache/mix
           python scripts/verify_source_sound.py editor .cache/road-sound
+          python scripts/render_proof.py melt --source-sound --output .cache/comparison
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size

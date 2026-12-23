@@ -157,7 +157,7 @@ def make_take(scene, seed):
 
 README = """SpliceBack · 公路旅行 / Road trip
 
-解压这个素材包，保留所有文件名。在支持原片同期声的 SpliceBack 改剪页中：
+解压这个素材包，保留所有文件名。在支持原片同期声的 SpliceBack 改剪页中操作。
 1. 选「用自己的视频」，将 reference.mp4 作为成片，其余三个 MP4 作为原片。
 2. 选镜头 05 → 加回两秒 → 导出剪辑工程 → 勾选「使用原片同期声」→ 下载 ZIP。
 3. 将下载的 recut.mlt 解压到这三个原片旁边，用 Shotcut 打开它。
@@ -168,7 +168,7 @@ README = """SpliceBack · 公路旅行 / Road trip
 仅用于演示原片声音如何跟随剪点，不能当作实地录音。素材采用 MIT 许可，见 LICENSE.txt。
 
 Unzip this kit and keep the filenames. Use a version of SpliceBack that supports
-audio from the takes. In the cut editor:
+audio from the takes. Follow these steps in the cut editor.
 1. Choose Use my footage. Load reference.mp4 as the finished edit and the other
    three MP4 files as the original takes.
 2. Select shot 05 → Bring back 2 seconds → Get project → check Use audio from

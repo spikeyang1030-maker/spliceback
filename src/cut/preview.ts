@@ -76,6 +76,8 @@ export function shot(source:Clip,media:File,a:number,b:number,first:number,last:
 
 export function playShot() {seek(start);void toggle();}
 deck.onended=()=>seek(stop-1);
+document.addEventListener("visibilitychange",()=>{if(document.hidden) pause();});
+window.addEventListener("beforeunload",pause);
 deck.onpause=()=>{if(file && deck.paused) paint(current);};
 deck.onerror=()=>write("guidepost",t("Cannot preview this take. Try H.264 MP4.","当前无法预览这份原片，建议使用 H.264 MP4。"));
 button("play").onclick=toggle;

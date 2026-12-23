@@ -92,6 +92,9 @@ try {
     assert.equal(await option.isChecked(),false);
     await option.check();
     await page.keyboard.press("Escape");
+    await openExport("mlt");
+    assert.equal(await option.isChecked(), false, "Closing the dialog must reset audio export");
+    await page.keyboard.press("Escape");
     await page.click("#saveSession");
     const project = await download("#saveProgress");
     await page.click("#lang");

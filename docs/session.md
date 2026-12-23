@@ -17,7 +17,9 @@ On the [review page](https://spikeyang1030-maker.github.io/spliceback/)
 On the [trim page](https://spikeyang1030-maker.github.io/spliceback/cut/),
 choose **Use my footage** and select your JSON with the finished video and
 all the takes. For a built-in example, open the same example and select
-only its JSON. Choose **Find the cuts**. If a shot still needs a source,
+only its JSON. In particular, reopen a [sound exercise](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)
+in that same example. Its takes share filenames with the silent road trip
+but contain different media. Choose **Find the cuts**. If a shot still needs a source,
 choose **Review now** to finish matching it.
 
 Within one tab, **Review timeline** and **Trim shots** share the same
@@ -25,7 +27,8 @@ files. You can switch to trimming once every shot has a source. Changing
 the boundaries, source or in point of a trimmed shot triggers a warning
 before its trims are discarded. Other shots keep their adjustments.
 
-The player starts muted each time you open a project. The app checks audio
+The player starts muted each time you open a project. In trimming mode,
+enable source audio for each Shotcut export where you want it. The app checks audio
 timing again. To export the finished soundtrack, select it in the export
 dialog. Neither setting is stored in the project. Saved sample reviews from
 0.2.0 reopen with their original silent reference.

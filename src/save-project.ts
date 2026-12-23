@@ -3,6 +3,9 @@ import { saveSession } from "./core/session.ts";
 import { controls, explain, save, t } from "./controls.ts";
 import { planTrims, savedProject, type Project } from "./workspace.ts";
 
+declare const FIELD:boolean;
+declare const SOUND_DEMO:boolean;
+
 // Each view opens the same project format and describes any resets before
 // saving. Dismissing or replacing the dialog invalidates an in-flight save.
 export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:number}) {
@@ -14,7 +17,12 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
     const {changes,dropped} = planTrims(project,edit);
     const trimmed = changes?.filter(a => a.before || a.after).length ?? 0;
     const id = ++generation;
+    const exercise = SOUND_DEMO ? t("Sound", "有声") : FIELD ? t("Street crossing", "雁群") : t("Road trip", "灯塔");
+    const filename = SOUND_DEMO ? "SpliceBack-Sound.html" : FIELD ? "SpliceBack-Camera.html" : "SpliceBack-Cut.html";
     write("saveTitle", edit.reference.name);
+    show("sampleHint", project.sample);
+    write("sampleHint", t("To reuse the embedded media, reopen the " + exercise + " exercise or " + filename + ".",
+      "要使用内置素材，请重新打开「" + exercise + "」示例或 " + filename + "。"));
     show("trimNote", !!(trimmed || dropped));
     write("trimNote", [
       trimmed && t("Includes trims on " + trimmed + " shot(s). Reopen with SpliceBack 0.5 or later.",
@@ -30,7 +38,8 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
       try {
         const data = await saveSession(edit,project.files,frame,changes);
         if (!modal.open || generation !== id) return;
-        save(edit.reference.name.replace(/\.[^.]*$/,"") + ".spliceback.json",data,"application/json");
+        const stem = project.sample && SOUND_DEMO ? "road-trip-sound" : edit.reference.name.replace(/\.[^.]*$/,"");
+        save(stem + ".spliceback.json",data,"application/json");
         savedProject(project,edit,changes);
         show("changed",false);
         modal.close();
