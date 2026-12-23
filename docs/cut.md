@@ -19,11 +19,13 @@ The camera example uses a 360p edit and silent 720p source videos. The browser d
 
 Choose **Use my footage**, select one finished movie and all the takes, then **Find the cuts**. The browser processes the media locally. The example archives include their takes. With your files the ZIP contains only project data. Unzip beside the source videos and keep their filenames unchanged.
 
-Check every cut. If a region needs a source, choose **Save for review**. In the [full editor](https://spikeyang1030-maker.github.io/spliceback/), reopen the JSON and the same files, assign the missing shots and save the project. Back in the recut preview, select the finished movie, takes and updated JSON together. The JSON contains filenames and placements. It carries the recovery decisions into this tool. Save your new trims as a Shotcut project before reloading the page.
+Choose **Review now** when a shot needs a source, or **Review timeline** to double-check the matches. Review uses the files already open in this tab. Assign a take to every shot, including any previously kept from the finished export. Choose **Trim shots** to come back. If you change a shot’s boundaries, source or in point, the editor warns you before discarding that shot’s trims. Other shots keep theirs.
+
+Before reloading, choose **Save project → Download project**. To [resume](session.md), open **Use my footage** and select the JSON with the same media. For an embedded example, open that example and select only its JSON. **Get project** exports the new durations for Shotcut. **Export timeline** in review keeps the original timing.
 
 - Use straight cuts at normal speed, one constant frame rate and starting timestamps of zero. Start with H.264 MP4. File support depends on your browser. Allow up to 128 takes and 120,000 frames total including the movie.
 - The MP4 encoder needs WebCodecs H.264 support. All used takes must share even dimensions with at most 1920 × 1080 pixels in area. Stay within 60 fps, 120 seconds and 7,200 frames. Output is assembled in memory. Use the project download for longer edits or if encoding is unavailable.
-- The recut exports picture only. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, use the full editor.
+- The recut exports picture only. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
 - Similar frames can produce a wrong match. In a separate test with a slowly changing clock face, the correct start was missing from the first four candidates. Inspect repeated motions and static shots manually. In a [longer test](long-edit.md), 42 of 72 shots matched exactly at 360p and 63 at 720p.
 
 ## What we checked

@@ -202,14 +202,20 @@ button("reviewHere").onclick=()=>{
   }
 };
 
+button("reviewMore").onclick=()=>{
+  if(!task) button(problem?.pending?"reviewHere":"goEdit").click();
+};
+
 function finish() {
   task?.terminate();
   task=undefined;
+  button("reviewMore").disabled=!loaded && !problem?.pending;
   show("desk",!!loaded);
   show("busy",false);
   button("lang").disabled=button("demo").disabled=button("open").disabled=false;
 }
 function showProblem() {
+  button("reviewMore").disabled=!!task || (!loaded && !problem?.pending);
   show("problem",!!problem);
   if(!problem) return;
   const {code,name,pending}=problem;
@@ -257,6 +263,7 @@ async function run(files:File[],demo=false,session?:File) {
   write("reviewError","");
   showProblem();
   show("desk",false);
+  button("reviewMore").disabled=true;
   show("busy",true);
   const bar=el<HTMLProgressElement>("progress");
   bar.value=0;

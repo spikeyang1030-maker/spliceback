@@ -61,9 +61,12 @@ segments. In 0.4.0 none of the five first choices was correct. In the new
 preview all five were correct. The first two start at turbine frames 227 and
 248, the clock starts at 159, and the last two start at turbine frames 104
 and 121. **Apply & next** accepts one choice at a time. Use **Apply to shot**
-for the last one. Save the project, then take the JSON and the same three
-videos to the [recut preview](https://spikeyang1030-maker.github.io/spliceback/cut/).
-Bring back two seconds on shot 03. The clock should now start at frame 111.
+for the last one. Choose **Trim shots** in the same tab. On shot 03, click
+**Bring back 2 seconds**. The clock should now start at frame 111. Choose
+**Save project → Download project** and close the tab. In the
+[recut preview](https://spikeyang1030-maker.github.io/spliceback/cut/),
+open **Use my footage** with that JSON and the same three videos. The
+reopened edit should still be ten seconds long, ready to render at 720p.
 
 This example was selected to illustrate an improvement. The mistakes
 below show why it still needs review. Source videos are silent 24 fps
@@ -113,7 +116,7 @@ new leader.
 For all six comparisons the automatic placements, statuses and boundaries
 read back from OTIO stayed identical. All earlier suggestions were still
 available. The new edit itself had 64 exact automatic shots at 720p and 42
-at 360p, out of 72. In the full editor use **Next unresolved**, scrub
+at 360p, out of 72. In the review view use **Next unresolved**, scrub
 through both ends, then **Apply & next** to accept one decision at a time.
 
 To reproduce the last two rows, install the dependencies below and save the

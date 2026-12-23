@@ -2,23 +2,23 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [完整版](https://spikeyang1030-maker.github.io/spliceback/) · [English](README.md)
+[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [复核时间线](https://spikeyang1030-maker.github.io/spliceback/) · [English](README.md)
 
 用桌面版 Chrome 或 Edge 打开实拍练习。点「**加回两秒**」，看雁群从哪里走来。你可以再把起点挪一帧，然后点「**生成静音 MP4**」。浏览器会用 720p 原片把整部短片重新剪出来，视频留在本机。
 
 [![第 03 段的起点提前到了第 44 帧，整片从 10 秒变为 12 秒](docs/camera-cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
 
-[改剪实验版](docs/cut.md)适合直切短片。点击「导出剪辑工程」还能在 Shotcut 里继续剪。需要手动复核未匹配的镜头，或在原时长上保留成片配乐，请使用完整版。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
+[0.5.0 预览版](docs/cut.md)适合直切短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。点「导出剪辑工程」可在 Shotcut 里继续剪。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
 
-[改剪离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [下载完整版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/) · [直接看两版成片](https://spikeyang1030-maker.github.io/spliceback/recut/)
+[新版离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [0.4.0 稳定版，仅复核](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/) · [直接看两版成片](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
 **播客的声音剪好了，视频还没剪？** [试试用成品 MP3 或 WAV 找回画面剪点 →](https://spikeyang1030-maker.github.io/spliceback/audio/) 这是单独的实验版，文件留在本机。
 
-## 在完整版里复核时间线
+## 在原片里找到消失的 48 帧
 
 [![成片停在海边，右侧原素材回到了入点前两秒](docs/before-cut.png)](https://spikeyang1030-maker.github.io/spliceback/)
 
-打开[完整版](https://spikeyang1030-maker.github.io/spliceback/)，选中时间线上的 **05 号镜头**，点击右侧的 **查看入点前画面**。左侧的成片停在原地，右侧的车回到了两秒前。这 48 帧画面在成片中一次都没出现过。
+打开[复核页](https://spikeyang1030-maker.github.io/spliceback/)，选中时间线上的 **05 号镜头**，点击右侧的 **查看入点前画面**。左侧的成片停在原地，右侧的车回到了两秒前。这 48 帧画面在成片中一次都没出现过。
 
 示例包含三份原素材和一条重新编码的成片。浏览器打开后会现场计算。用于验收的[剪辑清单](demo/manifest.json)没有打包进网页。
 
@@ -49,13 +49,14 @@
 
 ## 用自己的视频
 
-1. 点击「选择视频」，放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。
+1. 在[复核页](https://spikeyang1030-maker.github.io/spliceback/)点击「选择视频」，放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。
 2. 点击「重建时间线」，选择镜头对比两侧画面。空格播放，左右方向键逐帧移动，按住 Shift 加左右方向键切换镜头。右侧滑块能独立查看原素材。
 3. 点「下一处待确认」或「复核」。拖动滑块同步对比两段画面，点「画面差异」查看不同之处。可以手动指定原素材和入点，在播放头处切开镜头，并撤销最近 50 次改动。
-   在线完整版会参考[整段画面的运动给候选位置排序](docs/long-edit.md#which-suggestion-comes-first)。百分比只表示画面相似度。还有多段待复核时，点「应用并继续」确认当前这一段并跳到下一段。
+   在线复核页会参考[整段画面的运动给候选位置排序](docs/long-edit.md#which-suggestion-comes-first)。百分比只表示画面相似度。还有多段待复核时，点「应用并继续」确认当前这一段并跳到下一段。
    如需保留这段成片，选择「沿用成片」并点「应用到该镜头」。该段不再待确认，之后仍可点「复核」改用原素材。
 4. 点「保存进度」下载项目文件。以后通过「选择视频」→「打开保存的项目」重新选入该文件和全部视频，无需再次匹配。项目文件不含视频和撤销历史。[项目文件说明](docs/session.md)
-5. 导出时间线。缺失或未确认的片段会保留对应的成片画面。相似度只表示画面有多接近，请在交付前检查每个切点。
+5. 如需原时长，点「导出时间线」。缺失或未确认的片段会保留对应的成片画面。相似度只表示画面有多接近，请在交付前检查每个切点。
+6. 每段都指定原片后，点「改剪」调整镜头时长。此处的「导出剪辑工程」使用改剪后的时长。
 
 | 格式 | 用途 |
 | --- | --- |

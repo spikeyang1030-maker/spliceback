@@ -2,28 +2,26 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [Full editor](https://spikeyang1030-maker.github.io/spliceback/) · [中文说明](README.zh-CN.md)
+[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [Review timeline](https://spikeyang1030-maker.github.io/spliceback/) · [中文说明](README.zh-CN.md)
 
 Open the first link in desktop Chrome or Edge. Click **Bring back 2 seconds** and watch the van enter from the left. Try a different start frame, then **Make silent MP4**. Your browser renders the new movie from the takes. No upload or account.
 
-[![The lighthouse shot now starts at frame 14. The recovered movie grows from 10 to 12 seconds.](docs/cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/)
+<a href="https://spikeyang1030-maker.github.io/spliceback/cut/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/cut.png">
+    <img alt="Find the lighthouse shot in the original take, bring back 48 frames and render a 12-second MP4" src="docs/tour.gif" width="960">
+  </picture>
+</a>
 
-The [recut preview](docs/cut.md) handles straight cuts and short, silent renders. **Get project** gives you an editable Shotcut timeline. For missing shots or a soundtrack at the original timing, use the full editor.
+In the [0.5.0 preview](docs/cut.md), **Review timeline** and **Trim shots** use the same files in one tab. **Save project** keeps your decisions and trims in a [small JSON file](docs/session.md). **Get project** gives you an editable Shotcut timeline. The preview handles straight cuts and short, silent renders.
 
-[Offline recut ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable editor HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/)
+[Offline preview ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable 0.4.0 · review only](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
 **Already edited the podcast?** [Cut the video to your MP3 or WAV →](https://spikeyang1030-maker.github.io/spliceback/audio/) This separate preview matches sound from one camera recording, entirely in the browser.
 
 ## Review the recovered timeline
 
-<a href="https://spikeyang1030-maker.github.io/spliceback/">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/timeline.png">
-    <img alt="Jump between recovered shots, then look two seconds before the lighthouse cut" src="docs/tour.gif" width="960">
-  </picture>
-</a>
-
-In the [full editor](https://spikeyang1030-maker.github.io/spliceback/), pick **shot 05**, then **Before cut** under the right monitor. The finished video stays put. The van jumps back two seconds in the original take.
+On the [review page](https://spikeyang1030-maker.github.io/spliceback/), pick **shot 05**, then **Before cut** under the right monitor. The finished video stays put. The van jumps back two seconds in the original take.
 
 The demo matches four embedded video files locally. The [answer key](demo/manifest.json) lives outside the app.
 
@@ -49,13 +47,14 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 
 ## Recover your own cut
 
-1. Choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
+1. In [Review timeline](https://spikeyang1030-maker.github.io/spliceback/), choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
 2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play, the left and right arrow keys to step, and Shift with those arrows to jump between shots.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.
    In the online editor, **Apply & next** confirms just this choice and opens the next pending shot. [Motion can affect the order of suggestions](docs/long-edit.md#which-suggestion-comes-first). The percentage measures visual similarity.
    Choose **Use the finished export → Apply to shot** to keep a section as it is and remove it from the review queue. You can still change it later.
 4. **Save project** downloads an [editable review session](docs/session.md). Reopen it with the same videos to resume without matching again.
-5. Choose **Export timeline**. Missing and unconfirmed shots keep their exact interval of the finished video. Check every cut before finishing.
+5. For the original timing, choose **Export timeline**. Missing and unconfirmed shots keep their exact interval of the finished video. Check every cut before finishing.
+6. Once every shot has a source, choose **Trim shots** to change durations. Use **Get project** in this view to export the new timing.
 
 | Format | What you get |
 | --- | --- |

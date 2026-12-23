@@ -17,39 +17,62 @@ try {
   const shots = page.locator("#strip button");
   assert.equal(await shots.count(),5);
 
-  async function capture(repeat=1) {
-    await page.waitForFunction(()=>["ref","source"].every(id=>{
+  async function capture(repeat=1, ids=["ref","source"]) {
+    await page.waitForFunction(ids=>ids.every(id=>{
       const v=document.getElementById(id);
       return v.readyState>=2 && !v.seeking;
-    }));
+    }),ids);
     const pixels = await page.screenshot();
     for (let i=0; i<repeat; i++) await writeFile(resolve(dir,String(index++)+".png"),pixels);
   }
 
   await capture(5);
+  await page.screenshot({path:"docs/timeline.png"});
   for (const i of [1,2,3,4]) {
     await shots.nth(i).click();
-    await capture(3);
+    await capture(2);
   }
-  await page.locator("#handle").hover();
-  await capture(2);
   await page.locator("#handle").click();
-  assert.equal(await page.locator("#scan").inputValue(),"14");
-  await capture(5);
-  // Inspect several frames while the finished video stays parked on the cut.
-  for (let j=0; j<8; j++) {
-    for (let step=0;step<6;step++) await page.locator("#scan").press("ArrowRight");
-    assert.equal(await page.locator("#playhead").inputValue(),"184");
-    await capture();
+  assert.equal(await page.inputValue("#scan"),"14");
+  assert.equal(await page.inputValue("#playhead"),"184");
+  await capture(6);
+  await page.screenshot({path:"docs/before-cut.png"});
+  await page.hover("#goCut");
+  await capture(2);
+  await page.click("#goCut");
+  await page.waitForSelector("#desk");
+  assert.equal(await page.inputValue("#in"),"62");
+  const picture = n => capture(n,["picture"]);
+  await page.hover("#bring");
+  await picture(6);
+  await page.click("#bring");
+  await page.waitForFunction(()=>!document.querySelector("#picture").paused);
+  await page.click("#play");
+  assert.equal(await page.inputValue("#in"),"14");
+  assert.equal(await page.textContent("#duration"),"10.00 s → 12.00 s");
+  // Step the actual source preview through the 48 restored frames.
+  await page.mouse.move(5,5);
+  for (let n=0; n<=48; n+=4) {
+    await page.locator("#scrub").evaluate((el,n)=>{
+      el.value=String(n);
+      el.dispatchEvent(new Event("input"));
+    },n);
+    await picture(n===0 ? 4 : 1);
+    if (n === 8) await page.screenshot({path:"docs/cut.png"});
   }
-  await page.locator("#resetShot").click();
-  await capture(5);
+  await page.hover("#render");
+  await picture(5);
+  await page.click("#render");
+  await page.waitForSelector("#download");
+  await page.hover("#download");
+  await capture(9,["result"]);
+  assert.match(await page.textContent("#movie"),/12.00 s.*No audio/);
   await ctx.close();
 } finally {
   await browser.close();
 }
 const processResult = spawnSync(process.env.FFMPEG || "ffmpeg", [
-  "-v","error","-y","-framerate","4","-i",resolve(dir,"%d.png"),"-frames:v",String(index),
+  "-v","error","-y","-framerate","6","-i",resolve(dir,"%d.png"),"-frames:v",String(index),
   "-filter_complex","[0:v]scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
   "-loop","0","docs/tour.gif",
 ],{stdio:"inherit"});
