@@ -74,6 +74,24 @@ def detail_error(output, expected):
     return np.mean(np.diff(output.astype(np.float32) - expected, axis=1) ** 2)
 
 
+def check_editor_sound(audio, baseline, track):
+    # Isolate the edit from any level conversion in this machine's MLT build.
+    # A picture split must leave *every* output sample unchanged.
+    assert np.array_equal(track, baseline), "Saved project changed audio"
+    assert audio.shape == track.shape == (2, COUNT * RATE // FPS)
+    for label, x, y in zip("LR", audio, track):
+        error = np.max(np.abs(y - x))
+        gain = (x @ y) / (x @ x)
+        print(f"  {label}: {len(y)} identical samples across renders, "
+              f"gain vs AAC {gain:.8f}, peak error {error:.8f}")
+        assert error < 0.0002
+        # Test timing even if the renderer changed the level slightly.
+        for index, (source, rendered) in enumerate(zip(x.reshape(COUNT, -1), y.reshape(COUNT, -1))):
+            lag = np.correlate(rendered, source, mode="full").argmax() - (len(source) - 1)
+            assert lag == 0, (label, index, lag)
+        print(f"  {label}: zero lag vs AAC in all {COUNT} windows")
+
+
 def check(base, melt, *, editor=False):
     if not editor:
         check_projects(base)
@@ -85,8 +103,9 @@ def check(base, melt, *, editor=False):
              for cut in CUTS for i in range(cut["end"] - cut["start"])]
     proxy = list(pictures(base / PROXY, LOW))
     audio = samples(base / PROXY, 2)[:, :COUNT * RATE // FPS]
-    cases = ([("saved-1", COUNT), ("saved-2", COUNT)] if editor else
+    cases = ([("before-1", COUNT), ("saved-1", COUNT), ("saved-2", COUNT)] if editor else
              [("original", COUNT), ("kept", CUTS[-1]["start"])])
+    baseline = None
     for name, linked in cases:
         render = name + ".mkv"
         subprocess.run([
@@ -101,7 +120,13 @@ def check(base, melt, *, editor=False):
             # Allow different MLT interpolation kernels on the upscaled shot.
             assert error < control / 2, (name, i, error, control)
         print(f"{name}: verified detail on {linked} original and {COUNT - linked} upscaled frames.")
-        verify_audio(audio, samples(base / render, 2), COUNT)
+        track = samples(base / render, 2)
+        if not editor:
+            verify_audio(audio, track, COUNT)
+        elif baseline is None:
+            baseline = track
+        else:
+            check_editor_sound(audio, baseline, track)
 
 
 if __name__ == "__main__":

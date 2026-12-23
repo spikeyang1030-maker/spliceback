@@ -29,7 +29,7 @@ jobs:
       - name: Prepare an isolated desktop and the independent render checks
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y shotcut openbox xvfb xauth xdotool scrot dbus-daemon libxcb-cursor0
+          sudo apt-get install --no-install-recommends -y shotcut openbox xvfb xauth xdotool scrot dbus-daemon libxcb-cursor0 wmctrl
           dpkg-query -W shotcut melt
           python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
       - name: Fetch the published 0.4.0 exercise
@@ -41,8 +41,11 @@ jobs:
         run: |
           curl --fail --location --retry 3 -o shotcut.txz https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-linux-x86_64-26.11.15.txz
           echo '9b92e233b8ce672991908ccf07d0f7c69639dc4a4c1302f6097c288fa303eeb5  shotcut.txz' | sha256sum -c -
-          tar -xf shotcut.txz
-          echo "EDITOR_PATH=$PWD/Shotcut/Shotcut.app/shotcut" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/portable"
+          tar -xf shotcut.txz -C "$RUNNER_TEMP/portable"
+          launcher=$(find "$RUNNER_TEMP/portable" -name shotcut -executable ! -path '*/bin/*' ! -type d)
+          test -x "$launcher" || { find "$RUNNER_TEMP/portable" -name shotcut; exit 1; }
+          echo "EDITOR_PATH=$launcher" >> "$GITHUB_ENV"
       - name: Split the picture twice across two editor sessions
         run: timeout 160 bash scripts/verify_shotcut.sh example.zip "${EDITOR_PATH:-shotcut}"
       - uses: actions/upload-artifact@v7

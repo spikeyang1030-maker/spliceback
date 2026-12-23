@@ -55,14 +55,12 @@ class ShotcutTest(unittest.TestCase):
         rate.text = "44100"
         with self.assertRaisesRegex(ValueError, "sample rates"):
             check(root, 2)
+        rate.text = "48000"
 
-    def test_split_in_the_wrong_shot(self):
-        root = project()
-        video = root.find("playlist[@id='picture']")
-        video[-1].set("out", "116")
-        ET.SubElement(video, "entry", {"producer": "l", "in": "117", "out": "117"})
-        video.remove(video[1])
-        video[1].set("in", "24")
+        # Undo only the first split. All 240 frames still match.
+        first, second = video.findall("entry")[:2]
+        video.remove(first)
+        second.set("in", "24")
         with self.assertRaisesRegex(ValueError, "Unexpected split"):
             check(root, 1)
 

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 archive=${1:-dist/SpliceBack-example.zip}
-editor=$(command -v "${2:-shotcut}")
+editor=$(command -v "${2:-shotcut}") || { echo "Missing Shotcut executable: ${2:-shotcut}" >&2; exit 1; }
 mkdir -p .cache
 work=$(mktemp -d "$PWD/.cache/shotcut.XXXXXX")
 echo "Scratch project and screenshots in $work"
@@ -31,11 +31,14 @@ edit() {
     local pid=$!
     window=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name 'restored.*Shotcut') || {
         scrot "$work/blocked-$n.png"
+        xdotool search --onlyvisible --name . getwindowname %@ || true
         tail -n 35 "$work/editor-$n.log"
         exit 1
     }
     xdotool windowactivate --sync "$window"
+    wmctrl -i -r "$window" -b add,maximized_vert,maximized_horz
     sleep 3
+    grep -m1 'Starting Shotcut version' "$work/editor-$n.log" || true
     xdotool key --clearmodifiers --delay 350 k 0 "$@"
     sleep 1
     scrot "$work/open-$n.png"
