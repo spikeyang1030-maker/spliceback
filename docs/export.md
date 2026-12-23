@@ -110,3 +110,24 @@ among all 504 source frames. All 240 positions agreed on the first run
 and all 288 agreed after the trim. None of the additional 48 source frames
 occurs in the finished edit. This verifies the rendering engine. Editing
 and re-saving the project in the Shotcut GUI remains untested.
+
+### Compare the two renders
+
+[Watch both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) from
+one second before the final edit. The highlighted section in the longer
+version shows source frames 14 through 61, inclusive. The player uses two
+pre-rendered MP4s. It does not run the matching algorithm.
+
+To reproduce the player media, run the commands above to package the
+example, then use the same MLT executable and Python environment.
+
+```sh
+python scripts/render_proof.py /path/to/melt --output .cache/recut
+node scripts/verify_recut.mjs
+```
+
+The first command creates H.264 copies with short keyframe intervals, checks
+all 528 frame positions and saves the poster from the first lighthouse frame.
+Use an empty output directory. The second tests the [published player
+files](recut/) in offline Chrome, including the bounds of the new footage,
+seeking, language switching and narrow layouts.

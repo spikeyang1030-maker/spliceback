@@ -2,7 +2,7 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [下载单文件离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
+[**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [手机看剪辑前后对比](https://spikeyang1030-maker.github.io/spliceback/recut/) · [下载单文件离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
 
 [![成片停在海边，右侧原素材回到了入点前两秒](docs/before-cut.png)](https://spikeyang1030-maker.github.io/spliceback/)
 

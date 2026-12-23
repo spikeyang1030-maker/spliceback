@@ -2,7 +2,7 @@
 
 **Lost the edit but still have the render and the rushes?** SpliceBack finds where each shot came from and rebuilds a video track you can trim again.
 
-[**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Download the offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
+[**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Watch the two cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) · [Offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
 
 <a href="https://spikeyang1030-maker.github.io/spliceback/">
   <picture>
