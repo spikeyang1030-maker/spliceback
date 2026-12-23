@@ -5,6 +5,43 @@ one frame and then repeated a different one two seconds later, both ends
 of the shot still line up. A single placement can look convincing while
 pointing to the wrong frames in the middle.
 
+## Try one real shot
+
+[**Run the comparison in your browser**](https://spikeyang1030-maker.github.io/spliceback/jumps/#en)
+· [中文](https://spikeyang1030-maker.github.io/spliceback/jumps/#zh)
+
+The station recording in the default plan makes a compact test. In the
+6.7-second excerpt, frame 175 of the original plays twice. Later the edit
+skips frame 230. The clip was selected to show a successful recovery.
+We encoded this cut list again on its own, so the compression can differ
+from the longer movie.
+
+**Run both versions** starts the two matching workers in sequence. Each
+receives only two video files. The surrounding page compares the returned
+placements with the plan. At 24 fps in Chrome on Windows, 0.5.0 left
+all 160 frames pending with no incorrect placements. The second worker
+linked all 160 correctly. Use the buttons to seek to the repeat or skip.
+The overlaid source frame comes from the second worker's result. The
+arrows below the video show the expected answer. Download both clips
+and the JSON output to inspect the comparison.
+
+The [builder](../scripts/field/jump_demo.py) checks the SHA-256 digest
+of each embedded worker before creating the page. Use the same source
+directory and release HTML as in [the longer test](#how-to-reproduce).
+The second HTML comes from `npm run build` at
+[commit c953559](https://github.com/spikeyang1030-maker/spliceback/commit/c9535599b85118cc14538c419f1f06e72c88f33c).
+Pass that build as an optional third argument if the local worker has changed.
+
+```sh
+python scripts/field/jump_demo.py .cache/long-field .cache/before.html
+node scripts/verify_jumps.mjs
+```
+
+Open `dist/jumps/index.html` in desktop Chrome or Edge. The file includes
+both workers, the [station footage by Taurus Media Technik](https://commons.wikimedia.org/wiki/File:Video_Codec_Test_station2_1080p25.y4m.webm)
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)), its
+silent 720p edit and the license notices. It runs offline.
+
 ## An example you can check
 
 In the default test the plane takes off in three pieces. Read the ranges

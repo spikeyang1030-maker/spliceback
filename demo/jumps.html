@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; media-src blob:; img-src data:">
+<title>SpliceBack · The missing frame</title>
+<style>
+:root{--paper:#f5f7f3;--hint:#acb6bc;--green:#c0f48d;--orange:#ffb47f;--line:#343c40;--muted:#24292e;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{background:#101315;color:var(--paper);font:16px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;margin:0}
+header,main,footer{max-width:1192px;padding:0 36px;margin:auto}
+header,.line,.brand,.links,.track,.controls,.row,.exports{display:flex;align-items:center}
+header,.line,.row{justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-weight:720;font-size:22px;letter-spacing:-.7px;gap:10px}
+.brand svg{width:30px;color:var(--green)}
+.links,.exports{gap:18px;font-size:14px}
+a{color:var(--paper);text-decoration-color:#5e696e;text-underline-offset:4px}
+a:hover,.links a:hover{color:var(--green)}
+.links a,.brand{text-decoration:none}
+button,input,a{touch-action:manipulation}
+button{padding:9px 14px;background:var(--muted);color:var(--paper);font:inherit;border:1px solid #41484c;border-radius:8px;cursor:pointer;font-weight:600}
+button:disabled{cursor:wait;opacity:.65}
+button:hover:enabled{border-color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+#language{padding:5px 11px;font-size:13px}
+.intro{margin:38px 0 28px}
+.kicker,.tag,.mono,output{font:600 13px/1.45 var(--mono);font-variant-numeric:tabular-nums}
+.kicker{color:var(--green);text-transform:uppercase;letter-spacing:.14em}
+h1{font-size:clamp(32px,4vw,54px);line-height:1.14;letter-spacing:-.042em;margin:10px 0 12px}
+:lang(zh) h1{letter-spacing:-.02em}
+p{margin:0;color:var(--hint)}
+.intro p{font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(352px,1fr);gap:24px}
+.player,.lab,.answer{border:1px solid var(--line);background:#191d20;border-radius:14px;overflow:hidden;min-width:0}
+.film{position:relative;background:#070808}
+video{width:100%;aspect-ratio:16/9;display:block}
+.tag{position:absolute;bottom:14px;right:14px;padding:5px 10px;border-radius:5px;background:#0d1115d9}
+#placement{left:14px;right:auto;color:var(--green)}
+.controls{gap:12px;padding:15px 16px}
+.controls button{padding:5px 8px;border-color:transparent;background:transparent}
+.controls button:hover{color:var(--green)}
+.controls svg{width:19px;height:19px;fill:currentColor;display:block}
+input{width:100%;min-width:30px;flex:1;accent-color:var(--green);cursor:pointer}
+output{min-width:69px;text-align:right}
+.lab{padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:21px}
+h2{font-size:22px;line-height:1.3;margin:0 0 7px;letter-spacing:-.025em}
+.lab p,.result,.answer p,small{font-size:14px}
+.row{font-size:14px;margin-bottom:9px}
+.row b{font-size:15px}
+.row strong{color:var(--green);font:600 15px/1.35 var(--mono)}
+.track{border-radius:4px;overflow:hidden;gap:3px;height:12px;background:repeating-linear-gradient(120deg,#2e3437,#2e3437 4px,#272d30 4px,#272d30 8px)}
+.track i{height:100%;min-width:1px;background:var(--green)}
+.track .pending{background:var(--orange)}
+.track .bad{background:#ff8585}
+.result{color:var(--hint);margin-top:6px}
+#run{background:var(--green);border-color:var(--green);color:#1c2713;width:100%;min-height:50px;font-size:16px}
+#run:hover:enabled{background:#d5ffa9}
+#status{font-size:13px;text-align:center;margin-top:8px}
+.answer{margin:20px 0 0;padding:20px 24px}
+.answer .line{align-items:flex-start}
+.reveal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 10px}
+.reveal button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;flex-wrap:wrap}
+.reveal button[aria-pressed=true]{background:#273121;border-color:var(--green)}
+.reveal .mono{color:var(--green);font-size:15px}
+#detail{color:var(--paper);margin-bottom:6px}
+footer{padding-bottom:38px;margin-top:25px;color:var(--hint);font-size:13px}
+.exports{flex-wrap:wrap;gap:8px 20px}
+footer .line{border-top:1px solid var(--line);padding:18px 0;flex-wrap:wrap}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:12px}
+details p{margin-top:9px}
+[hidden]{display:none!important}
+@media(max-width:920px){
+header,main,footer{padding-left:21px;padding-right:21px}
+.grid{gap:15px;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}
+.lab{padding:18px;gap:16px}
+.player{display:flex;flex-direction:column;justify-content:center}
+.film{margin:auto 0}
+.controls{gap:5px;padding:11px 10px}
+}
+@media(max-width:740px){
+header,main,footer{padding-left:16px;padding-right:16px}
+header{height:58px}.brand{font-size:19px;gap:6px}.brand svg{width:24px}
+.links{gap:10px;font-size:13px}
+.intro{margin:20px 0 17px}.intro p{font-size:15px}
+h1{font-size:clamp(26px,6.7vw,37px);margin:5px 0 8px}
+.kicker{font-size:11px}
+.grid,.reveal{grid-template-columns:1fr;gap:12px}
+.tag{bottom:8px;right:8px;font-size:11px}
+h2{font-size:19px}
+.lab{gap:14px;padding:16px}
+.controls button{padding:6px 4px}
+#run{min-height:45px}
+.answer{margin-top:12px;padding:15px}
+.row{margin:0 0 5px}.result{margin-top:4px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="https://github.com/spikeyang1030-maker/spliceback"><svg viewBox="0 0 30 24" fill="currentColor" aria-hidden="true"><path d="M0 1h20l-5 9H0zm30 22H10l5-9h15z"/><path d="M22 10l5-9h3v9zM0 14h8l-5 9H0z" opacity=".45"/></svg>SpliceBack</a>
+<div class="links"><a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/jumps.md" data-t="report"></a><button id="language"></button></div>
+</header>
+<main>
+<div class="intro">
+<div class="kicker" data-t="lab"></div>
+<h1 data-t="title"></h1><p data-t="intro"></p>
+</div>
+<div class="grid">
+<section class="player">
+<div class="film"><video muted playsinline preload="auto" aria-label="Station"></video><div id="placement" hidden class="tag"></div><div class="tag">720p · 24 fps</div></div>
+<div class="controls">
+<button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2l13 8-13 8z"/></svg></button>
+<button id="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h2v14H3zm14 0L6 10l11 7z"/></svg></button>
+<button id="next"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 3h2v14h-2zM3 3l11 7-11 7z"/></svg></button>
+<input type="range" id="pos" min="0" max="159" step="1" value="0"><output id="time" for="pos">000 / 159</output>
+</div>
+</section>
+<section class="lab">
+<div><h2 data-t="test"></h2><p data-t="how"></p></div>
+<div class="score"><div class="row"><b data-t="old"></b><strong></strong></div><div class="track"></div><div class="result"></div></div>
+<div class="score"><div class="row"><b data-t="new"></b><strong></strong></div><div class="track"></div><div class="result"></div></div>
+<div><button id="run"></button><p id="status" role="status"></p></div>
+</section>
+</div>
+<section id="answer" class="answer" hidden>
+<div class="line"><h2 data-t="inspect"></h2><a class="mono" id="json" download="SpliceBack-results.json" data-t="save"></a></div>
+<p data-t="spot"></p>
+<div class="reveal">
+<button id="hold"><span data-t="a"></span><span class="mono">175 → 175</span></button>
+<button id="skip"><span data-t="b"></span><span class="mono">229 → 231</span></button>
+</div>
+<p id="detail"></p><p data-t="limit"></p>
+</section>
+</main>
+<footer>
+<div class="line"><div class="exports"><span data-t="download"></span><a id="movie" download="finished.mp4">finished.mp4 ↓</a><a id="source" download="station.mp4">station.mp4 ↓</a></div>
+<a href="https://github.com/spikeyang1030-maker/spliceback" data-t="repo"></a></div>
+<details><summary data-t="note"></summary>
+<p data-t="credit"></p>
+<p><a href="https://commons.wikimedia.org/wiki/File:Video_Codec_Test_station2_1080p25.y4m.webm">Station · Taurus Media Technik</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></p>
+<pre><!--NOTICES--></pre>
+</details>
+</footer>
+<script>
+const data = /*DATA*/;
+const $ = id => document.getElementById(id);
+const video = document.querySelector("video");
+const files = data.media.map(([name,text]) => new File(
+  [Uint8Array.from(atob(text), c => c.charCodeAt(0))],name,{type:"video/mp4"}));
+$("movie").href = video.src = URL.createObjectURL(files[0]);
+$("source").href = URL.createObjectURL(files[1]);
+const copy = {
+  en:{
+    report:"Test report ↗",lab:"Frame lab   /   01",title:"Can you spot the missing frame?",
+    intro:"One frame plays twice. Another is missing. Look for both in this 6.7-second shot.",
+    test:"Find both cuts",how:"Both versions get the same two videos. Only exact source frames count.",
+    old:"Release 0.5.0",new:"Jump check · c953559",idle:"Ready",run:"Run both versions →",again:"Run again ↻",
+    info:"Offline · Chrome or Edge · No uploads",busy:"Matching…",failed:"Could not decode the videos. Try desktop Chrome or Edge.",
+    done:"Pending frames use the edit. They count separately from errors.",pending:"pending",wrong:"wrong",pieces:"pieces",right:"correct",
+    source:"New · source ",review:"Pending",inspect:"Check the answer",save:"JSON ↓",
+    spot:"The edit plan uses zero-based frame numbers. Jump to either cut, then step back and forward.",
+    a:"048 · Repeat",b:"103 · Skip",
+    repeat:"Edit frames 47 and 48 both show frame 175 of the take.",
+    jump:"Edit frames 102 and 103 show frames 229 and 231. Frame 230 is missing.",
+    limit:"This is a selected example. The test report includes missed cuts and wrong links on other edits.",
+    download:"Video files",repo:"Source code ↗",note:"How it works, footage and licenses",
+    credit:"The browser runs the original matching workers in isolation. Only the edited movie and take enter each worker. The page compares their output with the cut list. Silent 720p derivative at 24 fps. Built with OpenAI Codex.",
+    play:"Play",pause:"Pause",back:"Previous frame",next:"Next frame",pos:"Edit frame"
+  },
+  zh:{
+    report:"测试报告 ↗",lab:"逐帧实验   /   01",title:"哪一帧被剪掉了？",
+    intro:"这段 6.7 秒的画面里，有一帧重复播放，另一帧被剪掉了。试着找找看。",
+    test:"找出两个剪点",how:"用同一对视频，按找对的帧数计分。",
+    old:"正式版 0.5.0",new:"跳切检查 · c953559",idle:"等待运行",run:"运行两版程序 →",again:"再测一次 ↻",
+    info:"本机运行 · 支持 Chrome 和 Edge · 不上传视频",busy:"正在匹配…",failed:"视频解析失败，请使用电脑上的 Chrome 或 Edge 重试。",
+    done:"待确认的帧单独统计，不计为误连。",pending:"帧待确认",wrong:"帧错误",pieces:"段",right:"帧正确",
+    source:"新版 · 原片帧 ",review:"待确认",inspect:"核对原始剪辑表",save:"下载结果 ↓",
+    spot:"帧号从 0 开始。点下方的剪点，再用画面下的按钮逐帧前进或后退。",
+    a:"第 48 帧 · 重复",b:"第 103 帧 · 跳过",
+    repeat:"成片第 47、48 帧都用了原片第 175 帧。",
+    jump:"成片第 102、103 帧对应原片第 229、231 帧，中间跳过了第 230 帧。",
+    limit:"这是特意选取的例子。测试报告列出了其他剪辑中漏掉的剪点和接错的帧。",
+    download:"下载视频",repo:"查看源码 ↗",note:"工作原理、素材与许可",
+    credit:"两版匹配程序在浏览器里独立运行，各自只能读到成片和原片。页面用原始剪辑表核对输出。原录像经转换为 720p、24 fps，已去除音轨。由 OpenAI Codex 协助制作。",
+    play:"播放",pause:"暂停",back:"上一帧",next:"下一帧",pos:"成片帧号"
+  }
+};
+let lang = location.hash === "#zh" || (location.hash !== "#en" && navigator.language.startsWith("zh")) ? "zh" : "en";
+let state = "info", results = [], frame = 0;
+function icon(){
+  $("play").querySelector("path").setAttribute("d",video.paused?"M5 2l13 8-13 8z":"M4 3h4v14H4zm8 0h4v14h-4z");
+  $("play").title = $("play").ariaLabel = copy[lang][video.paused?"play":"pause"];
+}
+function cursor(at){
+  frame = Math.max(0,Math.min(159,at));
+  $("pos").value = frame;
+  $("placement").hidden = state!=="done";
+  if(state==="done"){
+    const clip=results[1].edit.segments.find(c=>frame<c.end);
+    $("placement").textContent=clip.match ? copy[lang].source+
+      String(clip.match.sourceStart+frame-clip.start).padStart(3,"0") : copy[lang].review;
+  }
+  $("time").textContent = String(frame).padStart(3,"0")+" / 159";
+  $("hold").setAttribute("aria-pressed",frame===48);
+  $("skip").setAttribute("aria-pressed",frame===103);
+  $("detail").textContent = frame===48 ? copy[lang].repeat : frame===103 ? copy[lang].jump : "";
+}
+function seek(at){
+  video.pause();
+  cursor(at);
+  video.currentTime = (frame+0.5)/24;
+}
+function toggle(){
+  if (!video.paused) video.pause();
+  else {
+    if (frame===159) seek(0);
+    video.play().catch(()=>{ if (video.error) { state="failed"; render(); } });
+  }
+}
+function follow(){
+  if (video.paused) return;
+  cursor(Math.floor(video.currentTime*24));
+  requestAnimationFrame(follow);
+}
+video.onplay = ()=>{ icon(); follow(); };
+video.onpause = icon;
+video.onended = ()=>cursor(159);
+$("pos").oninput = e=>seek(Number(e.target.value));
+$("play").onclick = video.onclick = toggle;
+$("back").onclick = ()=>seek(frame-1);
+$("next").onclick = ()=>seek(frame+1);
+$("hold").onclick = ()=>seek(48);
+$("skip").onclick = ()=>seek(103);
+$("language").onclick = ()=>{
+  lang = lang==="en" ? "zh" : "en";
+  location.hash=lang;
+  render();
+};
+function render(){
+  const w=copy[lang];
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.title="SpliceBack · "+w.title;
+  for(const el of document.querySelectorAll("[data-t]")) el.textContent=w[el.dataset.t];
+  $("language").textContent=lang==="en"?"中文":"EN";
+  for(const id of ["pos","next","back"]) $(id).title=$(id).ariaLabel=w[id];
+  icon(); cursor(frame);
+  $("status").textContent=w[state];
+  $("run").disabled=state==="busy";
+  $("run").textContent=state==="done"?w.again:state==="busy"?w.busy:w.run;
+  $("answer").hidden=state!=="done";
+  document.querySelectorAll(".score").forEach((el,i)=>{
+    const summary=results[i];
+    el.querySelector("strong").textContent=summary?summary.correct+" / 160":"— / 160";
+    el.querySelector("strong").style.color=summary?.pending===160?"var(--orange)":"";
+    const track=el.querySelector(".track");
+    track.replaceChildren();
+    if (!summary) {
+      el.querySelector(".result").textContent=state==="busy"?w.busy:w.idle;
+      return;
+    }
+    const {correct,pending,wrong,edit,pieces}=summary;
+    el.querySelector(".result").textContent=edit.segments.length+" "+w.pieces+" · "+correct+" "+w.right+
+      " · "+pending+" "+w.pending+" · "+wrong+" "+w.wrong;
+    for(const piece of pieces){
+      const block=document.createElement("i");
+      block.style.flex=piece.count;
+      block.className=piece.status;
+      track.append(block);
+    }
+  });
+}
+function match(code){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+    const worker=new Worker(url);
+    const timeout=setTimeout(()=>finish(null),90000);
+    function finish(edit){
+      clearTimeout(timeout);worker.terminate();URL.revokeObjectURL(url);
+      if(edit)resolve(edit);else reject(new Error("Worker failed"));
+    }
+    worker.onmessage=({data})=>{
+      if(data.type==="done")finish(data.edit);
+      else if(data.type==="error")finish(null);
+    };
+    worker.onerror=()=>finish(null);
+    worker.postMessage(files);
+  });
+}
+function score(edit){
+  const result={edit,correct:0,pending:0,wrong:0,pieces:[]};
+  let t=0;
+  for(const {start,end,match} of edit.segments){
+    if(start!==t || end<=start || end>160)throw new Error("Bad range");
+    let previous;
+    for(;t<end;t++){
+      const plan=data.cuts.find(c=>t<c.end);
+      const exact=match && edit.sources.find(x=>x.id===match.sourceId)?.name===plan.source &&
+        match.sourceStart-start===plan.sourceStart-plan.start;
+      const status=!match?"pending":exact?"correct":"bad";
+      result[status==="bad"?"wrong":status]++;
+      if(status!==previous)result.pieces.push({status,count:0});
+      result.pieces.at(-1).count++;
+      previous=status;
+    }
+  }
+  if(t!==160)throw new Error("Incomplete output");
+  return result;
+}
+$("run").onclick=async()=>{
+  if(state==="busy")return;
+  video.pause();
+  if($("json").href)URL.revokeObjectURL($("json").href);
+  results=[];state="busy";render();
+  try {
+    for(const code of data.workers){
+      results.push(score(await match(code)));
+      render();
+    }
+    const report=JSON.stringify({plan:data.cuts,release:results[0],c953559:results[1]},null,2);
+    $("json").href=URL.createObjectURL(new Blob([report],{type:"application/json"}));
+    state="done";seek(48);
+  }catch {state="failed";}
+  render();
+};
+render();
+</script>
+</body>
+</html>
