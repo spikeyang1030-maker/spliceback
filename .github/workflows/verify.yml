@@ -25,6 +25,8 @@ jobs:
       - run: node scripts/verify_recut.mjs
       - run: node scripts/verify_restore.mjs
       - run: node scripts/verify_audio_preview.mjs
+      - name: Recover, trim and export a movie in offline Chrome
+        run: node scripts/verify_cut.mjs
       - run: npm run example
       - uses: actions/setup-python@v6
         with:
@@ -37,6 +39,10 @@ jobs:
           sudo apt-get install --no-install-recommends -y melt
           melt -version
           python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5 imageio-ffmpeg==0.8.2
+      - name: Compare the downloaded MP4s with every original frame
+        run: |
+          python scripts/verify_movie.py .cache/movie/demo.mp4 --extra 48
+          python scripts/verify_movie.py .cache/movie/one-frame.mp4 --extra 1
       - name: Render the sample without the finished video
         run: python scripts/verify_mlt.py
       - name: Keep audio while moving the picture

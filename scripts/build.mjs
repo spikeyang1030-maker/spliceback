@@ -70,3 +70,38 @@ const audio = audioPage.replace("/*CSS*/",()=>audioCSS)
   .replace("/*APP*/",()=>audioScript.replace(/<\/script/gi,"<\\/script"));
 await writeFile("dist/SpliceBack-Audio.html",audio);
 console.log("Built audio workspace (" + (Buffer.byteLength(audio)/1048576).toFixed(2) + " MiB)");
+
+// Cut preview. Reuse the same recovery worker. Only source media and the
+// finished export travel with the page, never the expected edit.
+const [cutApp, renderWorker, cutPage, cutCss] = await Promise.all([
+  bundle("src/cut/app.ts"), bundle("src/cut/render-worker.ts"),
+  read("src/cut/index.html"), read("src/cut/style.css"),
+]);
+async function buildCut(name, clips, field = false) {
+  const credits = field ? await read("docs/camera-credits.txt") : mit;
+  const script = [
+    "const DETECT=" + JSON.stringify(worker) + ";",
+    "const RENDER=" + JSON.stringify(renderWorker) + ";",
+    "const MEDIA=" + JSON.stringify(clips) + ";",
+    "const FIELD=" + JSON.stringify(field) + ";",
+    "const MEDIA_LICENSE=" + JSON.stringify(credits) + ";",
+    cutApp,
+  ].join("\n");
+  const page = field ? cutPage.replace("spliceback/cut/\">","spliceback/cut/camera/\">")
+    .replace("recut/lighthouse.jpg","restore/geese-render.png")
+    .replace("ten-second road trip","ten-second live-action edit") : cutPage;
+  const info = field ? credits + "\n" + notices : notices;
+  const cut = page.replace("/*CSS*/",()=>cutCss)
+    .replace("<!--LICENSES-->",()=>info.replaceAll("&","&amp;").replaceAll("<","&lt;"))
+    .replace("/*APP*/",()=>script.replace(/<\/script/gi,"<\\/script"));
+  await writeFile("dist/"+name,cut);
+  console.log("Built "+name+" ("+(Buffer.byteLength(cut)/1048576).toFixed(2)+" MiB)");
+}
+await buildCut("SpliceBack-Cut.html",demo);
+if(process.argv.includes("--field")) {
+  const names=["crossing.mp4","geese.mp4","skyline.mp4","takeoff.mp4"];
+  const clips=await Promise.all(names.map(async name=>({
+    name,data:(await readFile(".cache/cut-real/"+name)).toString("base64")
+  })));
+  await buildCut("SpliceBack-Camera.html",clips,true);
+}

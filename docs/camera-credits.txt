@@ -1,0 +1,18 @@
+SpliceBack · Camera exercise
+
+The exercises use silent, resized 24 fps versions of these recordings from Wikimedia Commons. The 360p edit uses excerpts from the three 720p files. Credits apply to the camera exercise only.
+
+Shanghai at night · Tomtoom03
+https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm
+
+Takeoff from Kolkata · Shyamal
+https://commons.wikimedia.org/wiki/File:Takeoff_Kolkata.webm
+
+Canada goose family · Packer1028
+https://commons.wikimedia.org/wiki/File:Canada_goose_family.webm
+
+All three recordings are marked CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Exercise source code and instructions
+https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/cut.md

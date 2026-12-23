@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; img-src blob: data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Lost the video project? Change the cut. · SpliceBack</title>
+<meta name="description" content="Extend a shot that was cut short. Recover the timeline from a finished movie and the original footage, then make a new silent MP4 locally.">
+<meta property="og:title" content="Can you add two seconds to a shot after losing the project?">
+<meta property="og:description" content="Use the original takes to change the cut. Try it on a ten-second road trip, right in your browser.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/recut/lighthouse.jpg">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/cut/">
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><nav>
+  <span class="brand"><svg viewBox="0 0 38 32" fill="currentColor" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</span>
+  <span class="local" data-zh="本机处理">Local only</span>
+  <button id="guide" data-zh="使用说明">Guide</button>
+  <button id="lang">中文</button>
+  <a href="https://github.com/spikeyang1030-maker/spliceback" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+</nav></header>
+<main>
+  <section class="lead">
+    <div>
+      <h1 data-zh="工程丢了，镜头还能加长吗？">Lost the project? Extend the shot.</h1>
+      <p id="tagline" data-zh="用成片和原素材找回剪点，把灯塔镜头提前两秒。">Recover a cut from the original takes. Start the lighthouse shot two seconds earlier.</p>
+    </div>
+    <div class="choices"><a id="alternate" href="https://spikeyang1030-maker.github.io/spliceback/cut/camera/" target="_blank" rel="noopener noreferrer"></a>
+      <button id="open" class="stroke" data-zh="用自己的视频">Use my footage</button></div>
+  </section>
+  <div id="problem" role="alert" hidden>
+    <span id="error"></span>
+    <div id="review" hidden>
+      <button id="sendReview" class="stroke" data-zh="保存待复核进度">Save for review</button>
+      <a href="https://spikeyang1030-maker.github.io/spliceback/" target="_blank" rel="noopener noreferrer" data-zh="打开完整版 ↗">Open full editor ↗</a>
+      <p data-zh="在完整版打开进度和原文件。为每段指定原片后保存进度，回到这里连同素材一起选入。进度含文件名和剪点，不含视频。">Open the saved project and media in the full editor. Assign a take to each shot, save again and select that project with your files here. Projects include filenames and cut points but no video.</p>
+      <span id="reviewError"></span>
+    </div>
+    <a id="watch" href="https://spikeyang1030-maker.github.io/spliceback/recut/" data-zh="看两版视频对比 ↗">Watch the comparison ↗</a>
+    <p id="retained"></p>
+  </div>
+  <div id="busy"><strong id="phase" role="status" data-zh="正在从原片中寻找镜头…">Looking for shots in the source footage…</strong><progress id="progress" value="0" max="1"></progress><button id="cancel" data-zh="取消">Cancel</button></div>
+  <article id="desk" hidden>
+    <div class="top">
+      <section class="monitor">
+        <div class="screen">
+          <video id="picture" playsinline muted preload="auto"></video>
+          <span class="flag" id="position"></span>
+          <span id="reveal" hidden data-zh="找回的画面">Recovered footage</span>
+        </div>
+        <div class="transport">
+          <button id="play"></button><input type="range" id="scrub" min="0" max="1" value="0">
+          <time id="time"></time>
+        </div>
+      </section>
+      <section class="edit">
+        <div class="between"><h2 id="current"></h2><button class="link" id="reset" data-zh="重置镜头">Reset shot</button></div>
+        <p id="source"></p>
+        <button class="primary" id="bring"></button>
+        <div class="at"><span data-zh="起点">Start</span><output id="first" for="in"></output></div>
+        <div class="nudge"><button id="inMinus">−</button><input id="in" type="range" min="0" max="1"><button id="inPlus">+</button></div>
+        <div class="at"><span data-zh="终点">End</span><output id="last" for="out"></output></div>
+        <div class="nudge"><button id="outMinus">−</button><input id="out" type="range" min="1" max="2"><button id="outPlus">+</button></div>
+        <div class="lengths" aria-hidden="true">
+          <div><span data-zh="原剪辑">Before</span><i><b id="old"></b></i></div>
+          <div><span data-zh="新剪辑">After</span><i><b id="new"></b></i></div>
+        </div>
+        <p id="guidepost" role="status"></p>
+      </section>
+    </div>
+    <section class="strip">
+      <div class="between"><h2 data-zh="重建的时间线">Recovered timeline</h2><span id="duration" role="status"></span></div>
+      <div id="shots"></div>
+    </section>
+    <div class="actions">
+      <p id="summary"></p>
+      <button class="stroke" id="project" data-zh="导出剪辑工程">Get project</button>
+      <button class="primary" id="render" data-zh="生成静音 MP4">Make silent MP4</button>
+    </div>
+    <p id="limit" hidden></p>
+    <div id="delivery" hidden>
+      <video id="result" controls playsinline muted></video>
+      <div><h2 id="ready"></h2><p id="movie"></p><button id="download" class="primary" data-zh="下载 MP4">Download MP4</button></div>
+    </div>
+  </article>
+  <section class="more">
+    <h2 data-zh="你手里还剩什么？">What files do you still have?</h2>
+    <div>
+      <a href="https://spikeyang1030-maker.github.io/spliceback/"><strong data-zh="成片和一组原素材 ↗">A finished edit and the takes ↗</strong><span data-zh="找回镜头顺序，复核未匹配画面，保留成片混音。">Review uncertain shots, keep the mix and export a timeline.</span></a>
+      <a href="https://spikeyang1030-maker.github.io/spliceback/restore/"><strong data-zh="低清预览和高清原片 ↗">A low-res copy and originals ↗</strong><span data-zh="拖动对比实拍画面，看看能找回哪些细节。">Drag across a night skyline to see what detail comes back.</span></a>
+      <a href="https://spikeyang1030-maker.github.io/spliceback/audio/"><strong data-zh="剪好的音频和原录像 ↗">An edited mix and the video ↗</strong><span data-zh="用成品 MP3 或 WAV 找到原录像里的剪点。">Follow an MP3 or WAV edit back to the camera recording.</span></a>
+    </div>
+  </section>
+  <footer><span data-zh="改剪实验版 · 视频留在本机">Recut preview · Media stays on your device</span><button id="demo" data-zh="重跑示例">Restart demo</button><button id="credits" data-zh="许可">Licenses</button></footer>
+</main>
+<dialog id="files"><form id="pick">
+  <h2 data-zh="从原片改剪">Recut from originals</h2>
+  <p data-zh="请先试一个短片。需要相同的固定帧率、直切和原速，建议 H.264 MP4。视频在本机处理。">Try a short edit first. Use one constant frame rate, straight cuts and normal speed. Start with H.264 MP4. Files stay local.</p>
+  <label><span data-zh="一份成片">Finished movie</span><input id="finished" type="file" accept=".mp4,.mov,.webm" required></label>
+  <label><span data-zh="全部原片，可多选">All original takes</span><input id="takes" type="file" multiple accept=".mp4,.mov,.webm" required></label>
+  <label><span data-zh="可选 · 使用完整版保存的复核进度">Optional · Use a project saved in the full editor</span><input id="session" type="file" accept=".json"></label>
+  <p data-zh="这条快速路径需要每段都找到原片。剪完的静音 MP4 最长两分钟，需要浏览器支持 H.264 编码。工程导出不受两分钟限制。">This shortcut needs a source for every shot. Silent MP4s can run up to two minutes and require a browser with H.264 encoding. Project downloads can be longer.</p>
+  <div class="end"><button class="close" type="button" data-zh="取消">Cancel</button><button class="primary" data-zh="查找剪点">Find the cuts</button></div>
+</form></dialog>
+<dialog id="help"><h2 data-zh="那两秒从哪里来？">Where did the seconds come from?</h2>
+  <p data-zh="页面用一份十秒成片和三份原片重新寻找匹配。挑一个镜头，将起点拖到更早的位置。原片保留了成片里没有的画面。">The page matches a ten-second movie against three source videos. Pick a shot and move its start earlier. That footage exists in the original take.</p>
+  <p data-zh="拖动起点或终点，或按加减键逐帧修剪。预览只播放当前镜头。按「生成静音 MP4」看完整结果，时间线会随修剪移动。音轨不会跟着移动，所以这里仅处理画面。">Drag either endpoint or use the buttons to trim one frame at a time. Preview plays the selected shot. Make a silent MP4 to watch the full sequence. Later shots move with your changes. This tool handles picture only.</p>
+  <p data-zh="最多 128 份原片，成片和原片合计不超过 12 万帧。MP4 输出需要所用原片尺寸相同、宽高为偶数、像素总数不超过 1920×1080，帧率不超过 60，最长 120 秒且不超过 7200 帧。建议使用桌面 Chrome 或 Edge。">Up to 128 takes and 120,000 frames including the finished movie. MP4 requires equal, even source dimensions up to 1920×1080 pixels in area, at most 60 fps, 120 seconds and 7,200 frames. Try desktop Chrome or Edge.</p>
+  <p data-zh="检查每个剪点。重复画面可能误配。刷新会丢失手动更改。导出的工程可在 Shotcut 继续剪，不能导回此页。">Check each cut. Repetitive scenes can match the wrong time. Reloading discards edits. Project files reopen in Shotcut only.</p>
+  <button class="close" data-zh="关闭">Close</button>
+</dialog>
+<dialog id="packing"><h2 id="work"></h2><progress id="meter" max="1" value="0"></progress><button id="stop" data-zh="取消">Cancel</button></dialog>
+<dialog id="package"><h2 data-zh="在 Shotcut 中继续剪">Continue in Shotcut</h2><p id="packageNote"></p>
+  <div class="end"><button class="close" data-zh="返回">Back</button><button id="save" class="primary" data-zh="下载 ZIP">Download ZIP</button></div>
+</dialog>
+<dialog id="licenses"><h2 data-zh="开源许可">Licenses</h2><pre><!--LICENSES--></pre><button class="close" data-zh="关闭">Close</button></dialog>
+<script>/*APP*/</script></body></html>
