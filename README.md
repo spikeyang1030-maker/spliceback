@@ -2,22 +2,22 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [Review timeline](https://spikeyang1030-maker.github.io/spliceback/) · [中文说明](README.zh-CN.md)
+[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18-second demo](https://spikeyang1030-maker.github.io/spliceback/clips/#en) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [中文说明](README.zh-CN.md)
 
-Open the first link in desktop Chrome or Edge. Click **Bring back 2 seconds** and watch the van enter from the left. Try a different start frame, then **Make silent MP4**. Your browser renders the new movie from the takes. No upload or account.
+Open the first link in desktop Chrome or Edge. Turn on the speaker and click **Bring back 2 seconds**. Two taps of the van's horn were sitting in the 48 frames before the cut. [Listen to both versions](https://spikeyang1030-maker.github.io/spliceback/recut/).
 
-<a href="https://spikeyang1030-maker.github.io/spliceback/cut/">
+Choose **MP4 with take audio** to save the whole twelve-second movie. The browser needs H.264 and AAC encoding. You can also make a silent MP4 or choose **Get project → Use audio from the takes** to keep editing in Shotcut. No upload or account.
+
+<a href="https://spikeyang1030-maker.github.io/spliceback/cut/sound/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/cut.png">
     <img alt="Find the lighthouse shot in the original take, bring back 48 frames and render a 12-second MP4" src="docs/tour.gif" width="960">
   </picture>
 </a>
 
-**Can you hear the van?** [Compare the two cuts with sound](https://spikeyang1030-maker.github.io/spliceback/recut/). Two horn taps are hiding in the 48 frames before the cut. In the [sound exercise](https://spikeyang1030-maker.github.io/spliceback/cut/sound/), turn on the speaker and click **Bring back 2 seconds**. Choose **Get project → Use audio from the takes** to keep the sound with the picture in Shotcut. [Get the finished project](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip)
+[SpliceBack 0.5.0](docs/cut.md) handles straight cuts at normal speed. **Review timeline** lets you check where each shot came from. Switch back to **Trim shots** without opening the files again. **Save project** keeps the matches and trims in a [small JSON file](docs/session.md). The demo uses [synthesized sounds](demo/location_sound.py).
 
-In the [0.5.0 preview](docs/cut.md), **Review timeline** and **Trim shots** use the same files in one tab. **Save project** keeps your decisions and trims in a [small JSON file](docs/session.md). **Get project** gives you an editable Shotcut timeline. The preview handles straight cuts and short, silent renders.
-
-[Offline preview ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable 0.4.0 · review only](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/)
+[Download the offline app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [Review a timeline](https://spikeyang1030-maker.github.io/spliceback/) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/)
 
 **Already edited the podcast?** [Cut the video to your MP3 or WAV →](https://spikeyang1030-maker.github.io/spliceback/audio/) This separate preview matches sound from one camera recording, entirely in the browser.
 
@@ -73,6 +73,7 @@ Independent readers checked OTIO and FCP 7 XML. Imports into Premiere Pro and Re
 
 - **One video track, straight cuts, normal speed.** All files must share one constant frame rate and start at timestamp zero. Repeated shots, reordered footage and jumps inside a take are supported.
 - **MP4, MOV and WebM** depend on the browser's native decoders. Try H.264 MP4 first. Up to 128 source files and 120,000 total frames including the finished video, about 83 minutes combined at 24 fps.
+- **Trimmed MP4.** Render up to 120 seconds locally at the resolution of the takes. To include their sound, each take used needs one continuous mono or stereo AAC-LC track at 44.1 or 48 kHz. [Limits and synchronization tests](docs/cut.md#export-a-movie-with-take-audio)
 - **Optional finished mix.** MLT and OTIO can reference one continuous, aligned mono or stereo AAC-LC track from the finished MP4 or MOV. Keep the finished video available. Voices, music and sound effects stay together. [Requirements and sync checks](docs/export.md#keep-the-finished-mix)
 - The project does not recreate effects, transitions, retiming, source timecode or layers. Identical takes, static scenes, one- or two-frame inserts, crops and heavy grading are difficult. Even high similarity can be wrong.
 

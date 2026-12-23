@@ -28,9 +28,9 @@ the boundaries, source or in point of a trimmed shot triggers a warning
 before its trims are discarded. Other shots keep their adjustments.
 
 The player starts muted each time you open a project. In trimming mode,
-enable source audio for each Shotcut export where you want it. The app checks audio
-timing again. To export the finished soundtrack, select it in the export
-dialog. Neither setting is stored in the project. Saved sample reviews from
+choose **MP4 with take audio** or enable source audio for a Shotcut export.
+The app checks the timing again. To export the finished soundtrack, select it in the export
+dialog. Audio choices stay out of the project file. Saved sample reviews from
 0.2.0 reopen with their original silent reference.
 
 The project preserves cuts, manual in points, automatic matches, unresolved
@@ -70,9 +70,9 @@ two seconds at the start at 24 fps. The adjusted shot must contain at least
 one frame and fit inside its take. Both counts must be zero for a shot
 without a linked take. The playhead still refers to the finished video.
 
-The preview writes version 1 whenever all adjustments are zero. It reads
+SpliceBack 0.5.0 writes version 1 whenever all adjustments are zero. It reads
 both versions. SpliceBack 0.4.0 cannot open version 2 files. Keep the
-[offline preview](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip)
+[offline editor](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip)
 with your media if you need to resume a recut offline.
 
 Choosing **Use the finished export → Apply to shot** saves the shot as

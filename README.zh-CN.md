@@ -2,17 +2,19 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [复核时间线](https://spikeyang1030-maker.github.io/spliceback/) · [English](README.md)
+[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18 秒演示](https://spikeyang1030-maker.github.io/spliceback/clips/#zh) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [English](README.md)
 
-用桌面版 Chrome 或 Edge 打开实拍练习。点「**加回两秒**」，看雁群从哪里走来。你可以再把起点挪一帧，然后点「**生成静音 MP4**」。浏览器会用 720p 原片把整部短片重新剪出来，视频留在本机。
+用桌面版 Chrome 或 Edge 打开第一个链接。点扬声器，再点「**加回两秒**」。小车驶上桥时能听到两声喇叭，原来它们藏在起点之前的 48 帧里。[开声对比两版](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
-[![第 03 段的起点提前到了第 44 帧，整片从 10 秒变为 12 秒](docs/camera-cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
+点「**生成原声 MP4**」，就能在本机保存完整的 12 秒短片。浏览器需要支持 H.264 和 AAC 编码。也可以生成静音版，或点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 里继续剪。示例音效由程序合成。
 
-**剪掉的两秒里，藏着两声喇叭。** [用手机听两版差别](https://spikeyang1030-maker.github.io/spliceback/recut/)。想自己动手，打开[有声练习](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)，点扬声器，再点「加回两秒」。点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 里继续剪，声音会跟着镜头移动。示例音效由程序合成。[下载有声工程和原片](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip)
+[![找回灯塔镜头，把起点提前 48 帧并导出带原声的十二秒短片](docs/cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)
 
-[0.5.0 预览版](docs/cut.md)适合直切短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。点「导出剪辑工程」可在 Shotcut 里继续剪。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
+[SpliceBack 0.5.0](docs/cut.md) 适合原速、直切的短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。
 
-[新版离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [0.4.0 稳定版，仅复核](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/)
+[下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [复核时间线](https://spikeyang1030-maker.github.io/spliceback/) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/)
+
+想试实拍素材，可以[把雁群过马路的镜头加长两秒](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)。这组三份原片没有声音，点「生成静音 MP4」即可导出 720p 版本。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
 
 **播客的声音剪好了，视频还没剪？** [试试用成品 MP3 或 WAV 找回画面剪点 →](https://spikeyang1030-maker.github.io/spliceback/audio/) 这是单独的实验版，文件留在本机。
 
@@ -77,7 +79,9 @@ OTIO 和 FCP 7 XML 已用独立读取器验证。Premiere Pro 和达芬奇的实
 
 适合**相同固定帧率、原速播放、直接切换镜头的单视频轨道**。支持乱序、重复使用素材和同一文件内部跳剪。各视频的时间戳需要从零开始。浏览器需能解码对应的 MP4、MOV 或 WebM 文件，优先尝试 H.264 MP4。
 
-如需保留声音，成片须为普通非分片 MP4 或 MOV，只有一条与画面同步、连续的单声道或立体声 AAC-LC 音轨，采样率为 44.1 或 48 kHz。MLT 和 OTIO 会引用成片中的整段声音，请保留成片文件。试听和导出分别控制，默认关闭。重新剪辑后请复核声画同步。[声音测试](docs/export.md#keep-the-finished-mix)
+浏览器直接生成的 MP4 最长 120 秒，最多 7200 帧，帧率不超过 60。原片须同尺寸，宽高为偶数，像素总数不超过 1920×1080。若需要同期声，每段用到的原片须有一条与画面对齐的单声道或立体声 AAC-LC 音轨，采样率为 44.1 或 48 kHz。[生成原声 MP4 的测试](docs/cut.md#export-a-movie-with-take-audio)
+
+如需按原时长保留成片配乐，成片须为普通非分片 MP4 或 MOV，只有一条与画面同步、连续的单声道或立体声 AAC-LC 音轨，采样率为 44.1 或 48 kHz。MLT 和 OTIO 会引用成片中的整段声音，请保留成片文件。试听和导出分别控制，默认关闭。重新剪辑后请复核声画同步。[声音测试](docs/export.md#keep-the-finished-mix)
 
 上限为 128 份原素材。成片与素材合计最多 12 万帧，按每秒 24 帧计算约为 83 分钟。无法分离人声和配乐，也不能还原字幕轨、转场、变速、特效和多轨结构。大幅裁切、调色、静止画面和一两帧的插入镜头可能无法准确判断。
 

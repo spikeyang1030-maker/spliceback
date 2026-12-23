@@ -159,7 +159,8 @@ README = """SpliceBack · 公路旅行 / Road trip
 
 解压这个素材包，保留所有文件名。在支持原片同期声的 SpliceBack 改剪页中操作。
 1. 选「用自己的视频」，将 reference.mp4 作为成片，其余三个 MP4 作为原片。
-2. 选镜头 05 → 加回两秒 → 导出剪辑工程 → 勾选「使用原片同期声」→ 下载 ZIP。
+2. 选镜头 05 → 加回两秒。浏览器支持 AAC 编码时，可以点「生成原声 MP4」并下载成片。
+   如需在 Shotcut 中继续剪，请点「导出剪辑工程」，勾选「使用原片同期声」并下载 ZIP。
 3. 将下载的 recut.mlt 解压到这三个原片旁边，用 Shotcut 打开它。
    在 12 秒时间线的第 8 秒附近，房车驶上灯塔前的桥，轻按两声喇叭。
    恢复原始起点再导出同样的有声工程，就只剩桥上的行车声和海浪声。
@@ -171,8 +172,9 @@ Unzip this kit and keep the filenames. Use a version of SpliceBack that supports
 audio from the takes. Follow these steps in the cut editor.
 1. Choose Use my footage. Load reference.mp4 as the finished edit and the other
    three MP4 files as the original takes.
-2. Select shot 05 → Bring back 2 seconds → Get project → check Use audio from
-   the takes → Download ZIP.
+2. Select shot 05 → Bring back 2 seconds. If your browser can encode AAC,
+   choose MP4 with take audio → Download MP4. To continue editing in Shotcut,
+   choose Get project → check Use audio from the takes → Download ZIP.
 3. Extract recut.mlt beside the three takes and open it in Shotcut. Listen for
    two light taps of the camper horn around 8 seconds into the 12-second edit.
    Restore the original start and export again with take audio to hear just

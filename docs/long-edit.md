@@ -57,14 +57,14 @@ startup, export and rendering are excluded. Other workloads were running.
 [Download the exercise · 11.5 MB](https://spikeyang1030-maker.github.io/spliceback/SpliceBack-Review.zip) and unzip it. In the [online editor](https://spikeyang1030-maker.github.io/spliceback/), select **Open footage**. Use `finished.mp4` as the edit and both `turbines.mp4` and `clock.mp4` as the takes. Recover the timeline. Click **Review** on the first shot and compare the frames at both ends.
 
 On our test machine both editors split the three shots into five pending
-segments. In 0.4.0 none of the five first choices was correct. In the new
-preview all five were correct. The first two start at turbine frames 227 and
+segments. In 0.4.0 none of the five first choices was correct. In version
+0.5.0 all five were correct. The first two start at turbine frames 227 and
 248, the clock starts at 159, and the last two start at turbine frames 104
 and 121. **Apply & next** accepts one choice at a time. Use **Apply to shot**
 for the last one. Choose **Trim shots** in the same tab. On shot 03, click
 **Bring back 2 seconds**. The clock should now start at frame 111. Choose
 **Save project → Download project** and close the tab. In the
-[recut preview](https://spikeyang1030-maker.github.io/spliceback/cut/),
+[trim editor](https://spikeyang1030-maker.github.io/spliceback/cut/),
 open **Use my footage** with that JSON and the same three videos. The
 reopened edit should still be ten seconds long, ready to render at 720p.
 

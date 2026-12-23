@@ -21,11 +21,20 @@ The camera example uses a 360p edit and silent 720p source videos. The browser d
 
 1. In the sound exercise, click the speaker by **Play shot**. Play the lighthouse shot once. You can hear the van and the surf.
 2. Choose **Bring back 2 seconds**. The new shot begins at frame 14. Listen for the horn taps in those extra frames. In the twelve-second movie they start at 8.125 s and about 8.583 s.
-3. Choose **Get project → Use audio from the takes → Download ZIP**. Unzip everything into one directory, then open `recut.mlt` in Shotcut. Each clip on V1 uses one source range for both sound and picture. The finished movie and its music are absent. [Download this project with the three takes](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip).
+3. Choose **MP4 with take audio** to render the entire movie. Press play to listen, then choose **Download MP4**. The van, wind and surf come from the takes. Music from the old edit stays out.
+4. To continue in Shotcut, choose **Get project → Use audio from the takes → Download ZIP**. Unzip everything into one directory, then open `recut.mlt` in Shotcut. Each clip on V1 uses one source range for both sound and picture. The finished movie and its music are absent. [Download this project with the three takes](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-horn.zip).
 
-The speaker controls preview only. Every export starts with source audio off. To offer the option, SpliceBack checks each used take for a single AAC-LC mono or stereo track at 44.1 or 48 kHz with timing that covers the picture. If a track fails the checks, you can still export a picture-only project. Listen at each cut for abrupt changes in background sound. The checks cannot tell whether a recording was already out of sync.
+The speaker controls preview only. **Make silent MP4** and the Shotcut checkbox are separate choices. To offer the option, SpliceBack checks each used take for a single AAC-LC mono or stereo track at 44.1 or 48 kHz with timing that covers the picture. If a track fails the checks, you can still export a picture-only project. Listen at each cut for abrupt changes in background sound. The checks cannot tell whether a recording was already out of sync.
 
 [Download all four input files](https://spikeyang1030-maker.github.io/spliceback/cut/sound/SpliceBack-Sound.zip) to repeat the recovery with **Use my footage**. The files have the same names as the silent road trip takes. Keep the two sets separate. To resume a built-in sound exercise, select the saved JSON in the sound exercise itself.
+
+## Export a movie with take audio
+
+Direct export uses your browser’s H.264 and AAC-LC encoders. We tested both in Chrome and Edge on Windows. Availability depends on the browser and operating system. If the browser cannot encode AAC or verify the timing, it offers the silent export and the Shotcut workflow. It never substitutes a silent download for the audio you requested.
+
+The renderer decodes the selected parts of each take, converts 44.1 kHz to 48 kHz and copies mono to both sides of a stereo track. It rounds cumulative edit boundaries to samples so hundreds of short shots do not accumulate rounding errors. The resampler keeps the fractional part of each in point and stops at the cut. The soundtrack for a two-minute edit takes about 44 MiB of working memory before compression.
+
+The browser encodes one continuous track. Two short signals in a separate test encode measure the platform’s delay. They are never part of the movie. The renderer gives the decoder one packet of preroll, skips it with an MP4 edit list and shortens the last packet’s presentation duration to match the cut. [Sample selection](../src/take-pcm.ts) · [Timing](../src/core/aac-timing.ts) · [AAC encoding](../src/encode-takes.ts)
 
 ## Use your own footage
 
@@ -37,7 +46,7 @@ Before reloading, choose **Save project → Download project**. To [resume](sess
 
 - Use straight cuts at normal speed, one constant frame rate and starting timestamps of zero. Start with H.264 MP4. File support depends on your browser. Allow up to 128 takes and 120,000 frames total including the movie.
 - The MP4 encoder needs WebCodecs H.264 support. All used takes must share even dimensions with at most 1920 × 1080 pixels in area. Stay within 60 fps, 120 seconds and 7,200 frames. Output is assembled in memory. Use the project download for longer edits or if encoding is unavailable.
-- The in-browser MP4 is silent. The Shotcut project can carry source audio. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
+- The browser and Shotcut can both use the takes’ own sound. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
 - Similar frames can produce a wrong match. In a separate test with a slowly changing clock face, the correct start was missing from the first four candidates. Inspect repeated motions and static shots manually. In a [longer test](long-edit.md), 42 of 72 shots matched exactly at 360p and 63 at 720p.
 
 ## What we checked
@@ -51,7 +60,7 @@ Each exercise embeds the four videos. The matching worker receives no answer key
 
 In both runs the movie went from 240 to 288 frames at 24 fps. In the street crossing, output frames 107 through 154 came from source frames 44 through 91. The final skyline shot moved later by exactly 48 frames.
 
-- **Browser export.** We checked every presentation timestamp. In the road trip, all 288 frames had the expected closest match by full-resolution luma among 504 source frames. A separate one-frame extension passed the same check for all 241 frames. In the street crossing, all 288 grayscale thumbnails at 160 × 90 had the expected unique nearest match among 852 source thumbnails.
+- **Browser export.** We checked every presentation timestamp. In the road trip, all 288 frames had the expected closest match by full-resolution luma among 504 source frames. In a separate one-frame extension we deliberately dropped one decoded frame. The renderer detected the gap, reopened the source at the missing frame and passed the same check for all 241 pictures. In the street crossing, all 288 grayscale thumbnails at 160 × 90 had the expected unique nearest match among 852 source thumbnails.
 - **Shotcut project.** We extracted each browser ZIP into an empty directory and rendered the unchanged MLT project with Shotcut's command-line renderer on Windows. Both 12-second movies passed the respective frame checks. This exercise tests the renderer. It does not test interactive editing in Shotcut.
 
 These are small, reproducible examples built from known takes. See the [larger evaluation](long-edit.md) for the limits of automatic recovery.
@@ -88,6 +97,25 @@ melt -silent recut.mlt -consumer avformat:render.mp4 vcodec=libx264 crf=0 preset
 ```
 
 ### Verify the sound and the picture
+
+The [browser test](../scripts/verify_browser_sound.py) uses offline Chrome and downloads the actual MP4s. PyAV checks the source and frame number of every picture. FFmpeg decodes both audio channels for comparison with the original takes, including the first and last 256 samples. There are four cases.
+
+| Download | Pictures | Samples per channel at 48 kHz | Sound check |
+| --- | ---: | ---: | --- |
+| Original bridge shot | 240 | 480,000 | Neither horn tap |
+| Extended shot | 288 | 576,000 | Both taps at the restored positions |
+| 30000/1001 fps | 300 | 480,480 | Independent noise on left and right |
+| 44.1 kHz mono with 48 kHz stereo | 288 | 576,000 | Two rates, including a half-sample in point |
+
+The two noise tests also require zero whole-sample lag in every frame window relative to the rounded source and output cut boundaries. The test covers cancellation, retry, playback, switching to silent export and a worker with no AAC encoder. To repeat it, use the dependencies above and run the following commands. The last command requires a native AAC encoder. Without `--require-aac`, a browser that reports no encoder must pass the fallback checks and prints a skip for sound downloads.
+
+```sh
+python -m pip install imageio-ffmpeg==0.8.2
+python scripts/verify_mix.py make .cache/mix
+python demo/location_sound.py
+npm run build -- --sound
+python scripts/verify_browser_sound.py --require-aac
+```
 
 The [desktop test](https://github.com/spikeyang1030-maker/spliceback/actions/runs/51444308163) uses independent calibration signals for the left and right channels. Both Linux Shotcut packages in the test (24.04.01 and 26.11.15) split V1 at frame 24, saved, quit, reopened and split it again at frame 264. They saved seven clips carrying their own sound. We rendered the saved timelines with MLT on Linux and again on Windows with the corresponding local test files. All 288 pictures matched. For each channel we compared each of the 288 audio windows to the matching source and measured zero samples of delay at 24 fps.
 
