@@ -8,15 +8,19 @@ export const show = (id: string, visible: boolean) => { el(id).hidden = !visible
 
 let chinese = navigator.language.startsWith("zh");
 export function t(en: string, zh: string) { return chinese ? zh : en; }
-export function translate(toggle = false) {
+export function translateLabels(toggle = false) {
   if (toggle) chinese = !chinese;
   document.documentElement.lang = t("en", "zh-CN");
-  document.title = t("SpliceBack · Recover a video timeline", "SpliceBack · 找回剪辑时间线");
   write("lang", t("中文", "EN"));
   for (const item of document.querySelectorAll<HTMLElement>("[data-zh]")) {
     item.dataset.en ??= item.textContent!;
     item.textContent = t(item.dataset.en, item.dataset.zh!);
   }
+}
+
+export function translate(toggle = false) {
+  translateLabels(toggle);
+  document.title = t("SpliceBack · Recover a video timeline", "SpliceBack · 找回剪辑时间线");
   for (const [id,en,zh] of [
     ["prev","Previous frame","上一帧"], ["next","Next frame","下一帧"],
     ["scan","Inspect source frame","查看原素材帧"], ["playhead","Timeline frame","成片帧"],

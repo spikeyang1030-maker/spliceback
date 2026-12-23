@@ -174,9 +174,22 @@ ${items.join("\n")}
 `;
 }
 
+export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSize = false): string {
+  return mlt(edit, mediaRoot, includeMix ? "videoWithMix" : "video", originalSize);
+}
+
+/** A finished audio file supplies A1 only. Unresolved picture stays blank. */
+export function toAudioMlt(edit: Edit, mediaRoot = ""): string {
+  const { reference, sources } = edit;
+  if (sources.length !== 1 || sources[0].width !== reference.width ||
+      sources[0].height !== reference.height) throw new Error("DATA");
+  return mlt(edit, mediaRoot, "audioConform", false);
+}
+
 /** MLT uses inclusive out points and plain filesystem paths. Each entry
  * trims a reusable, full-length source chain, preserving the handles. */
-export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSize = false): string {
+function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "audioConform", originalSize: boolean) {
+  const includeMix = mode !== "video";
   const list = cuts(edit);
   const folder = localFolder(mediaRoot);
   const {frameCount, fps} = edit.reference;
@@ -187,7 +200,12 @@ export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSi
   const ratio = gcd(width,height);
   const id = new Map<string,string>();
   const chains:string[] = [], bin:string[] = [], entries:string[] = [];
-  for (const {clip,input,output} of list) {
+  for (const {clip,input,output,status} of list) {
+    if (mode === "audioConform" && status !== "matched") {
+      if (status === "kept") throw new Error("DATA");
+      entries.push('    <blank length="' + (output-input) + '"/>');
+      continue;
+    }
     if (!id.has(clip.id)) {
       if (clip.name.includes(":")) throw new Error("NAME");
       const key = "chain" + id.size;

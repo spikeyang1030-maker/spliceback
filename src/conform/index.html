@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Turn an edited MP3 or WAV and the original camera video into an editable Shotcut timeline. Offline, with no transcript or upload.">
+<title>SpliceBack · Audio to video</title>
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><nav>
+  <strong class="brand"><svg width="32" height="28" viewBox="0 0 38 32" fill="currentColor" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</strong>
+  <span class="preview" data-zh="声音实验版">Audio preview</span>
+  <span class="local" data-zh="只在本机处理">Local only</span>
+  <button class="link" id="guide" data-zh="说明">Guide</button>
+  <button class="link" id="lang">中文</button>
+  <a href="https://github.com/spikeyang1030-maker/spliceback" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+</nav></header>
+<main>
+  <section class="headline">
+    <div><h1 data-zh="跟着成品音频剪视频">Cut video to your audio edit</h1>
+      <p data-zh="只要剪好的声音和带同期声的原录像，就能找回画面剪点。">Find the picture cuts from a finished mix and the original camera recording.</p>
+    </div>
+    <div class="buttons"><button id="open" data-zh="选择文件">Open files</button><button class="primary" id="export" disabled data-zh="导出工程">Export project</button></div>
+  </section>
+  <div id="alert" role="alert" hidden></div>
+  <section id="busy" hidden><strong id="phase" role="status"></strong><progress id="progress" max="1"></progress><button id="stop" data-zh="取消">Cancel</button></section>
+  <div id="result" hidden>
+    <section class="top">
+      <div class="monitor">
+        <div class="screen"><video id="screen" muted playsinline preload="auto"></video>
+          <div id="blank" hidden data-zh="这段没有匹配的画面">No picture assigned</div>
+        </div>
+        <div class="transport">
+          <button id="play" class="primary"></button>
+          <button id="prev" class="step">−1</button><button id="next" class="step">+1</button>
+          <span id="time"></span>
+          <span class="spacer"></span><span id="rate"></span>
+        </div>
+        <audio id="mix" preload="auto"></audio>
+      </div>
+      <div class="panel">
+        <div class="panelTitle"><h2 data-zh="画面剪点">Picture cuts</h2><span id="summary"></span></div>
+        <div class="row labels"><span>#</span><span data-zh="音频位置">Mix time</span><span data-zh="原片位置">Camera in</span><span data-zh="时长">Length</span></div>
+        <div id="rows" role="group"></div>
+        <div class="tools">
+          <div class="buttons"><button id="adjust" data-zh="调整入点">Adjust in</button><button id="split" data-zh="从这里切开">Split here</button><button id="undo" class="link" data-zh="撤销">Undo</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="map">
+      <div class="mapHeader"><h2 data-zh="画面与声音">Edit map</h2><span id="status"></span></div>
+      <div class="drawing"><div class="keys">
+        <div><b data-zh="原录像">Camera</b><small id="long"></small></div>
+        <div><b data-zh="成品音频">Mix</b><small id="short"></small></div>
+      </div><div class="graph"><canvas id="diagram"></canvas>
+      <input type="range" min="0" max="1" value="0" id="seek" aria-label="Mix playhead"></div></div>
+      <div class="note"><span id="info"></span><button class="link" id="gap" hidden data-zh="下一处空白">Next gap</button></div>
+    </section>
+  </div>
+  <footer><span data-zh="实验版 · 交付前请逐段核对">Preview build · Check every cut before delivery</span><button class="link" id="demo" data-zh="重新运行示例">Run example again</button><button id="credits" class="link" data-zh="许可">Licenses</button></footer>
+</main>
+<dialog id="files"><form id="pick">
+  <h2 data-zh="匹配一份录像和一份音频">Match one recording to one mix</h2>
+  <p data-zh="两份文件须有共同的声音，原速，每份最长一小时。打开新文件会替换当前剪辑。">Use the same performance at normal speed, up to one hour per file. Opening a new edit replaces current changes.</p>
+  <label><span data-zh="原录像 · 固定帧率 MP4 或 MOV，带一条 AAC-LC 原声">Camera · Constant-rate MP4 or MOV with one AAC-LC track</span><input type="file" id="cameraFile" accept=".mp4,.mov" required></label>
+  <label><span data-zh="剪好的声音 · MP3 或 PCM WAV">Edited sound · MP3 or PCM WAV</span><input type="file" id="mixFile" accept=".mp3,.wav" required></label>
+  <div class="buttons"><button type="button" class="close" data-zh="取消">Cancel</button><button class="primary" data-zh="查找剪点">Find cuts</button></div>
+</form></dialog>
+<dialog id="trim"><form id="set">
+  <h2 id="cutTitle"></h2><label><span data-zh="原片起点帧号，从 0 开始">Camera in point, in frames from zero</span><input type="number" step="1" min="0" id="sourceIn" required></label>
+  <p id="limits"></p><div class="buttons"><button type="button" id="clear" data-zh="留空">Leave blank</button><button type="button" class="close" data-zh="取消">Cancel</button><button class="primary" id="apply" data-zh="应用">Apply</button></div>
+</form></dialog>
+<dialog id="download"><h2 data-zh="在 Shotcut 里接着剪">Keep editing in Shotcut</h2>
+  <p id="exportText"></p><p id="exportGaps"></p>
+  <p data-zh="原录像在 V1 静音。A1 保留整条成品音频，导入后请检查口型。">V1 uses the camera picture with its sound muted. A1 keeps the full mix. Check lip sync after opening.</p>
+  <div class="buttons"><button class="close" data-zh="返回">Back</button><button class="primary" id="save"></button></div>
+</dialog>
+<dialog id="help"><h2 data-zh="用共同声音找画面">Match the same sound</h2>
+  <p data-zh="播客先剪好了声音？选原始录像和剪好的 MP3 或 WAV。浏览器用声音定位，文件留在本机，不用转录或下载模型。">Already edited a podcast? Choose the camera recording and the final MP3 or WAV. Your browser uses shared sound to find the cuts. No upload, transcript or model download is needed.</p>
+  <p data-zh="示例把十秒配乐剪成了四段。上排是原录像，下排是成品音频。点选片段播放，左右键逐帧，空格播放或暂停。「调整入点」只移动画面。">The demo shortens ten seconds of music to four excerpts. Follow the colored links from the original recording to the mix. Select a row, step with the arrow keys or press Space to play. Adjusting the in point moves only the picture.</p>
+  <p data-zh="仅支持桌面版 Chrome 或 Edge，单机位，单声道或双声道。静音、循环、背景音乐、独立录制、变速或重录可能导致错配。试听时画面跳转可能有延迟。请核对每个剪点。">Use desktop Chrome or Edge, one camera and mono or stereo audio. Silence, loops, backing music, separate clocks, speed changes or new recordings can cause mistakes. Preview video can lag during seeks. Verify all edits.</p>
+  <button class="close" data-zh="关闭">Close</button>
+</dialog>
+<dialog id="licenses"><h2 data-zh="开源许可">Licenses</h2><pre><!--LICENSES--></pre><button class="close" data-zh="关闭">Close</button></dialog>
+<script>/*APP*/</script></body></html>

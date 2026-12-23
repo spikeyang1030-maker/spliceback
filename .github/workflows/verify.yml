@@ -24,6 +24,7 @@ jobs:
       - run: npm run test:browser
       - run: node scripts/verify_recut.mjs
       - run: node scripts/verify_restore.mjs
+      - run: node scripts/verify_audio_preview.mjs
       - run: npm run example
       - uses: actions/setup-python@v6
         with:
@@ -49,3 +50,9 @@ jobs:
           python scripts/verify_size.py make .cache/size
           node scripts/verify_size.mjs .cache/size --pack
           python scripts/verify_size.py check .cache/size
+      - name: Cut the camera recording to an edited MP3
+        run: |
+          mkdir -p .cache/voice-example
+          cp demo/reference.mp4 demo/last-light.mp3 .cache/voice-example/
+          node --experimental-strip-types scripts/verify_audio_recut.mjs
+          python scripts/verify_audio_recut.py check .cache/voice-example

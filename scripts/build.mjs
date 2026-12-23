@@ -53,3 +53,20 @@ await Promise.all([
   writeFile("dist/SpliceBack-demo.zip", zip),
 ]);
 console.log("Built self-contained app (" + (Buffer.byteLength(html)/1048576).toFixed(2) + " MiB)");
+
+const [audioApp, audioWorker, audioPage, audioCSS, mp3] = await Promise.all([
+  bundle("src/conform/app.ts"), bundle("src/audio-worker.ts"), read("src/conform/index.html"),
+  read("src/conform/style.css"), readFile("demo/last-light.mp3"),
+]);
+const media = [demo[0], {name:"last-light.mp3", data:mp3.toString("base64")}];
+const audioScript = [
+  "const AUDIO_WORKER=" + JSON.stringify(audioWorker) + ";",
+  "const EXAMPLE=" + JSON.stringify(media) + ";",
+  "const MEDIA_LICENSE=" + JSON.stringify(mit) + ";",
+  audioApp,
+].join("\n");
+const audio = audioPage.replace("/*CSS*/",()=>audioCSS)
+  .replace("<!--LICENSES-->",()=>notices.replaceAll("&","&amp;").replaceAll("<","&lt;"))
+  .replace("/*APP*/",()=>audioScript.replace(/<\/script/gi,"<\\/script"));
+await writeFile("dist/SpliceBack-Audio.html",audio);
+console.log("Built audio workspace (" + (Buffer.byteLength(audio)/1048576).toFixed(2) + " MiB)");
