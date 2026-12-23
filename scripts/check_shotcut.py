@@ -1,4 +1,4 @@
-"""Check the demo's restored.mlt after zero, one or two V1 splits in Shotcut.
+"""Check restored.mlt or short.mlt after zero, one or two V1 splits in Shotcut.
 
 Inspect timeline references only. The original MLT omits the sample rate,
 so audio_hz is null unless the editor has written that metadata.
@@ -11,7 +11,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = json.loads((ROOT / "demo/manifest.json").read_text("utf-8"))
 CUTS, FPS = PLAN["cuts"], PLAN["fps"]
-COUNT = CUTS[-1]["end"]
+SOURCE_FRAMES = CUTS[-1]["end"]
+# Half-open source ranges in reference.mp4, shared with the render verifier.
+SHORT_SPANS = ((0, 42), (56, 92), (112, 141), (184, 239))
 
 
 def require(condition, message):
@@ -31,7 +33,21 @@ def properties(node):
     return {p.attrib["name"]: p.text or "" for p in node.findall("property")}
 
 
-def check(root, splits):
+def check(root, splits, *, short=False):
+    require(splits in (0, 1, 2), "Expected zero, one or two splits")
+    if short:
+        spans = [(PLAN["reference"], a, b) for a, b in SHORT_SPANS]
+        audio_source, audio_index = "last-light.mp3", "0"
+    else:
+        spans = [(c["source"], c["sourceStart"], c["sourceStart"] + c["end"] - c["start"])
+                 for c in CUTS]
+        audio_source, audio_index = "proxy.mp4", "1"
+    expected, original = [], []
+    for source, start, stop in spans:
+        original.append(len(expected))
+        expected.extend((source, i) for i in range(start, stop))
+    count = len(expected)
+
     profile = root.find("profile")
     require(profile is not None, "Missing project profile")
     size = [int(profile.attrib[k]) for k in ("width", "height")]
@@ -43,9 +59,10 @@ def check(root, splits):
     nodes = {n.get("id"): n for n in root if "id" in n.attrib}
     tractor, = root.findall("tractor")
     require(frame(tractor.get("in", "0")) == 0 and
-            frame(tractor.get("out", str(COUNT - 1))) == COUNT - 1,
+            frame(tractor.get("out", str(count - 1))) == count - 1,
             "Unexpected timeline range")
     tracks = {}
+    video_muted = False
     # Follow active tracks only. The project bin also lists all the media.
     for index, track in enumerate(tractor.findall("track")):
         playlist = nodes[track.attrib["producer"]]
@@ -68,6 +85,8 @@ def check(root, splits):
         hide = track.get("hide", "")
         require(hide in (("", "audio") if video else ("video",)), f"Unexpected {name} hide={hide}")
         tracks[name] = entries
+        if video:
+            video_muted = hide == "audio"
 
     def clip(entry):
         node = nodes[entry.attrib["producer"]]
@@ -78,32 +97,33 @@ def check(root, splits):
         source = props["resource"].replace("\\", "/").split("/")[-1]
         start = frame(entry.get("in", "0"))
         stop = frame(entry.attrib["out"]) + 1  # MLT out is inclusive.
-        require(0 <= start < stop <= COUNT, f"Invalid range on {source}")
+        require(0 <= start < stop <= SOURCE_FRAMES, f"Invalid range on {source}")
         return source, start, stop, props
 
-    require(len(tracks["V1"]) == len(CUTS) + splits, "Unexpected V1 entry count")
-    expected = [(c["source"], c["sourceStart"] + i)
-                for c in CUTS for i in range(c["end"] - c["start"])]
+    require(len(tracks.get("V1", [])) == len(spans) + splits, "Unexpected V1 entry count")
     actual, starts = [], []
     for entry in tracks["V1"]:
         source, start, stop, props = clip(entry)
         require(props.get("video_index", "0") == props.get("vstream", "0") == "0",
                 f"Wrong video stream on {source}")
+        if short and not video_muted:
+            # reference.mp4 has camera audio. Check every chain, including split copies.
+            selectors = {props[k] for k in ("audio_index", "astream") if k in props}
+            require(selectors == {"-1"}, "V1 audio is not muted")
         starts.append(len(actual))
         actual.extend((source, i) for i in range(start, stop))
-    require(len(actual) == COUNT, f"V1 has {len(actual)} frames")
+    require(len(actual) == count, f"V1 has {len(actual)} frames")
     for i, (got, wanted) in enumerate(zip(actual, expected, strict=True)):
         require(got == wanted, f"V1 frame {i} expected {wanted}, got {got}")
-    original = {c["start"] for c in CUTS}
     extra = [i for i in starts if i not in original]
     require(len(extra) == splits, "An original cut is missing")
-    for i, cut in zip(extra, (CUTS[0], CUTS[-1])):
-        require(cut["start"] < i < cut["end"], f"Unexpected split at frame {i}")
+    for i, (a, b) in zip(extra, ((0, original[1]), (original[-1], count))):
+        require(a < i < b, f"Unexpected split at frame {i}")
 
-    require(len(tracks["A1"]) == 1, "Expected one continuous A1 clip")
+    require(len(tracks.get("A1", [])) == 1, "Expected one continuous A1 clip")
     source, start, stop, props = clip(tracks["A1"][0])
-    require((source, start, stop) == ("proxy.mp4", 0, COUNT), "Wrong A1 source or range")
-    require(props.get("astream", "0") == "0" and props.get("audio_index", "1") == "1",
+    require((source, start, stop) == (audio_source, 0, count), "Wrong A1 source or range")
+    require(props.get("astream", "0") == "0" and props.get("audio_index", audio_index) == audio_index,
             "Wrong A1 audio stream")
     rates = {int(v) for k, v in props.items() if k.endswith((".sample_rate", ".audio_frequency"))}
     require(not rates or rates == {48000}, f"Unexpected A1 sample rates {rates}")
@@ -115,9 +135,10 @@ def check(root, splits):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
+    parser.add_argument("--short", action="store_true", help="Check the 162-frame MP3 recut")
     parser.add_argument("--splits", type=int, choices=(0, 1, 2), default=0)
     args = parser.parse_args()
     try:
-        print(json.dumps(check(ET.parse(args.project).getroot(), args.splits)))
+        print(json.dumps(check(ET.parse(args.project).getroot(), args.splits, short=args.short)))
     except (OSError, ET.ParseError, ValueError, KeyError, OverflowError) as exc:
         parser.exit(1, json.dumps({"error": str(exc)}) + "\n")

@@ -76,3 +76,84 @@ class ShotcutTest(unittest.TestCase):
                 root = project()
                 root.find(path).attrib.update(changes)
                 check(root, 1)
+
+
+def short_project():
+    root = project()
+    root.find("tractor").set("out", "00:00:06.708")
+    root.find("playlist[@id='base']/entry").set("out", "161")
+    video = root.find("playlist[@id='picture']")
+    for entry in video.findall("entry"):
+        video.remove(entry)
+    for start, last in [(0, 41), (56, 91), (112, 140), (184, 238)]:
+        ET.SubElement(video, "entry", {"producer": "m", "in": str(start), "out": str(last)})
+    root.find("chain[@id='m']/property[@name='resource']").text = "reference.mp4"
+    root.find("chain[@id='p']/property[@name='resource']").text = "last-light.mp3"
+    root.find("playlist[@id='sound']/entry").set("out", "161")
+    return root
+
+
+class ShortShotcutTest(unittest.TestCase):
+    def test_saves(self):
+        root = short_project()
+        result = check(root, 0, short=True)
+        self.assertEqual(result["video_entries"], 4)
+        self.assertEqual(result["video_frames"], 162)
+        self.assertEqual(result["audio_frames"], 162)
+        self.assertEqual(result["audio_source"], "last-light.mp3")
+        with self.assertRaises(ValueError):
+            check(root, 0)
+
+        mix = root.find("chain[@id='p']")
+        ET.SubElement(mix, "property", name="audio_index").text = "0"
+        ET.SubElement(mix, "property", name="meta.media.0.codec.sample_rate").text = "48000"
+        video = root.find("playlist[@id='picture']")
+        first = video.find("entry")
+        first.set("in", "00:00:01.000")
+        video.insert(1, ET.Element("entry", {"producer": "m", "out": "00:00:00,958"}))
+        self.assertEqual(check(root, 1, short=True)["split_frames"], [24])
+        video[-1].set("out", "220")
+        ET.SubElement(video, "entry", {"producer": "m", "in": "221", "out": "238"})
+        result = check(root, 2, short=True)
+        self.assertEqual(result["split_frames"], [24, 144])
+        self.assertEqual(result["audio_hz"], 48000)
+        video.remove(video[1])
+        first.set("in", "0")
+        with self.assertRaisesRegex(ValueError, "Unexpected split"):
+            check(root, 1, short=True)
+
+    def test_mute_each_active_clip_or_whole_track(self):
+        root = short_project()
+        track = root.find("tractor/track[@producer='picture']")
+        del track.attrib["hide"]
+        with self.assertRaisesRegex(ValueError, "not muted"):
+            check(root, 0, short=True)
+        ET.SubElement(root.find("chain[@id='m']"), "property", name="audio_index").text = "-1"
+        check(root, 0, short=True)
+        copy = root.find("chain[@id='a']")
+        copy.find("property[@name='resource']").text = "reference.mp4"
+        ET.SubElement(copy, "property", name="audio_index").text = "-1"
+        ET.SubElement(copy, "property", name="astream").text = "0"
+        root.find("playlist[@id='picture']/entry[4]").set("producer", "a")
+        with self.assertRaisesRegex(ValueError, "not muted"):
+            check(root, 0, short=True)
+        track.set("hide", "audio")
+        check(root, 0, short=True)
+
+    def test_rejects_corrupt_edits(self):
+        for path, changes in [
+            ("playlist[@id='picture']/entry[4]", {"in": "185", "out": "239"}),
+            ("playlist[@id='picture']/entry[2]", {"producer": "l"}),
+            ("playlist[@id='sound']/entry", {"in": "1", "out": "162"}),
+            ("playlist[@id='sound']/entry", {"producer": "m"}),
+            ("tractor", {"out": "239"}),
+        ]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                root = short_project()
+                root.find(path).attrib.update(changes)
+                check(root, 0, short=True)
+        for name in ("audio_index", "astream"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "A1 audio stream"):
+                root = short_project()
+                ET.SubElement(root.find("chain[@id='p']"), "property", name=name).text = "1"
+                check(root, 0, short=True)

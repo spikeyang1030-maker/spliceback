@@ -7,14 +7,25 @@ editor=$(command -v "${2:-shotcut}") || { echo "Missing Shotcut executable: ${2:
 mkdir -p .cache
 work=$(mktemp -d "$PWD/.cache/shotcut.XXXXXX")
 echo "Scratch project and screenshots in $work"
-unzip -q "$archive" restored.mlt proxy.mp4 mesa.mp4 alpine.mp4 moonrise.mp4 -d "$work"
-python scripts/check_shotcut.py "$work/restored.mlt"
+case "${3:-restored}" in
+    restored) name=restored; files=(proxy.mp4 mesa.mp4 alpine.mp4 moonrise.mp4); verifier=verify_size ;;
+    short) name=short; files=(reference.mp4 last-light.mp3); verifier=verify_audio_recut ;;
+    *) echo "Expected restored or short" >&2; exit 1 ;;
+esac
+unzip -q "$archive" "$name.mlt" "${files[@]}" -d "$work"
 
 # Keep all keyboard input and screen capture inside this disposable desktop.
 xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" \
-    dbus-run-session -- bash -seu -- "$work" "$editor" <<'DESKTOP'
+    dbus-run-session -- bash -seu -- "$work" "$editor" "$name" <<'DESKTOP'
 work=$1
 editor=$2
+name=$3
+check_project() {
+    local args=()
+    if [[ $name == short ]]; then args+=(--short); fi
+    python scripts/check_shotcut.py "$work/$name.mlt" --splits "$1" "${args[@]}"
+}
+check_project 0
 export HOME="$work/home" LC_ALL=C.UTF-8 QT_QPA_PLATFORM=xcb SDL_AUDIODRIVER=dummy
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
 mkdir -p "$HOME/app"
@@ -24,12 +35,12 @@ trap 'kill "$wm" 2>/dev/null || true' EXIT
 sleep 1
 
 edit() {
-    local n=$1 project="$work/restored.mlt" window
+    local n=$1 project="$work/$name.mlt" window
     shift
     cp "$project" "$work/before-$n.mlt"
     "$editor" --noupgrade --appdata "$HOME/app" "$project" >"$work/editor-$n.log" 2>&1 &
     local pid=$!
-    window=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name 'restored.*Shotcut') || {
+    window=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name "$name.*Shotcut") || {
         scrot "$work/blocked-$n.png"
         xdotool search --onlyvisible --name . getwindowname %@ || true
         tail -n 35 "$work/editor-$n.log"
@@ -50,7 +61,7 @@ edit() {
     sleep 1
     scrot "$work/saved-$n.png"
     cp "$project" "$work/saved-$n.mlt"
-    python scripts/check_shotcut.py "$project" --splits "$n"
+    check_project "$n"
     xdotool key ctrl+q
     wait "$pid"
     cmp "$project" "$work/saved-$n.mlt"
@@ -60,4 +71,4 @@ edit() {
 edit 1 Home Next
 edit 2 End Prior
 DESKTOP
-python scripts/verify_size.py editor "$work"
+python "scripts/$verifier.py" editor "$work"

@@ -1,17 +1,18 @@
 /** Open the shipped HTML offline and inspect actual media seeks and downloaded projects. */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { unzipSync } from "fflate";
 
 const root = new URL("../",import.meta.url);
 const file = path=>fileURLToPath(new URL(path,root));
-const html = process.argv[2] || new URL("dist/SpliceBack-Audio.html",root).href;
+const pack = process.argv[2] === "--pack";
+const html = (!pack && process.argv[2]) || new URL("dist/SpliceBack-Audio.html",root).href;
 const browser = await chromium.launch({channel:"chrome"});
 const issues = [];
 try {
-  for (const width of [1360, 850, 390, 320]) {
+  for (const width of (pack ? [1360] : [1360, 850, 390, 320])) {
     const page = await browser.newPage({viewport:{width,height:850},locale:width===390?"zh-CN":"en-US",
       offline:true,hasTouch:width<500});
     page.setDefaultTimeout(10000);
@@ -95,7 +96,8 @@ try {
     assert.equal(await clips.count(),4);
     await verifyFrame(108,185);
     if(width===1360) {
-      const zip=unzipSync(await download("SpliceBack-audio-example.zip"));
+      const archive=await download("SpliceBack-audio-example.zip");
+      const zip=unzipSync(archive);
       assert.equal(Buffer.from(zip["LICENSE.txt"]).toString(),await readFile(file("LICENSE"),"utf8"));
       for(const name of ["reference.mp4","last-light.mp3"]) {
         assert.ok(Buffer.from(zip[name]).equals(await readFile(file("demo/"+name))));
@@ -125,6 +127,11 @@ try {
       await page.click("#pick .primary");
       await page.waitForSelector("#alert:visible");
       assert.equal((await download("short.mlt")).toString(),xml);
+      if(pack) {
+        // Feed Shotcut the same archive a visitor downloads.
+        await mkdir(file(".cache"),{recursive:true});
+        await writeFile(file(".cache/SpliceBack-audio-example.zip"),archive);
+      }
     }
     await page.close();
     console.log(width+" px: offline media, language, source trim, blank, split and undo passed");

@@ -7,13 +7,16 @@ on:
       - .github/workflows/shotcut.yml
       - scripts/*shotcut*
       - scripts/verify_size.py
+      - scripts/verify_audio_recut.py
+      - scripts/verify_audio_preview.mjs
+      - src/core/export.ts
       - tests/test_check_shotcut.py
 permissions:
   contents: read
 jobs:
   roundtrip:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +29,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p test_check_shotcut.py -v
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Export the four-clip MP3 exercise in offline Chrome
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          node scripts/verify_audio_preview.mjs --pack
       - name: Prepare an isolated desktop and the independent render checks
         run: |
           sudo apt-get update -qq
@@ -48,6 +60,8 @@ jobs:
           echo "EDITOR_PATH=$launcher" >> "$GITHUB_ENV"
       - name: Split the picture twice across two editor sessions
         run: timeout 160 bash scripts/verify_shotcut.sh example.zip "${EDITOR_PATH:-shotcut}"
+      - name: Edit the exported picture over a continuous MP3
+        run: timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-audio-example.zip "${EDITOR_PATH:-shotcut}" short
       - uses: actions/upload-artifact@v7
         if: always()
         with:
