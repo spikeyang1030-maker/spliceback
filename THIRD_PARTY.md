@@ -13,7 +13,11 @@ The build embeds both complete license texts and the Mediabunny source location 
 
 The optional tests download [three](docs/field.md#downloads-and-rights)
 and [six](docs/validation.md#recordings-and-download-size) separately
-credited CC0 recordings from Wikimedia Commons. The recordings stay out
-of the repository and the single-file app. The [comparison](docs/restore/)
+credited CC0 recordings from Wikimedia Commons. The standard build embeds
+only the illustrated demo. A separate [camera exercise](docs/cut.md)
+embeds silent excerpts from Tomtoom03, Shyamal and Packer1028 and a new
+360p edit. Its screenshot shows the goose family filmed by Packer1028.
+The exercise and its project ZIP include [credits](docs/camera-credits.txt).
+The [comparison](docs/restore/)
 includes six decoded frames derived from three recordings by Tomtoom03,
 E1754 and Packer1028. [Credits and source links](docs/long-edit.md#inspect-the-restored-frames)

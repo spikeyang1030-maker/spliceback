@@ -1,10 +1,20 @@
 # SpliceBack
 
-**Lost the edit but still have the render and the rushes?** SpliceBack finds where each shot came from and rebuilds a video track you can trim again.
+**Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch the two cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) · [Offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
+[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [Full editor](https://spikeyang1030-maker.github.io/spliceback/) · [中文说明](README.zh-CN.md)
+
+Open the first link in desktop Chrome or Edge. Click **Bring back 2 seconds** and watch the van enter from the left. Try a different start frame, then **Make silent MP4**. Your browser renders the new movie from the takes. No upload or account.
+
+[![The lighthouse shot now starts at frame 14. The recovered movie grows from 10 to 12 seconds.](docs/cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/)
+
+The [recut preview](docs/cut.md) handles straight cuts and short, silent renders. **Get project** gives you an editable Shotcut timeline. For missing shots or a soundtrack at the original timing, use the full editor.
+
+[Offline recut ZIP](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [Stable editor HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch both cuts](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
 **Already edited the podcast?** [Cut the video to your MP3 or WAV →](https://spikeyang1030-maker.github.io/spliceback/audio/) This separate preview matches sound from one camera recording, entirely in the browser.
+
+## Review the recovered timeline
 
 <a href="https://spikeyang1030-maker.github.io/spliceback/">
   <picture>
@@ -13,9 +23,7 @@
   </picture>
 </a>
 
-## See what the final video left out
-
-Open the demo in desktop Chrome or Edge. Pick **shot 05**, then **Before cut** under the right monitor. The finished video stays put. The van jumps back two seconds in the original take.
+In the [full editor](https://spikeyang1030-maker.github.io/spliceback/), pick **shot 05**, then **Before cut** under the right monitor. The finished video stays put. The van jumps back two seconds in the original take.
 
 The demo matches four embedded video files locally. The [answer key](demo/manifest.json) lives outside the app.
 

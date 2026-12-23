@@ -2,15 +2,23 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [手机对比低清成片与原片细节](https://spikeyang1030-maker.github.io/spliceback/restore/) · [看改剪效果](https://spikeyang1030-maker.github.io/spliceback/recut/) · [下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
+[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [完整版](https://spikeyang1030-maker.github.io/spliceback/) · [English](README.md)
+
+用桌面版 Chrome 或 Edge 打开实拍练习。点「**加回两秒**」，看雁群从哪里走来。你可以再把起点挪一帧，然后点「**生成静音 MP4**」。浏览器会用 720p 原片把整部短片重新剪出来，视频留在本机。
+
+[![第 03 段的起点提前到了第 44 帧，整片从 10 秒变为 12 秒](docs/camera-cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
+
+[改剪实验版](docs/cut.md)适合直切短片。点击「导出剪辑工程」还能在 Shotcut 里继续剪。需要手动复核未匹配的镜头，或在原时长上保留成片配乐，请使用完整版。[雁群画面由 Packer1028 拍摄，查看全部实拍来源](docs/camera-credits.txt)。
+
+[改剪离线包](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip) · [下载完整版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/) · [直接看两版成片](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
 **播客的声音剪好了，视频还没剪？** [试试用成品 MP3 或 WAV 找回画面剪点 →](https://spikeyang1030-maker.github.io/spliceback/audio/) 这是单独的实验版，文件留在本机。
 
+## 在完整版里复核时间线
+
 [![成片停在海边，右侧原素材回到了入点前两秒](docs/before-cut.png)](https://spikeyang1030-maker.github.io/spliceback/)
 
-## 先试一次
-
-用桌面版 Chrome 或 Edge 打开演示，选中时间线上的 **05 号镜头**，点击右侧的 **查看入点前画面**。左侧的成片停在原地，右侧的车回到了两秒前。这 48 帧画面在成片中一次都没出现过。
+打开[完整版](https://spikeyang1030-maker.github.io/spliceback/)，选中时间线上的 **05 号镜头**，点击右侧的 **查看入点前画面**。左侧的成片停在原地，右侧的车回到了两秒前。这 48 帧画面在成片中一次都没出现过。
 
 示例包含三份原素材和一条重新编码的成片。浏览器打开后会现场计算。用于验收的[剪辑清单](demo/manifest.json)没有打包进网页。
 
