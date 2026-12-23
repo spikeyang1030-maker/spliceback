@@ -3,6 +3,27 @@ import { GRID_H, GRID_W, STRIDE } from "./core/types.ts";
 import type { Clip, Still, Track } from "./core/types.ts";
 import { frameRates } from "./core/timing.ts";
 import { DetailSampler, DETAIL_STRIDE } from "./core/detail.ts";
+import { checkMix } from "./core/mix.ts";
+import type { Mix } from "./core/mix.ts";
+
+/** Recheck on reopen too. A saved session cannot opt into audio or supply
+ * track metadata. Failure here must never prevent recovering the picture. */
+export async function inspectMix(file: File, reference: Clip): Promise<Mix> {
+  const input = new Input({ formats: [MP4, QTFF, WEBM], source: new BlobSource(file) });
+  try {
+    const tracks = await input.getAudioTracks();
+    if (!tracks.length) return {status:"silent"};
+    if (tracks.length > 1) return {status:"multiple"};
+    const audio = tracks[0];
+    if (await audio.getCodec() !== "aac") return {status:"unsupported"};
+    const config = await audio.getDecoderConfig();
+    const sink = new EncodedPacketSink(audio);
+    return await checkMix(config?.codec, await audio.getNumberOfChannels(), await audio.getSampleRate(),
+      reference.frameCount / reference.fps, sink.packets(undefined, undefined, { metadataOnly:true }));
+  } catch {
+    return {status:"unknown"};
+  } finally { input.dispose(); }
+}
 
 /** A saved project already contains the user's decisions. Verify the timing
  * against packet metadata, then rebuild only the reference filmstrip. */

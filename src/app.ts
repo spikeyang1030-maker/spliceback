@@ -2,6 +2,7 @@ import { zipSync, strToU8 } from "fflate";
 import type { Edit } from "./core/types.ts";
 import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
+import { mixForExport, setMix, updateSound } from "./sound.ts";
 import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
 import { changed, currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
@@ -93,6 +94,7 @@ function recover(files: File[], sample: boolean, session?: {edit: Edit, frame:nu
         case "done":
           stop();
           activeFiles = files;
+          setMix(data.mix);
           openEdit(data.edit, files, sample, data.stills, session?.frame ?? 0);
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
@@ -157,6 +159,7 @@ const format = el<HTMLSelectElement>("format");
 function formatFields() {
   write("exportError","");
   show("rootField", format.value !== "csv");
+  updateSound(format.value);
 }
 format.onchange = formatFields;
 button("export").onclick = () => {
@@ -176,8 +179,8 @@ button("save").onclick = () => {
   try {
     if (format.value === "csv") save(name, toCsv(edit), "text/csv;charset=utf-8");
     if (format.value === "xml") save(name, toXmeml(edit,folder), "application/xml");
-    if (format.value === "mlt") save(name, toMlt(edit,folder), "application/xml");
-    if (format.value === "otio") save(name, toOtio(edit,folder), "application/json");
+    if (format.value === "mlt") save(name, toMlt(edit,folder,mixForExport()), "application/xml");
+    if (format.value === "otio") save(name, toOtio(edit,folder,mixForExport()), "application/json");
     dialog("output").close();
   } catch (error) {
     if ((error as Error).message === "NAME") {
@@ -193,7 +196,7 @@ button("about").onclick = () => { video("ref").pause(); dialog("help").showModal
 for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
   close.onclick = () => close.closest("dialog")!.close();
 }
-button("lang").onclick = () => { translate(true); redraw(); state(); };
+button("lang").onclick = () => { translate(true); redraw(); state(); formatFields(); };
 enableProjects(() => activeFiles, sampleMedia, (saved,sample) => recover(saved.files,sample,saved));
 translate();
 recover(sampleMedia(),true);

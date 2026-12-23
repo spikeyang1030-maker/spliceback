@@ -99,6 +99,10 @@ dialog p,.pair{margin:14px 0;overflow-wrap:anywhere}
 dialog .buttons{margin-top:20px;justify-content:flex-end;flex-wrap:wrap}
 dialog label{display:block;margin-top:15px;font-weight:550}
 dialog small{display:block;font-weight:400;margin-top:7px}
+#mixChoice{display:flex;align-items:center;gap:8px;cursor:pointer}
+#mix{width:17px;height:17px;flex:none;margin:0;accent-color:var(--lime)}
+#mixNote{color:var(--dim);overflow-wrap:anywhere}
+#listen[aria-pressed=true]{color:var(--lime)}
 dialog select,dialog input[type=text]{width:100%;margin-top:7px;font-weight:400}
 .drop{padding:17px;border:1px dashed #697079;border-radius:9px;cursor:pointer;position:relative;overflow-wrap:anywhere}
 .drop b{display:block}

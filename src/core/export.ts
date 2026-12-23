@@ -41,7 +41,7 @@ function mediaPrefix(root: string): string {
   return new URL(`file:///${drive ?? ""}${folder}`).href;
 }
 
-export function toOtio(edit: Edit, mediaRoot = ""): string {
+export function toOtio(edit: Edit, mediaRoot = "", includeMix = false): string {
   const prefix = mediaPrefix(mediaRoot);
   const { fps: rate, name } = edit.reference;
   const time = (value: number) => ({ OTIO_SCHEMA: "RationalTime.1", rate, value });
@@ -49,24 +49,33 @@ export function toOtio(edit: Edit, mediaRoot = ""): string {
     OTIO_SCHEMA: "TimeRange.1", start_time: time(start), duration: time(duration),
   });
   const item = { metadata: {}, source_range: null, effects: [], markers: [], enabled: true };
-  const children = cuts(edit).map(cut => ({
-    ...item, OTIO_SCHEMA: "Clip.2", name: cut.name,
-    metadata: { spliceback: { status: cut.status, score: cut.score, manual: cut.manual } },
-    source_range: range(cut.input, cut.end - cut.start),
+  const clip = (media: Clip, label: string, start: number, duration: number, metadata = {}) => ({
+    ...item, OTIO_SCHEMA: "Clip.2", name: label, metadata,
+    source_range: range(start, duration),
     active_media_reference_key: "DEFAULT_MEDIA",
     media_references: {
       DEFAULT_MEDIA: {
-        OTIO_SCHEMA: "ExternalReference.1", name: cut.clip.name, metadata: {},
-        available_range: range(0, cut.clip.frameCount),
-        target_url: prefix + encodeURIComponent(cut.clip.name),
+        OTIO_SCHEMA: "ExternalReference.1", name: media.name, metadata: {},
+        available_range: range(0, media.frameCount),
+        target_url: prefix + encodeURIComponent(media.name),
       },
     },
+  });
+  const children = cuts(edit).map(cut => clip(cut.clip, cut.name, cut.input, cut.end - cut.start, {
+    spliceback: { status: cut.status, score: cut.score, manual: cut.manual },
   }));
-  const track = { ...item, OTIO_SCHEMA: "Track.1", name: "V1", kind: "Video", children };
+  const tracks = [{ ...item, OTIO_SCHEMA: "Track.1", name: "V1", kind: "Video", children }];
+  // The caller verifies the reference has one usable mix before opting in.
+  if (includeMix) {
+    tracks.push({
+      ...item, OTIO_SCHEMA: "Track.1", name: "A1", kind: "Audio",
+      children: [clip(edit.reference, name, 0, edit.reference.frameCount)],
+    });
+  }
   return JSON.stringify({
     OTIO_SCHEMA: "Timeline.1", metadata: {}, name: `SpliceBack - ${name}`,
     global_start_time: time(0),
-    tracks: { ...item, OTIO_SCHEMA: "Stack.1", name: "tracks", children: [track] },
+    tracks: { ...item, OTIO_SCHEMA: "Stack.1", name: "tracks", children: tracks },
   }, null, 2);
 }
 
@@ -134,7 +143,7 @@ ${items.join("\n")}
 
 /** MLT uses inclusive out points and plain filesystem paths. Each entry
  * trims a reusable, full-length source chain, preserving the handles. */
-export function toMlt(edit: Edit, mediaRoot = ""): string {
+export function toMlt(edit: Edit, mediaRoot = "", includeMix = false): string {
   const list = cuts(edit);
   const folder = localFolder(mediaRoot);
   const {width, height, frameCount, fps} = edit.reference;
@@ -163,6 +172,23 @@ export function toMlt(edit: Edit, mediaRoot = ""): string {
     entries.push('    <entry producer="' + id.get(clip.id) + '" in="' + input + '" out="' + (output-1) + '"/>');
   }
   const end = frameCount - 1;
+  if (includeMix) {
+    // The reference may also appear muted on V1. Keep its audio independent
+    // and select the first audio stream regardless of container stream order.
+    const {name} = edit.reference;
+    if (name.includes(":")) throw new Error("NAME");
+    chains.push(
+      '  <chain id="mix" out="' + end + '">',
+      '    <property name="length">' + frameCount + '</property>',
+      '    <property name="resource">' + xml(folder + name) + '</property>',
+      '    <property name="mlt_service">avformat</property>',
+      '    <property name="video_index">-1</property>',
+      '    <property name="astream">0</property>',
+      '    <property name="shotcut:caption">' + xml(name) + ' (A1)</property>',
+      '  </chain>',
+    );
+    bin.push('    <entry producer="mix" in="0" out="' + end + '"/>');
+  }
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<mlt LC_NUMERIC="C" title="SpliceBack">',
@@ -187,11 +213,28 @@ export function toMlt(edit: Edit, mediaRoot = ""): string {
     '    <property name="shotcut:name">V1</property>',
     ...entries,
     '  </playlist>',
+    ...(includeMix ? [
+      '  <playlist id="playlist1">',
+      '    <property name="shotcut:audio">1</property>',
+      '    <property name="shotcut:name">A1</property>',
+      '    <entry producer="mix" in="0" out="' + end + '"/>',
+      '  </playlist>',
+    ] : []),
     '  <tractor id="tractor0" in="0" out="' + end + '">',
     '    <property name="shotcut">1</property>',
     '    <property name="shotcut:projectAudioChannels">2</property>',
     '    <track producer="background"/>',
     '    <track producer="playlist0" hide="audio"/>',
+    ...(includeMix ? [
+      '    <track producer="playlist1" hide="video"/>',
+      '    <transition id="transition0">',
+      '      <property name="a_track">0</property>',
+      '      <property name="b_track">2</property>',
+      '      <property name="mlt_service">mix</property>',
+      '      <property name="always_active">1</property>',
+      '      <property name="sum">1</property>',
+      '    </transition>',
+    ] : []),
     '  </tractor>',
     '</mlt>', '',
   ].join("\n");

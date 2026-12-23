@@ -50,6 +50,9 @@
           <button class="icon" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5 8 12l10 7z"/></svg></button>
           <button class="icon" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playShape" d="M6 4v16l13-8z"/></svg></button>
           <button class="icon" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7z"/></svg></button>
+          <button class="icon" id="listen" hidden aria-pressed="false" aria-label="Preview finished audio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="speaker" d="M17 10l5 5m0-5-5 5"/></svg>
+          </button>
           <input id="playhead" aria-label="Timeline frame" type="range" min="0" max="1" value="0">
           <span id="total"></span>
         </div>
@@ -127,6 +130,11 @@
     <input type="text" id="root" dir="ltr" placeholder="C:\Media   •   /Volumes/Media">
     <small data-zh="留空会写入相对路径。导入时可能需要手动重新链接媒体，尤其是 XML。">Leave blank for relative paths. You may need to relink media after import, especially with XML.</small>
   </label>
+  <label id="mixChoice" hidden>
+    <input type="checkbox" id="mix" aria-describedby="mixNote">
+    <span data-zh="保留成片的声音，单独放在 A1 轨道">Keep the finished audio on a separate A1 track</span>
+  </label>
+  <small id="mixNote"></small>
   <p class="fine" data-zh="只导出一条视频轨，未确认镜头会沿用成片。工程文件不含视频，请另存原素材。">One video track. Unresolved shots use the finished export. Keep the media files alongside your project.</p>
   <p class="error" role="alert" id="exportError"></p>
   <div class="buttons"><button id="media" data-zh="示例素材 ZIP">Sample media ZIP</button><button class="accent" id="save" data-zh="下载文件">Download file</button></div>
@@ -149,7 +157,8 @@
   <p data-zh="工程丢了，成片还在？选中成片和乱序原素材。程序在本机逐帧比较画面，推算每个镜头的原文件和入点。">Lost your project? Open the finished export and the original takes in any order. SpliceBack compares frames locally to recover the source file and in point of each shot.</p>
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
-  <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。暂不重建声音、变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Audio, retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
+  <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
+  <p data-zh="成片带有一条同步的单声道或立体声 AAC-LC 音轨时，可以点击扬声器试听。导出 MLT 或 OTIO 时可勾选保留整条混音。请保留成片文件。无法拆出单独的人声和配乐。">Use the speaker to preview a compatible AAC-LC mix. In MLT or OTIO, you can keep one aligned mono or stereo mix from the finished video. Keep that file available. Voices and music stay together.</p>
   <details><summary data-zh="开源许可与第三方组件">Licenses and third-party software</summary><pre><!--LICENSES--></pre></details>
 </dialog>
 <script>/*APP*/</script>

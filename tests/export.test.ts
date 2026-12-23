@@ -39,6 +39,43 @@ test("OTIO preserves handles and plays the reference for every unresolved frame"
   }
 });
 
+test("OTIO optionally adds one full-length finished mix without changing V1", () => {
+  const edit = assign(example(30000 / 1001), 3, null);
+  edit.reference.name = "成片 #1%.mp4";
+  const before = toOtio(edit);
+  assert.equal(before, toOtio(edit, "", false));
+  const mixed = JSON.parse(toOtio(edit, "", true));
+  const audio = mixed.tracks.children.pop();
+  assert.deepEqual(mixed, JSON.parse(before));
+  assert.equal(audio.name, "A1");
+  assert.equal(audio.kind, "Audio");
+  assert.equal(audio.children.length, 1);
+  const clip = audio.children[0];
+  const media = clip.media_references[clip.active_media_reference_key];
+  assert.equal(media.target_url, encodeURIComponent(edit.reference.name));
+  assert.deepEqual(clip.source_range, media.available_range);
+  assert.deepEqual(clip.source_range.start_time, mixed.global_start_time);
+  assert.equal(clip.source_range.duration.value, edit.reference.frameCount);
+  assert.equal(clip.source_range.duration.rate, edit.reference.fps);
+});
+
+test("MLT reuses the finished file for A1 without changing the muted V1 playlist", () => {
+  const edit = assign(example(),3,null);
+  edit.reference.name = "成片 & mix.mp4";
+  const solo = toMlt(edit, "C:\\A & B");
+  const pair = toMlt(edit, "C:\\A & B",true);
+  assert.equal(solo, toMlt(edit,"C:\\A & B",false));
+  assert.doesNotMatch(solo,/shotcut:audio|id="mix"/);
+  const v1 = /<playlist id="playlist0">[\s\S]*?<\/playlist>/;
+  assert.equal(pair.match(v1)?.[0], solo.match(v1)?.[0]);
+  assert.match(pair, /<chain id="mix" out="29">[\s\S]*?resource">C:\/A &amp; B\/成片 &amp; mix\.mp4/);
+  assert.match(pair, /<property name="video_index">-1<\/property>/);
+  assert.match(pair, /<property name="astream">0<\/property>/);
+  assert.match(pair, /shotcut:audio">1[\s\S]*?<entry producer="mix" in="0" out="29"\/>/);
+  assert.match(pair, /<track producer="playlist0" hide="audio"\/>/);
+  assert.match(pair, /<track producer="playlist1" hide="video"\/>/);
+});
+
 test("explicitly kept shots export the exact reference interval with no similarity score", () => {
   const edit = assign(example(),3,null);
   const clip = JSON.parse(toOtio(edit)).tracks.children[0].children[3];

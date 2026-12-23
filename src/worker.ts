@@ -2,7 +2,7 @@ import type { Clip, Edit, Still, Track } from "./core/types.ts";
 import { MAX_FRAMES, MAX_SOURCES, sharedRate, validateEdit } from "./core/timing.ts";
 import { matchTimeline } from "./core/match.ts";
 import { validName, nameKey } from "./core/session.ts";
-import { decode, reopen } from "./media.ts";
+import { decode, inspectMix, reopen } from "./media.ts";
 
 function clip({ pixels: _, motion: __, detail: ___, ...rest }: Track): Clip { return rest; }
 
@@ -17,6 +17,10 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>)
     const tracks: Track[] = [];
     const groups: number[][] = [];
     const stills: Still[] = [];
+    async function done(edit: Edit) {
+      const mix = await inspectMix(files[0], edit.reference);
+      self.postMessage({ type: "done", edit, stills, mix });
+    }
     if (!Array.isArray(event.data)) {
       const {edit} = event.data;
       validateEdit(edit);
@@ -26,7 +30,7 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>)
         self.postMessage({type:"decode", index, p:0});
         await reopen(file, clips[index], index === 0 ? stills : undefined);
       }
-      self.postMessage({type:"done", edit, stills});
+      await done(edit);
       return;
     }
     for (const [index, file] of files.entries()) {
@@ -47,7 +51,7 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit}>)
     const segments = matchTimeline(ref, sources, (p) => self.postMessage({ type: "match", p }));
     const edit: Edit = { reference: clip(ref), sources: sources.map(clip), segments };
     validateEdit(edit);
-    self.postMessage({ type: "done", edit, stills });
+    await done(edit);
   } catch (error) {
     self.postMessage({ type: "error", file: current, message: error instanceof Error ? error.message : String(error) });
   }
