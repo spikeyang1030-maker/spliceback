@@ -4,6 +4,8 @@
 
 [**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [手机对比低清成片与原片细节](https://spikeyang1030-maker.github.io/spliceback/restore/) · [看改剪效果](https://spikeyang1030-maker.github.io/spliceback/recut/) · [下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
 
+**播客的声音剪好了，视频还没剪？** [试试用成品 MP3 或 WAV 找回画面剪点 →](https://spikeyang1030-maker.github.io/spliceback/audio/) 这是单独的实验版，文件留在本机。
+
 [![成片停在海边，右侧原素材回到了入点前两秒](docs/before-cut.png)](https://spikeyang1030-maker.github.io/spliceback/)
 
 ## 先试一次
@@ -17,6 +19,18 @@
 [下载完整示例工程](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip)并解压。我们用 Shotcut 自带的 MLT 引擎，在没有成片文件的目录里渲染了重建工程。把最后一段向前拉长两秒后，视频从 240 帧变成 288 帧，逐帧检查全部对应到预期的原始位置。[复现实验](docs/export.md#render-the-mlt-project)
 
 打开 `road-trip.mlt` 可查看纯画面版，打开 `road-trip-mix.mlt` 可保留配乐。两版均有对应的 OTIO 文件。请将工程和素材放在一起。
+
+## 按成品音频剪视频
+
+录完访谈，已经在音频软件里删了停顿和口误。现在要发布视频，原录像该从哪里下剪？
+
+[在线试用](https://spikeyang1030-maker.github.io/spliceback/audio/) · [下载声音实验版](https://spikeyang1030-maker.github.io/spliceback/audio/SpliceBack-Audio.zip) · [中英文朗读实测](docs/voice-tests.md)
+
+1. 点示例第 **02** 段。成品音频的第 1.75 秒，对应原录像的第 2.33 秒。下方的色块连起了两个位置。
+2. 用自己的素材时，选择一条带 AAC-LC 原声的固定帧率 MP4 或 MOV，再选同一场录音剪成的 MP3 或 PCM WAV。每份限一小时，声音限单声道或双声道。建议使用桌面 Chrome 或 Edge。
+3. 点波形试听，用左右键逐帧，选中片段后可以调整画面起点、拆分或留空。导出的 `short.mlt` 和两份原文件放在同一文件夹，在 Shotcut 继续编辑。没有确认的画面会留空，声音一直播放。网页不会保存修改，也不能导回 MLT。
+
+给三段中英文朗读各做 43 个随机剪点，导出 MP3 后测试，分别有 41、42、43 个剪点在一帧内对上。第三段录音在开发初期没用过。即使这一段剪点全对，仍多出了 2 段，28 帧留空，2 帧超出容差。多人抢话、重复内容、配乐和变速都可能导致错配。导出后请逐段检查。这一版还没有验证多人访谈。
 
 ## 成片只剩一份低清预览
 

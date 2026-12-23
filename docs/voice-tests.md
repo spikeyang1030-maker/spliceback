@@ -17,7 +17,7 @@ From the repository root, install the dependencies once. The recorded run
 used Python 3.14.5 and the FFmpeg 9.0.2 binary bundled with imageio-ffmpeg.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 python -m pip install numpy==2.5.5 imageio-ffmpeg==0.8.2
 ```
 

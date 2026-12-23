@@ -4,6 +4,8 @@
 
 [**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch the two cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) · [Offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
 
+**Already edited the podcast?** [Cut the video to your MP3 or WAV →](https://spikeyang1030-maker.github.io/spliceback/audio/) This separate preview matches sound from one camera recording, entirely in the browser.
+
 <a href="https://spikeyang1030-maker.github.io/spliceback/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/timeline.png">
@@ -22,6 +24,14 @@ The demo matches four embedded video files locally. The [answer key](demo/manife
 [**Download the editable example**](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip) and unzip it. We rendered the recovered MLT timeline without the finished video, then moved the last in point back by two seconds. All **288 frames** matched their expected source positions, including 48 frames absent from the original 240-frame edit. [Reproduce this test](docs/export.md#render-the-mlt-project)
 
 Open `road-trip.mlt` for picture only. Open `road-trip-mix.mlt` to keep the soundtrack. Both are also available as OTIO files. Leave the media next to the project.
+
+## Follow an audio edit
+
+You cut pauses and retakes out of an interview in an audio editor. How do you make the same cuts in the original camera footage?
+
+[Try the audio preview](https://spikeyang1030-maker.github.io/spliceback/audio/). It finds shared sound without a transcript or a model download. Pick row **02** and follow the highlighted connection from the camera to the shorter mix. You can adjust the picture and export a Shotcut project. Missing footage stays blank and the finished sound plays continuously.
+
+We made 43 cuts in each of [three spoken recordings](docs/voice-tests.md) and exported MP3s. The tool recovered 41, 42 and 43 joins within one frame. Even the last edit had two extra segments, 28 blank frames and two frames outside that tolerance. Check every cut. [Audio guide and limitations](docs/audio.md)
 
 ## Only a low-resolution copy survived?
 
