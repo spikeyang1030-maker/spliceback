@@ -40,12 +40,19 @@ edit() {
     cp "$project" "$work/before-$n.mlt"
     "$editor" --noupgrade --appdata "$HOME/app" "$project" >"$work/editor-$n.log" 2>&1 &
     local pid=$!
-    window=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name "$name.*Shotcut") || {
+    # The splash screen can vanish during an X_QueryTree traversal. Wait for
+    # Openbox to list the named project as a managed top-level window.
+    for attempt in {1..140}; do
+        window=$(wmctrl -l | awk -v name="$name" '$0 ~ name ".*Shotcut" {print $1; exit}')
+        if [[ -n $window ]]; then break; fi
+        sleep 0.25
+    done
+    if [[ -z $window ]]; then
         scrot "$work/blocked-$n.png"
-        xdotool search --onlyvisible --name . getwindowname %@ || true
+        wmctrl -l || true
         tail -n 35 "$work/editor-$n.log"
         exit 1
-    }
+    fi
     xdotool windowactivate --sync "$window"
     wmctrl -i -r "$window" -b add,maximized_vert,maximized_horz
     sleep 3
