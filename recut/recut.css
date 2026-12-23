@@ -53,11 +53,13 @@ video { width: 100%; height: 100%; display: block; }
 #seek::-webkit-slider-thumb { appearance: none; width: 4px; height: 36px; background: white; box-shadow: 0 0 2px 1px #15172088; border-radius: 1px; }
 #seek::-moz-range-thumb { width: 4px; height: 36px; background: white; box-shadow: 0 0 2px 1px #15172088; border-radius: 1px; border: 0; }
 #clock { font: 13px var(--mono); white-space: nowrap; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.choices button { font-size: 16px; border-radius: 8px; min-height: 48px; gap: 8px; border: 1px solid #41454c; background: #24272c; }
-.choices button:hover { background: #30343a; }
-#longer { color: #172211; background: var(--lime); border-color: var(--lime); }
-#longer:hover { background: #d7ffac; }
+.choices, .listen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.listen { grid-template-columns: 2fr 1fr; margin-top: 10px; }
+.choices button, .listen button { font-size: 16px; border-radius: 8px; min-height: 48px; gap: 8px; border: 1px solid #41454c; background: #24272c; }
+.choices button:hover, .listen button:hover { background: #30343a; }
+#player [aria-pressed=true] { color: var(--lime); border-color: #829d68; background: #222b1c; }
+#compare { color: #172211; background: var(--lime); border-color: var(--lime); }
+#compare:hover { background: #d7ffac; }
 .hint, #problem { margin-top: 14px; font-size: 14px; color: var(--dim); text-align: center; text-wrap: balance; }
 #problem { color: #ffb681; }
 footer { border-top: 1px solid var(--line); padding: 38px 0 58px; }
@@ -67,7 +69,8 @@ footer p + p { margin-top: 12px; }
 .evidence { gap: 20px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; }
 @media(max-width: 940px) {
   body { max-width: 660px; }
-  main, footer { display: flex; flex-direction: column; gap: 24px; }
+  main, footer { display: flex; flex-direction: column; gap: 20px; }
+  main { padding: 24px 0; }
   h1 { font-size: clamp(26px, 8.6vw, 48px); }
   :lang(zh) h1 span:first-child { display: inline; }
   .intro p { margin-top: 12px; font-size: 16px; }
@@ -79,14 +82,16 @@ footer p + p { margin-top: 12px; }
   header { height: 58px; gap: 15px; font-size: 13px; }
   .brand { font-size: 18px; gap: 7px; }
   .brand svg { width: 24px; }
-  main { padding: 24px 0; gap: 20px; }
+  main { padding: 18px 0; gap: 16px; }
   h1 { font-size: 7.9vw; }
   :lang(zh) h1 { font-size: 8.6vw; }
   .intro p { margin-top: 10px; font-size: 15px; }
   .badge { font-size: 10px; padding: 3px 6px; }
   #source { top: 8px; left: 8px; }
   #extra { bottom: 8px; right: 8px; }
-  .choices button { font-size: clamp(13px,3.65vw,16px); gap: 4px; min-height: 44px; }
+  .choices button, .listen button { font-size: clamp(13px,3.65vw,16px); gap: 4px; min-height: 44px; }
+  .choices, .listen { gap: 8px; }
+  .listen { margin-top: 8px; }
   .choices svg { width: 14px; }
   .transport { gap: 9px; padding: 6px 0; }
   #clock, #addition { font-size: 11px; }
