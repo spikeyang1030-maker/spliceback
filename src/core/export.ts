@@ -23,6 +23,37 @@ function cuts(edit: Edit) {
   });
 }
 
+/** Only the footage on V1 determines the project size. Unused takes,
+ * alternatives and the optional reference on A1 have no bearing on it. */
+function originalPlan(reference: Clip, list: ReturnType<typeof cuts>, format: "mlt" | "xml") {
+  const first = list.find(cut => cut.status === "matched");
+  if (!first) return null;
+  const {width, height} = first.clip;
+  if (width <= reference.width || height <= reference.height ||
+      width * reference.height !== height * reference.width) return null;
+  let matchedFrames = 0;
+  for (const cut of list) {
+    if (cut.status !== "matched") continue;
+    if (cut.clip.width !== width || cut.clip.height !== height) return null;
+    matchedFrames += cut.end - cut.start;
+  }
+  const referenceFrames = reference.frameCount - matchedFrames;
+  // XML importers differ in how they scale lower-resolution shots.
+  return { width, height, matchedFrames, referenceFrames, available: format === "mlt" || !referenceFrames };
+}
+
+export function originalSizePlan(edit: Edit, format: string) {
+  if (format !== "mlt" && format !== "xml") return null;
+  return originalPlan(edit.reference, cuts(edit), format);
+}
+
+function projectSize(reference: Clip, list: ReturnType<typeof cuts>, format: "mlt" | "xml", originalSize: boolean) {
+  if (originalSize === false) return reference;
+  const plan = originalPlan(reference, list, format);
+  if (originalSize !== true || !plan?.available) throw new Error("ORIGINAL_SIZE");
+  return plan;
+}
+
 // Encode the original path components exactly once, including literal % and #.
 function localFolder(root: string): string {
   const path = root.trim().replaceAll("\\", "/");
@@ -87,7 +118,7 @@ function xml(text: string): string {
     .replaceAll('"', "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;");
 }
 
-export function toXmeml(edit: Edit, mediaRoot = ""): string {
+export function toXmeml(edit: Edit, mediaRoot = "", originalSize = false): string {
   const prefix = mediaPrefix(mediaRoot);
   const { reference } = edit;
   const base = Math.round(reference.fps);
@@ -97,7 +128,7 @@ export function toXmeml(edit: Edit, mediaRoot = ""): string {
   }
   const rate = `<rate><timebase>${base}</timebase><ntsc>${ntsc ? "TRUE" : "FALSE"}</ntsc></rate>`;
   const timecode = `<timecode>${rate}<frame>0</frame><displayformat>NDF</displayformat></timecode>`;
-  const format = ({ width, height }: Clip) =>
+  const format = ({ width, height }: Pick<Clip, "width" | "height">) =>
     `<samplecharacteristics>${rate}<width>${width}</width><height>${height}</height>` +
     `<pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics>`;
 
@@ -114,7 +145,9 @@ export function toXmeml(edit: Edit, mediaRoot = ""): string {
               <media><video>${format(clip)}</video></media>
             </file>`;
   }
-  const items = cuts(edit).map((cut, index) => `          <clipitem id="clipitem-${index + 1}">
+  const list = cuts(edit);
+  const size = projectSize(reference, list, "xml", originalSize);
+  const items = list.map((cut, index) => `          <clipitem id="clipitem-${index + 1}">
             <name>${xml(cut.name)}</name><enabled>TRUE</enabled>
             <duration>${cut.clip.frameCount}</duration>${rate}
             <start>${cut.start}</start><end>${cut.end}</end>
@@ -130,7 +163,7 @@ export function toXmeml(edit: Edit, mediaRoot = ""): string {
     ${timecode}
     <media>
       <video>
-        <format>${format(reference)}</format>
+        <format>${format(size)}</format>
         <track>
 ${items.join("\n")}
         </track>
@@ -143,10 +176,11 @@ ${items.join("\n")}
 
 /** MLT uses inclusive out points and plain filesystem paths. Each entry
  * trims a reusable, full-length source chain, preserving the handles. */
-export function toMlt(edit: Edit, mediaRoot = "", includeMix = false): string {
+export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSize = false): string {
   const list = cuts(edit);
   const folder = localFolder(mediaRoot);
-  const {width, height, frameCount, fps} = edit.reference;
+  const {frameCount, fps} = edit.reference;
+  const {width, height} = projectSize(edit.reference, list, "mlt", originalSize);
   const denominator = Number.isInteger(fps) ? 1 : 1001;
   const numerator = Math.round(fps * denominator);
   const gcd = (a:number,b:number):number => b ? gcd(b,a % b) : a;

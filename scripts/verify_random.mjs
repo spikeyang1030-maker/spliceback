@@ -1,4 +1,4 @@
-// Run after npm run build and python scripts/field/random_edits.py.
+// Run after npm run build and the relevant field generator.
 // Score the built app's automatic OTIO export. Only the media enters Chrome.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
@@ -6,16 +6,21 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
 
-const external = Boolean(process.argv[2]);
-const root = external ? pathToFileURL(resolve(process.argv[2]) + sep) : new URL("../.cache/random/", import.meta.url);
-const html = process.argv[3] ? pathToFileURL(resolve(process.argv[3])) : new URL("../dist/SpliceBack.html", import.meta.url);
+const saveProject = process.argv.at(-1) === "--mlt";
+const args = process.argv.slice(2, saveProject ? -1 : undefined);
+const external = Boolean(args[0]);
+const root = external ? pathToFileURL(resolve(args[0]) + sep) : new URL("../.cache/random/", import.meta.url);
+const html = args[1] ? pathToFileURL(resolve(args[1])) : new URL("../dist/SpliceBack.html", import.meta.url);
 const media = external ? root : new URL("../field/",root);
 const plan = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
 const profiles = ["normal", "proxy"];
 const edits = Object.entries(plan.edits);
-assert.equal(edits.length, external ? 12 : 16);
+const long = external && typeof plan.sourceFrames === "object";
+assert.ok(!saveProject || long, "--mlt needs the long edit experiment");
+const lengthOf = source => long ? plan.sourceFrames[source] : plan.sourceFrames;
+assert.equal(edits.length, long ? 1 : external ? 12 : 16);
 assert.equal(plan.fps, 24);
-assert.equal(plan.sourceFrames, 144);
+if (!long) assert.equal(plan.sourceFrames, 144);
 assert.deepEqual(Object.keys(plan.profiles).sort(), profiles);
 
 async function exportEdit(page, reference, sources) {
@@ -25,14 +30,37 @@ async function exportEdit(page, reference, sources) {
   await page.locator("#refFile").setInputFiles(fileURLToPath(new URL(reference, root)));
   const files = sources.map(name => fileURLToPath(new URL(name, media)));
   await page.locator("#srcFiles").setInputFiles(files);
+  // Measure from the click to the reconstructed edit becoming available.
+  // Excludes sample startup, file selection, export and scoring.
+  await page.evaluate(() => {
+    document.querySelector("#start").addEventListener("click", () => {
+      const start = performance.now();
+      const observer = new MutationObserver(() => {
+        if (document.body.dataset.state === "ready") {
+          window.recoveryMs = Math.round(performance.now() - start);
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { attributes:true, attributeFilter:["data-state"] });
+    }, { capture:true, once:true });
+  });
   await page.locator("#start").click();
-  await page.locator('body:is([data-state="ready"],[data-state="error"])').waitFor();
+  await page.locator('body:is([data-state="ready"],[data-state="error"])').waitFor({timeout:180000});
   assert.equal(await page.locator("body").getAttribute("data-state"), "ready",
     await page.locator("#error").textContent());
+  const recoveryMs = await page.evaluate(() => window.recoveryMs);
+  assert.ok(Number.isFinite(recoveryMs));
   await page.locator("#export").click();
   await page.locator("#format").selectOption("otio");
   const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
-  return JSON.parse(await readFile(await file.path(), "utf8"));
+  if (saveProject && reference.endsWith("-proxy.mp4")) {
+    await page.locator("#export").click();
+    await page.locator("#format").selectOption("mlt");
+    await page.locator("#originalSize").check();
+    const [project] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+    await project.saveAs(fileURLToPath(new URL("recovered.mlt", root)));
+  }
+  return { recoveryMs, otio: JSON.parse(await readFile(await file.path(), "utf8")) };
 }
 
 function readCuts(otio, reference, edit) {
@@ -56,7 +84,7 @@ function readCuts(otio, reference, edit) {
     assert.ok(Number.isSafeInteger(duration.value) && duration.value > 0);
     if (status === "matched") {
       assert.ok(edit.sources.includes(source));
-      assert.ok(input.value + duration.value <= plan.sourceFrames);
+      assert.ok(input.value + duration.value <= lengthOf(source));
     } else {
       // The reference fallback preserves playback but earns no linked frames.
       assert.equal(source, reference);
@@ -71,19 +99,23 @@ function readCuts(otio, reference, edit) {
 
 function checkPlan(name, edit) {
   assert.match(name, /^edit-\d{2}$/);
-  assert.equal(edit.sources.length, external ? 6 : 3);
+  assert.equal(edit.sources.length, long ? 9 : external ? 6 : 3);
   assert.equal(new Set(edit.sources).size, edit.sources.length);
-  for (const source of edit.sources) assert.match(source, /^[\w-]+\.mp4$/);
-  assert.equal(edit.cuts.length, 8);
+  for (const source of edit.sources) {
+    assert.match(source, /^[\w-]+\.mp4$/);
+    assert.ok(Number.isSafeInteger(lengthOf(source)) && lengthOf(source) > 0);
+  }
+  assert.equal(edit.cuts.length, long ? 72 : 8);
   let cursor = 0;
   for (const cut of edit.cuts) {
     assert.equal(cut.start, cursor);
     assert.ok(Number.isSafeInteger(cut.end) && cut.end > cursor);
     assert.ok(edit.sources.includes(cut.source));
     assert.ok(Number.isSafeInteger(cut.sourceStart) && cut.sourceStart >= 0);
-    assert.ok(cut.sourceStart + cut.end - cursor <= plan.sourceFrames);
+    assert.ok(cut.sourceStart + cut.end - cursor <= lengthOf(cut.source));
     cursor = cut.end;
   }
+  if (long) assert.equal(cursor, 4320);
 }
 
 function counters() {
@@ -91,6 +123,7 @@ function counters() {
     frames: 0, correct: 0, unlinked: 0, ambiguous: 0, missing: 0, wrong: 0, wrongMedia: 0, wrongOffset: 0,
     cuts: 0, cutHits: 0, missedCuts: 0, extraCuts: 0, verifiedCuts: 0,
     jumps: 0, jumpHits: 0, verifiedJumps: 0,
+    shots: 0, exactShots: 0, reviewSegments: 0,
   };
 }
 
@@ -124,7 +157,7 @@ function score(expected, actual) {
   const extras = [...found].filter(t => !wanted.has(t));
   const verified = t => found.has(t) && correct[t - 1] && correct[t];
   const jumps = [...wanted].filter(t => truth[t - 1].source === truth[t].source);
-  assert.equal(jumps.length, 2);
+  assert.equal(jumps.length, long ? 0 : 2);
   for (const t of jumps) {
     assert.notEqual(truth[t - 1].sourceStart - truth[t - 1].start, truth[t].sourceStart - t);
   }
@@ -136,6 +169,10 @@ function score(expected, actual) {
   counts.jumps = jumps.length;
   counts.jumpHits = jumps.filter(t => found.has(t)).length;
   counts.verifiedJumps = jumps.filter(verified).length;
+  counts.shots = expected.length;
+  counts.exactShots = expected.filter(({start, end}) =>
+    output[start].start === start && output[start].end === end && correct[start]).length;
+  counts.reviewSegments = actual.filter(c => c.status !== "matched").length;
   return { counts, misses, extras };
 }
 
@@ -149,10 +186,11 @@ try {
     checkPlan(name, edit);
     for (const profile of profiles) {
       const reference = name + "-" + profile + ".mp4";
-      const otio = await exportEdit(page, reference, edit.sources);
+      const { otio, recoveryMs } = await exportEdit(page, reference, edit.sources);
       const actual = readCuts(otio, reference, edit);
       const result = score(edit.cuts, actual);
-      records.push({ name, profile, ...result, actual });
+      records.push({ name, profile, recoveryMs, ...result, actual });
+      if (long) console.log(profile, recoveryMs + " ms", result.counts);
       const sum = totals[profile];
       const c = result.counts;
       for (const key of Object.keys(c)) sum[key] += c[key];
@@ -163,7 +201,7 @@ try {
   assert.equal(records.length, edits.length * 2);
   assert.equal(totals.normal.frames, totals.proxy.frames);
   const summary = { seed: plan.seed, chrome: browser.version(), fps: plan.fps, profiles: plan.profiles, totals };
-  const output = process.argv[4] ? pathToFileURL(resolve(process.argv[4])) : new URL("results.json",root);
+  const output = args[2] ? pathToFileURL(resolve(args[2])) : new URL("results.json",root);
   await writeFile(output, JSON.stringify({ ...summary, records }, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
   for (const [profile, s] of Object.entries(totals)) {

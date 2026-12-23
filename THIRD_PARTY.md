@@ -9,4 +9,11 @@ The source code in this repository and the procedural road trip demo use the [MI
 
 The build embeds both complete license texts and the Mediabunny source location in **Guide → Licenses and third-party software**. You can obtain the corresponding source from the linked package archive. The build bundles and minifies these dependencies without source changes. The license for SpliceBack does not change the licenses for these components.
 
-The optional [live-action tests](docs/field.md) download three separately credited CC0 recordings. They are not included in this repository or the distributed app.
+## Live-action recordings
+
+The optional tests download [three](docs/field.md#downloads-and-rights)
+and [six](docs/validation.md#recordings-and-download-size) separately
+credited CC0 recordings from Wikimedia Commons. The recordings stay out
+of the repository and the single-file app. The [comparison](docs/restore/)
+includes six decoded frames derived from three recordings by Tomtoom03,
+E1754 and Packer1028. [Credits and source links](docs/long-edit.md#inspect-the-restored-frames)

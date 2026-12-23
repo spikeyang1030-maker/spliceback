@@ -3,7 +3,7 @@ import type { Edit } from "./core/types.ts";
 import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
-import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
+import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
 import { changed, currentEdit, openEdit, redraw, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
@@ -162,9 +162,41 @@ button("loadDemo").onclick = button("example").onclick = () => recover(sampleMed
 button("zip").onclick = button("media").onclick = sampleZip;
 
 const format = el<HTMLSelectElement>("format");
+const originalSize = input("originalSize");
+// Consent applies only to this export. Cuts and source choices can change
+// between visits to the dialog, even within the same project.
+dialog("output").onclose = () => { originalSize.checked = false; };
+function updateSize() {
+  const edit = currentEdit();
+  const plan = edit && originalSizePlan(edit, format.value);
+  originalSize.disabled = !plan?.available;
+  if (originalSize.disabled) originalSize.checked = false;
+  show("sizeChoice", !!plan?.available);
+  show("sizeNote", !!plan);
+  if (!plan) {
+    write("sizeNote", "");
+    return;
+  }
+  if (!plan.available) {
+    write("sizeNote", t("XML needs every shot matched to use the originals’ resolution. Use MLT for a partial match.",
+      "XML 需全部镜头匹配后才能按原素材分辨率建工程。部分匹配时可选择 MLT。"));
+    return;
+  }
+  const {width, height, fps} = edit.reference;
+  const duration = (frames: number) => {
+    const seconds = (frames / fps).toFixed(2);
+    return t(`${frames} ${frames === 1 ? "frame" : "frames"} (${seconds} s)`, `${frames} 帧（${seconds} 秒）`);
+  };
+  const sizes = `${width}×${height} → ${plan.width}×${plan.height}`;
+  write("sizeNote", t(sizes + " if selected", "勾选后 " + sizes) + "\n" +
+    t("Originals ", "原素材 ") + duration(plan.matchedFrames) + t(" · Finished video ", " · 沿用成片 ") + duration(plan.referenceFrames) +
+    (plan.referenceFrames ? t("\nUnresolved and kept shots still use the lower-resolution finished video.",
+      "\n未匹配和已确认沿用成片的镜头仍使用低分辨率成片画面。") : ""));
+}
 function formatFields() {
   write("exportError","");
   show("rootField", format.value !== "csv");
+  updateSize();
   updateSound(format.value);
 }
 format.onchange = formatFields;
@@ -174,6 +206,7 @@ button("export").onclick = () => {
   const { pending, kept } = reviewCounts(segments);
   write("exportInfo", reference.name + " · " + t(segments.length + " shots · " + pending + " unresolved",
     segments.length + " 个镜头 · " + pending + " 段待确认") +
+    (pending ? t(" (using the finished video)", "（暂用成片）") : "") +
     (kept ? t(" · " + kept + " kept from the finished video", " · 已确认沿用成片 " + kept + " 段") : ""));
   show("media", sampleOpen());
   formatFields();
@@ -181,14 +214,21 @@ button("export").onclick = () => {
 };
 button("save").onclick = () => {
   const edit = currentEdit(), folder = input("root").value;
+  const useOriginalSize = originalSize.checked && !originalSize.disabled;
   const name = edit.reference.name.replace(/\.[^.]*$/,"") + "-recovered." + format.value;
   try {
     if (format.value === "csv") save(name, toCsv(edit), "text/csv;charset=utf-8");
-    if (format.value === "xml") save(name, toXmeml(edit,folder), "application/xml");
-    if (format.value === "mlt") save(name, toMlt(edit,folder,mixForExport()), "application/xml");
+    if (format.value === "xml") save(name, toXmeml(edit,folder,useOriginalSize), "application/xml");
+    if (format.value === "mlt") save(name, toMlt(edit,folder,mixForExport(),useOriginalSize), "application/xml");
     if (format.value === "otio") save(name, toOtio(edit,folder,mixForExport()), "application/json");
     dialog("output").close();
   } catch (error) {
+    if ((error as Error).message === "ORIGINAL_SIZE") {
+      updateSize();
+      write("exportError", t("Original resolution is unavailable for this timeline and format.",
+        "当前时间线和导出格式无法使用原素材分辨率。"));
+      return;
+    }
     if ((error as Error).message === "NAME") {
       write("exportError", t("Remove colons from the media filenames before exporting to MLT.",
         "MLT 导出不支持带有冒号的素材文件名，请先重命名。"));

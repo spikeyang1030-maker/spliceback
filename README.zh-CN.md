@@ -2,7 +2,7 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [手机看剪辑前后对比](https://spikeyang1030-maker.github.io/spliceback/recut/) · [下载单文件离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
+[**打开在线演示 →**](https://spikeyang1030-maker.github.io/spliceback/) · [手机对比低清成片与原片细节](https://spikeyang1030-maker.github.io/spliceback/restore/) · [看改剪效果](https://spikeyang1030-maker.github.io/spliceback/recut/) · [下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [English](README.md)
 
 [![成片停在海边，右侧原素材回到了入点前两秒](docs/before-cut.png)](https://spikeyang1030-maker.github.io/spliceback/)
 
@@ -18,10 +18,16 @@
 
 打开 `road-trip.mlt` 可查看纯画面版，打开 `road-trip-mix.mlt` 可保留配乐。两版均有对应的 OTIO 文件。请将工程和素材放在一起。
 
+## 成片只剩一份低清预览
+
+[拖动分界线看上海夜景](https://spikeyang1030-maker.github.io/spliceback/restore/)。左边是 360p 成片，右边是按同样的剪辑顺序取回原素材后，用 MLT 工程重新渲染的 720p 画面。细节来自手里已有的原片。页面挑了三个匹配成功的例子。
+
+解压示例包后，选 `proxy.mp4` 作为成片，只选 `mesa.mp4`、`alpine.mp4` 和 `moonrise.mp4` 作为原素材。重建后导出 Shotcut / MLT，勾选「按原素材分辨率建工程」，即可和包里的 `restored.mlt` 对照。已链接的原片须具有相同的更高分辨率，宽高比与成片一致。沿用成片的片段仍然是低清画面，导出时能看到具体帧数和时长。XML 需要全部镜头都已链接才提供该选项。
+
 ## 用自己的视频
 
 1. 点击「选择视频」，放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。
-2. 点击「重建时间线」，选择镜头对比两侧画面。空格播放，左右方向键逐帧移动。右侧滑块能独立查看原素材。
+2. 点击「重建时间线」，选择镜头对比两侧画面。空格播放，左右方向键逐帧移动，按住 Shift 加左右方向键切换镜头。右侧滑块能独立查看原素材。
 3. 点「下一处待确认」或「复核」。拖动滑块同步对比两段画面，点「画面差异」查看不同之处。可以手动指定原素材和入点，在播放头处切开镜头，并撤销最近 50 次改动。
    如需保留这段成片，选择「沿用成片」并点「应用到该镜头」。该段不再待确认，之后仍可点「复核」改用原素材。
 4. 点「保存进度」下载项目文件。以后通过「选择视频」→「打开保存的项目」重新选入该文件和全部视频，无需再次匹配。项目文件不含视频和撤销历史。[项目文件说明](docs/session.md)
@@ -44,9 +50,9 @@
 
 上限为 128 份原素材。成片与素材合计最多 12 万帧，按每秒 24 帧计算约为 83 分钟。无法分离人声和配乐，也不能还原字幕轨、转场、变速、特效和多轨结构。大幅裁切、调色、静止画面和一两帧的插入镜头可能无法准确判断。
 
-用六段未参与算法调试的实拍素材剪成 12 条视频。共 3,343 帧，常规画质下 2,853 帧链接到准确的原始位置，低清重压缩版有 2,254 帧准确链接，其余帧待确认。摆钟等重复运动尤其容易出现多个相近候选。**12 条视频都需要人工复核。**
+我们先用 9 段实拍素材调试，再固定匹配规则，把这 9 段素材重新随机剪成一条 3 分钟、72 个镜头的成片。720p 版有 **63 个镜头**的原文件、起始帧和两端剪点完全正确，360p 版为 **42 个**。两版都找到了全部 71 个真实剪点，但也分别多切了 2 处和 11 处。这次调整减少了重复运动带来的误配，同时让短片测试中的更多片段需要人工确认。请逐段检查。
 
-[独立实拍测试](docs/validation.md) · [调试素材与局限](docs/field.md) · [匹配算法](docs/matching.md) · [原创样片制作方法](demo/README.md)
+[三分钟实拍测试](docs/long-edit.md) · [短片回归测试](docs/validation.md) · [调试素材与局限](docs/field.md) · [匹配算法](docs/matching.md) · [原创样片制作方法](demo/README.md)
 
 ## 隐私和开发
 

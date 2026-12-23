@@ -1,0 +1,128 @@
+# Recover a three-minute edit from nine recordings
+
+[**Drag between a 360p edit and the new 720p render**](https://spikeyang1030-maker.github.io/spliceback/restore/)
+
+The original project is missing. We give the app a compressed movie and nine
+unordered source files. Can it find the exact frame of each take, including
+shots used more than once?
+
+The app sees only the videos. Outside the browser, the test compares the
+downloaded OpenTimelineIO file with the original cut list. Both the source
+filename and the frame number have to match. Unresolved shots play from
+the finished movie and earn no credit. All ranges start at zero and exclude
+the out point.
+
+## Results
+
+Two different cut lists, each with 72 shots and 4,320 frames. Each takes
+three minutes to play. The nine recordings are the same in both tests.
+We used the first cut and additional development cuts to investigate errors.
+We picked the second seed **after** fixing the matching rules. This tests a
+new edit of familiar material. It cannot tell us how other cameras or
+projects will behave.
+
+| Cut / resolution | Build | Exact frames | Unlinked | Wrong | Exact shots / 72 | Segments to review | Extra cuts |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 432079 / 720p | 0.3 | 3,651 | 562 | 107 | 59 | 12 | 1 |
+| 432079 / 720p | 0.4 | 3,906 | 414 | 0 | 63 | 10 | 1 |
+| 432079 / 360p | 0.3 | 2,654 | 1,621 | 45 | 40 | 42 | 13 |
+| 432079 / 360p | 0.4 | 2,670 | 1,650 | 0 | 41 | 43 | 13 |
+| 703619 / 720p | 0.3 | 3,794 | 452 | 74 | 62 | 8 | 1 |
+| 703619 / 720p | 0.4 | 3,853 | 467 | 0 | 63 | 10 | 2 |
+| 703619 / 360p | 0.3 | 2,423 | 1,720 | 177 | 40 | 38 | 11 |
+| 703619 / 360p | 0.4 | 2,492 | 1,828 | 0 | 42 | 40 | 11 |
+
+All runs located all 71 actual boundaries. An **exact shot** needs both
+boundaries, the correct source and the exact in point in one unsplit clip.
+An extra boundary can split one real shot into several review segments.
+Every wrong link observed here used the right file at the wrong time.
+
+A train station with little movement fooled the earlier timing test.
+In the compressed edit a pendulum could look right five seconds away.
+The [new timing check](detail.md) looks for competing cycles as well as
+nearby frames. Its caution costs coverage. On the [shorter edits](validation.md)
+more shots now need a human. The lack of wrong links in these runs gives
+no guarantee about any other edit.
+
+On Windows with Chrome 159.0.8154.113, recovery took 17.8 and 18.3 seconds
+for the new 720p runs and 12.2 and 12.0 seconds for 360p. These are single
+measurements from **Recover timeline** to the workspace becoming ready,
+including decoding 3,524 frames of source material. File selection, demo
+startup, export and rendering are excluded. Other workloads were running.
+
+## Reproduce the test
+
+Use Node.js 24, npm, desktop Google Chrome and a Python virtual environment.
+Run from the repository root. The fixtures were generated with Python 3.14.5.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
+python scripts/field/long_edit.py
+node scripts/verify_random.mjs .cache/long-field --mlt
+python scripts/field/long_edit.py --offline --seed 703619 --output .cache/long-confirm
+node scripts/verify_random.mjs .cache/long-confirm
+```
+
+The [generator](../scripts/field/long_edit.py) downloads 67,547,900 bytes
+from Wikimedia Commons on an empty cache. The CC0 recording credits and
+file pages are in [field test](field.md#downloads-and-rights) and
+[validation](validation.md#recordings-and-download-size). Both loaders
+check sizes and SHA-256 digests. The three WebMs go to `.cache/field`,
+the other six to `.cache/validation/originals`. Reuse both with `--offline`.
+Each generated set uses about 98 MB. Reruns replace generated files.
+
+We convert each take to 1280 × 720 at 24 fps, adding side bars where needed.
+At each tick the sampler takes the first frame at or after that time.
+We use one decoder thread because the VP8 station file gave slightly
+different decoded pixels with multiple threads on this machine. The
+generator verifies every presentation time. Each source is used eight
+times, with no adjacent shots from the same file. Durations range from
+24 to 96 frames. Shots can overlap in the original. The two edits for
+each seed use the same decoded H.264 source frames with separate encodes.
+The libx264 preset is veryfast with a maximum GOP of 24. CRF is 19 for
+the normalized takes, 24 for the 720p movie and 32 for the 360p movie.
+
+The [offline Chrome test](../scripts/verify_random.mjs) saves `results.json`
+inside each directory. To score the [earlier build](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.3.0)
+on exactly the same media, save its HTML as `before.html` and run
+
+```sh
+node scripts/verify_random.mjs .cache/long-field before.html .cache/long-field/before.json
+node scripts/verify_random.mjs .cache/long-confirm before.html .cache/long-confirm/before.json
+```
+
+## Inspect the restored frames
+
+The `--mlt` option also downloads the 360p edit's original-size project
+as `recovered.mlt`. Use only the project generated by this local test.
+The following optional step needs MLT's `melt` command and about 1.1 GB
+for a lossless video. Run each line in order, starting at the repository root.
+
+```sh
+cd .cache/long-field
+melt -silent recovered.mlt -consumer avformat:recovered.mkv vcodec=ffv1 pix_fmt=yuv420p an=1 real_time=-1 threads=2
+cd ../..
+python scripts/verify_restore.py
+```
+
+[The verifier](../scripts/verify_restore.py) checks that every MLT entry
+agrees with the OTIO export and that both decoded movies have the expected
+4,320 timestamps and dimensions. It extracts three successful examples to
+`.cache/long-field/stills`. The web comparison uses those decoded frames,
+saved as PNGs. The right side comes from the MLT render. The original
+source serves only as an independent check.
+
+| Recording | Finished frame | Source frame | Creator |
+| --- | ---: | ---: | --- |
+| [Shanghai at night](https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm) | 138 | 149 | Tomtoom03 |
+| [Pileated woodpecker](https://commons.wikimedia.org/wiki/File:Pileated_Woodpecker.webm) | 231 | 335 | E1754 |
+| [Canada goose family](https://commons.wikimedia.org/wiki/File:Canada_goose_family.webm) | 32 | 88 | Packer1028 |
+
+For these frames the mean squared error of horizontal luma differences
+between the render and the normalized source rounded to 0.000. Against
+the resized 360p movie it was 78.050, 30.625 and 13.712 respectively.
+This checks detail in three selected frames. It does not measure the
+quality of the other shots. The [smaller demo](export.md#use-the-original-resolution)
+checks all 240 frames of an edit including a deliberate low-resolution fallback.

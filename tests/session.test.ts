@@ -24,6 +24,25 @@ function fixture() {
   return { edit, files };
 }
 
+test("distinguish the review size limits from a malformed import", async () => {
+  const { edit, files } = fixture();
+  edit.reference.frameCount = 10001;
+  edit.segments = Array.from({length:10001}, (_,start) => ({
+    start, end:start + 1, status:"missing", match:null, alternatives:[],
+  }));
+  await assert.rejects(saveSession(edit, files, 0), /^Error: SESSION_LIMIT$/);
+  edit.segments.pop();
+  edit.reference.frameCount--;
+  const saved = await saveSession(edit, files, 0);
+  assert.equal((await restoreSession(saved, files)).edit.segments.length, 10000);
+  for (const shot of edit.segments) {
+    shot.alternatives = Array.from({length:8}, (_,sourceStart) => ({
+      sourceId:"s1", sourceStart, score:0.5,
+    }));
+  }
+  await assert.rejects(saveSession(edit, files, 0), /^Error: SESSION_LIMIT$/);
+});
+
 test("session saves only the portable edit, playhead, sizes and fingerprints", async () => {
   const { edit, files } = fixture();
   const contents = await saveSession(edit, [...files].reverse(), 71);

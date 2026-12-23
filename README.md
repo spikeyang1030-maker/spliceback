@@ -2,7 +2,7 @@
 
 **Lost the edit but still have the render and the rushes?** SpliceBack finds where each shot came from and rebuilds a video track you can trim again.
 
-[**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Watch the two cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) · [Offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
+[**Try it in your browser →**](https://spikeyang1030-maker.github.io/spliceback/) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/) · [Watch the two cuts](https://spikeyang1030-maker.github.io/spliceback/recut/) · [Offline HTML](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack.html) · [中文说明](README.zh-CN.md)
 
 <a href="https://spikeyang1030-maker.github.io/spliceback/">
   <picture>
@@ -23,10 +23,16 @@ The demo matches four embedded video files locally. The [answer key](demo/manife
 
 Open `road-trip.mlt` for picture only. Open `road-trip-mix.mlt` to keep the soundtrack. Both are also available as OTIO files. Leave the media next to the project.
 
+## Only a low-resolution copy survived?
+
+[**Drag the divider across Shanghai at night**](https://spikeyang1030-maker.github.io/spliceback/restore/). The 360p movie supplies the cut order. The 720p picture comes from the original takes, rendered through the recovered Shotcut / MLT project. Three examples from a [three-minute test](docs/long-edit.md) show where the detail came from.
+
+Try the same workflow with the small [example ZIP](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip). Choose `proxy.mp4` as the finished edit and `mesa.mp4`, `alpine.mp4` and `moonrise.mp4` as sources. Recover the timeline, export to **Shotcut / MLT** and select **Use original footage resolution**. The dialog tells you how much of the movie still depends on the lower-resolution copy. [Resolution options and limits](docs/export.md#use-the-original-resolution)
+
 ## Recover your own cut
 
 1. Choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
-2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play and the arrow keys to step.
+2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play, the left and right arrow keys to step, and Shift with those arrows to jump between shots.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.
    Choose **Use the finished export → Apply to shot** to keep a section as it is and remove it from the review queue. You can still change it later.
 4. **Save project** downloads an [editable review session](docs/session.md). Reopen it with the same videos to resume without matching again.
@@ -56,9 +62,11 @@ A Web Worker decodes each file with WebCodecs, builds two spatial indexes of sma
 
 ## How much still needs a human?
 
-We tested 12 edits of six recordings kept separate from algorithm development. At normal quality, 2,853 of 3,343 frames were linked to the exact source frame. On smaller, heavily compressed copies, 2,254 were linked correctly. In both cases the remaining frames needed review. **Every edit had at least one unresolved section.** A repeating pendulum was particularly difficult.
+In a [three-minute test](docs/long-edit.md), we used a new arrangement of nine familiar recordings after fixing the matching rules. At 720p, **63 of 72 shots** had the exact source, in point and boundaries. At 360p that fell to **42 of 72**. The app found all 71 true cuts at both sizes, plus 2 extra cuts at 720p and 11 at 360p. Repeating motion can be especially hard to place.
 
-[Independent recordings](docs/validation.md) · [Development fixtures](docs/field.md) · [Algorithm](docs/matching.md) · [How the animation was made](demo/README.md)
+More conservative matching also left more frames unresolved in our shorter tests. Check every shot, even one with a high similarity score.
+
+[Short edits](docs/validation.md) · [Development fixtures](docs/field.md) · [Algorithm](docs/matching.md) · [How the animation was made](demo/README.md)
 
 ## Local processing
 

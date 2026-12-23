@@ -135,3 +135,21 @@ evidence for several different positions.
 **None of the 12 edits was fully automatic at either quality.** The
 absence of wrong links in this set does not guarantee that an accepted
 match is correct. Compare the sources at several points in each shot.
+
+## Recheck after the long-edit experiment
+
+These six recordings were new to the matcher in the first comparison.
+We later reused them for [longer edits](long-edit.md), so the following
+results measure regressions on familiar material. Both builds saw the
+same 24 MP4 edits in offline Chrome on Windows.
+
+| Build and input | Correct | Unlinked | Wrong | Exact shots / 96 | Segments to review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.3, normal | 2,853 | 490 | 0 | 78 | 18 |
+| 0.4, normal | 2,785 | 558 | 0 | 76 | 20 |
+| 0.3, proxy | 2,254 | 1,089 | 0 | 57 | 39 |
+| 0.4, proxy | 2,063 | 1,280 | 0 | 53 | 43 |
+
+The wider timing checks left 68 more normal frames and 191 more proxy
+frames for review. In both builds, normal exports kept all 84 boundaries,
+and proxies kept 83 with two extra cuts. Every edit still required review.

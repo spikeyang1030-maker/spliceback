@@ -71,7 +71,13 @@
       </section>
     </div>
     <div class="timeline">
-      <div class="trackBar"><h2 data-zh="重建时间线">Recovered timeline</h2><span id="counts"></span><span id="result"></span></div>
+      <div class="trackBar"><h2 data-zh="重建时间线">Recovered timeline</h2><span id="counts"></span><span id="result"></span>
+        <div id="shotNav" hidden>
+          <button class="small" id="prevShot" aria-keyshortcuts="Shift+ArrowLeft" title="Shift + ←" data-zh="上一镜头">Previous shot</button>
+          <output id="shotPosition"></output>
+          <button class="small" id="nextShot" aria-keyshortcuts="Shift+ArrowRight" title="Shift + →" data-zh="下一镜头">Next shot</button>
+        </div>
+      </div>
       <div id="ruler"></div><div class="track"><div id="strip"></div><div id="needle"></div></div>
       <p class="tip" id="hint" aria-live="polite"></p>
     </div>
@@ -80,13 +86,13 @@
       <button class="flat" id="split" data-zh="在此切开">Split here</button>
       <button class="flat" id="undo" data-zh="撤销">Undo</button>
     </div>
-    <div class="table"><table>
+    <div class="table" id="shotList"><table>
       <thead><tr><th>#</th><th data-zh="成片入点">Cut in</th><th data-zh="原素材">Source</th><th data-zh="素材入点">Source in</th><th data-zh="素材出点">Source out</th><th data-zh="相似度">Similarity</th><th></th></tr></thead>
       <tbody id="shots"></tbody>
     </table></div>
     <p class="fine" data-zh="时间码从零开始，出点不含该帧。相似度是画面的接近程度，不代表正确概率。">Timecodes start at zero. Out points are exclusive. Similarity measures visual resemblance, not certainty.</p>
   </article>
-  <footer><span>SpliceBack 0.3.0</span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
+  <footer><span>SpliceBack 0.4.0</span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
 </main>
 <dialog id="discard">
   <div class="bar"><h2 data-zh="替换未保存的项目？">Replace unsaved work?</h2></div>
@@ -126,6 +132,11 @@
   <p id="exportInfo"></p>
   <label><span data-zh="文件格式">Format</span>
     <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="mlt">Shotcut / MLT (.mlt)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
+  <label id="sizeChoice" hidden>
+    <input type="checkbox" id="originalSize" aria-describedby="sizeNote" disabled>
+    <span data-zh="按原素材分辨率建工程">Use original footage resolution for the project</span>
+  </label>
+  <small id="sizeNote" hidden></small>
   <label id="rootField"><span data-zh="素材的绝对文件夹路径（选填）">Absolute media folder (optional)</span>
     <input type="text" id="root" dir="ltr" placeholder="C:\Media   •   /Volumes/Media">
     <small data-zh="留空会写入相对路径。导入时可能需要手动重新链接媒体，尤其是 XML。">Leave blank for relative paths. You may need to relink media after import, especially with XML.</small>
@@ -135,7 +146,7 @@
     <span data-zh="保留成片的声音，单独放在 A1 轨道">Keep the finished audio on a separate A1 track</span>
   </label>
   <small id="mixNote"></small>
-  <p class="fine" data-zh="未确认的镜头会沿用成片画面。工程文件只记录媒体位置，请保留成片和原素材。">Unresolved shots use the finished video. Projects link to media files. Keep the finished video and all original takes.</p>
+  <p class="fine" data-zh="工程文件只记录媒体位置，请保留成片和原素材。">Projects link to media files. Keep the finished video and all original takes.</p>
   <p class="error" role="alert" id="exportError"></p>
   <div class="buttons"><button id="media" data-zh="示例素材 ZIP">Sample media ZIP</button><button class="accent" id="save" data-zh="下载文件">Download file</button></div>
 </dialog>
@@ -158,6 +169,7 @@
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
   <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>
+  <p data-zh="MLT 和 XML 工程默认使用成片分辨率。当已匹配的原素材分辨率相同、比成片高且宽高比相同时，可按原素材分辨率建工程。XML 还需所有镜头都已匹配。">MLT and XML projects default to the finished video’s resolution. You can choose the originals’ resolution when all matched sources share one higher resolution with the same aspect ratio. XML also requires every shot to be matched.</p>
   <p data-zh="成片带有一条同步的单声道或立体声 AAC-LC 音轨时，可以点击扬声器试听。导出 MLT 或 OTIO 时可勾选保留整条混音。请保留成片文件。无法拆出单独的人声和配乐。">Use the speaker to preview a compatible AAC-LC mix. In MLT or OTIO, you can keep one aligned mono or stereo mix from the finished video. Keep that file available. Voices and music stay together.</p>
   <details><summary data-zh="开源许可与第三方组件">Licenses and third-party software</summary><pre><!--LICENSES--></pre></details>
 </dialog>

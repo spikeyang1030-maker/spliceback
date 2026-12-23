@@ -23,6 +23,7 @@ jobs:
       - run: npm run build
       - run: npm run test:browser
       - run: node scripts/verify_recut.mjs
+      - run: node scripts/verify_restore.mjs
       - run: npm run example
       - uses: actions/setup-python@v6
         with:
@@ -43,3 +44,8 @@ jobs:
           node scripts/verify_mix.mjs
           python scripts/verify_otio.py .cache/mix
           python scripts/verify_mix.py check .cache/mix
+      - name: Recover original detail from a half-size edit
+        run: |
+          python scripts/verify_size.py make .cache/size
+          node scripts/verify_size.mjs .cache/size --pack
+          python scripts/verify_size.py check .cache/size

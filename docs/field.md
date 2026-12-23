@@ -96,14 +96,16 @@ plan. A local report is saved to `.cache/random/results.json`.
 
 | Output | Exact source and frame | Left for review | Wrong link | Cut positions found | Whole edits correct |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 640 × 360, both versions | 4,489 | 10 | 0 | 112 / 112 | 15 / 16 |
+| 640 × 360, 0.1 and 0.2 | 4,489 | 10 | 0 | 112 / 112 | 15 / 16 |
+| 640 × 360, 0.4 | 4,458 | 41 | 0 | 112 / 112 | 14 / 16 |
 | 426 × 240, 0.1 | 3,090 | 1,409 | 0 | 110 / 112 | 0 / 16 |
 | 426 × 240, 0.2 | 4,298 | 201 | 0 | 110 / 112 | 12 / 16 |
+| 426 × 240, 0.4 | 4,245 | 254 | 0 | 110 / 112 | 10 / 16 |
 
 The seed fixes the edit decisions. Encoders and browser decoders may
 produce slightly different pixels and scores across machines.
 Each row covers the same 4,499 frames. A cut position can be detected
-even if the material on one side is unresolved. Neither run introduced
+even if the material on one side is unresolved. No run introduced
 extra cuts. A perfect edit requires every frame and every cut to agree.
 
 These are regression fixtures built from just three takes. We used this

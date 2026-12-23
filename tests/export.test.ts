@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toCsv, toMlt, toOtio, toXmeml } from "../src/core/export.ts";
+import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "../src/core/export.ts";
 import { assign } from "../src/core/review.ts";
 import type { Edit } from "../src/core/types.ts";
 
@@ -74,6 +74,70 @@ test("MLT reuses the finished file for A1 without changing the muted V1 playlist
   assert.match(pair, /shotcut:audio">1[\s\S]*?<entry producer="mix" in="0" out="29"\/>/);
   assert.match(pair, /<track producer="playlist0" hide="audio"\/>/);
   assert.match(pair, /<track producer="playlist1" hide="video"\/>/);
+});
+
+function proxyEdit(width = 1920, height = 1080) {
+  const edit = example(30000 / 1001);
+  Object.assign(edit.reference, { width: 640, height: 360 });
+  Object.assign(edit.sources[0], { width, height });
+  edit.sources.push({ ...edit.sources[0], id: "b", name: "B.mov" });
+  edit.segments[3].match = { sourceId: "b", sourceStart: 3, manual: true, score: 0 };
+  return edit;
+}
+
+test("MLT can change only the profile while preserving the exact V1 and A1 reference intervals", () => {
+  const edit = assign(proxyEdit(), 0, null);
+  // The first take is now unused except for alternatives on kept and ambiguous shots.
+  edit.sources[0].width = 2048;
+  assert.deepEqual(originalSizePlan(edit, "mlt"), {
+    width: 1920, height: 1080, matchedFrames: 10, referenceFrames: 20, available: true,
+  });
+  for (const mix of [false, true]) {
+    const normal = toMlt(edit, "", mix);
+    assert.equal(normal, toMlt(edit, "", mix, false));
+    assert.match(normal, /<profile width="640" height="360"/);
+    assert.equal(toMlt(edit, "", mix, true),
+      normal.replace('width="640" height="360"', 'width="1920" height="1080"'));
+  }
+  assert.equal(originalSizePlan(edit, "xml")?.available, false);
+  assert.throws(() => toXmeml(edit, "", true), /ORIGINAL_SIZE/);
+});
+
+test("XML allows original dimensions only for a fully linked sequence, including manual matches", () => {
+  let edit = proxyEdit();
+  const take = edit.segments[0].match;
+  edit = assign(assign(edit, 1, take), 2, take);
+  assert.deepEqual(originalSizePlan(edit, "xml"), {
+    width: 1920, height: 1080, matchedFrames: 30, referenceFrames: 0, available: true,
+  });
+  const normal = toXmeml(edit);
+  assert.equal(normal, toXmeml(edit, "", false));
+  const small = "<width>640</width><height>360</height>";
+  const large = "<width>1920</width><height>1080</height>";
+  assert.ok(normal.includes(small));
+  assert.equal(toXmeml(edit, "", true), normal.replace(small, large));
+  assert.equal(originalSizePlan(edit, "otio"), null);
+  assert.equal(originalSizePlan(edit, "csv"), null);
+  const kept = assign(edit, 1, null);
+  assert.equal(originalSizePlan(kept, "mlt")?.referenceFrames, 1);
+  assert.throws(() => toXmeml(kept, "", true), /ORIGINAL_SIZE/);
+});
+
+test("require at least one match and a common higher resolution with the same aspect ratio", () => {
+  const unused = assign(assign(proxyEdit(), 0, null), 3, null);
+  const mixed = proxyEdit();
+  Object.assign(mixed.sources[1], { width: 1280, height: 720 });
+  for (const edit of [unused, mixed, example(), proxyEdit(320,180), proxyEdit(1921,1080), proxyEdit(1080,1920)]) {
+    assert.equal(originalSizePlan(edit, "mlt"), null);
+    assert.throws(() => toMlt(edit, "", false, true), /ORIGINAL_SIZE/);
+    assert.throws(() => toXmeml(edit, "", true), /ORIGINAL_SIZE/);
+  }
+  const portrait = proxyEdit(1080,1920);
+  Object.assign(portrait.reference, {width:360, height:640});
+  assert.match(toMlt(portrait, "", false, true), /width="1080" height="1920".*display_aspect_num="9" display_aspect_den="16"/);
+  portrait.sources[0].width = NaN;
+  assert.throws(() => originalSizePlan(portrait, "mlt"), /DATA/);
+  assert.throws(() => toMlt(portrait, "", false, true), /DATA/);
 });
 
 test("explicitly kept shots export the exact reference interval with no similarity score", () => {

@@ -56,6 +56,51 @@ Import CSV as UTF-8, comma-delimited text. To discourage spreadsheet formula
 execution, the CSV writer prefixes formula-like filenames with an apostrophe.
 The timeline files retain the original names.
 
+## Use the original resolution
+
+If the only finished copy is a low-resolution preview, choose **Export
+timeline → Shotcut / MLT → Use original footage resolution for the project**.
+The project defaults to the finished size each time you open the dialog.
+The option appears if the linked takes all have the same higher resolution
+and exactly the same aspect ratio as the finished copy. Unused takes and
+unselected suggestions have no effect. At least one shot must be linked.
+
+The dialog shows how many frames and seconds come from each version.
+Every missing, unconfirmed or explicitly kept shot still uses the lower
+resolution movie. MLT fits these frames to the project size. FCP 7 XML
+offers the option only when every shot is linked, since importers can
+handle scaling differently. OTIO and CSV keep the same source ranges.
+Verify framing, color, subtitles and effects before delivering.
+
+Try it with the [example archive](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip).
+Select `proxy.mp4` as the finished video and only `alpine.mp4`, `mesa.mp4`
+and `moonrise.mp4` as sources. Leave `reference.mp4` out. The five linked
+shots let you build a 640 × 360 project from a 320 × 180 movie. Compare
+with `restored.mlt`, which also uses the proxy soundtrack, or `restored.xml`
+for picture only. The [live-action comparison](long-edit.md) uses different
+media and a longer, only partially recovered edit.
+
+### Check the pixels
+
+Run `npm run example` after building, then use the same Python environment
+and MLT executable as the [audio check](#verify-independent-tracks).
+
+```sh
+python scripts/verify_size.py make .cache/size
+node scripts/verify_size.mjs .cache/size --pack
+python scripts/verify_size.py check .cache/size
+```
+
+The [browser check](../scripts/verify_size.mjs) exports default and
+original-size projects, then deliberately keeps the last shot from the
+proxy. The optional `--pack` adds the proxy and two restored projects
+to the example ZIP. The [render check](../scripts/verify_size.py)
+compares horizontal changes in luma against both the decoded source and
+the enlarged proxy. The first MLT render should use the original takes
+for all 240 frames. The second should use them for 184 frames, then the
+proxy for 56. Both renders also undergo the audio check. The XML test
+reads the sequence sizes, media paths and trim points without rendering.
+
 ## Keep the finished mix
 
 Choose **Export timeline**, select **Shotcut / MLT** or **OpenTimelineIO**,

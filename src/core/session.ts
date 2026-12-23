@@ -94,8 +94,8 @@ function checkedEdit(value: unknown): Edit {
   return edit;
 }
 
-function checkSize(text: string) {
-  check(text.length <= MAX_SESSION_BYTES && new TextEncoder().encode(text).length <= MAX_SESSION_BYTES);
+function checkSize(text: string, code = "SESSION") {
+  check(text.length <= MAX_SESSION_BYTES && new TextEncoder().encode(text).length <= MAX_SESSION_BYTES, code);
 }
 
 // Avoid allocating millions of nested/empty arrays before the schema checks.
@@ -182,6 +182,7 @@ async function fingerprint(file: File): Promise<Fingerprint> {
 }
 
 export async function saveSession(input: Edit, files: File[], frame: number): Promise<string> {
+  if (Array.isArray(input?.segments)) check(input.segments.length <= MAX_SHOTS, "SESSION_LIMIT");
   const edit = checkedEdit(input);
   integer(frame, 0, edit.reference.frameCount - 1);
   const media = [edit.reference, ...edit.sources];
@@ -193,7 +194,7 @@ export async function saveSession(input: Edit, files: File[], frame: number): Pr
     fingerprints.push(await fingerprint(file));
   }
   const text = JSON.stringify({ format: "SpliceBack", version: 1, edit, frame, fingerprints });
-  checkSize(text);
+  checkSize(text, "SESSION_LIMIT");
   return text;
 }
 

@@ -88,17 +88,30 @@ function renderSource() {
   }
 }
 
+function revealShot() {
+  // Only move the list, leaving the page and any horizontal scroll untouched.
+  const list = el("shotList");
+  const row = el("shots").children[index].getBoundingClientRect();
+  const top = list.querySelector("th")!.getBoundingClientRect().bottom;
+  const bottom = list.getBoundingClientRect().top + list.clientTop + list.clientHeight;
+  if (row.top < top) list.scrollTop -= Math.ceil(top - row.top);
+  else if (row.bottom > bottom) list.scrollTop += Math.ceil(row.bottom - bottom);
+}
+
 function update(n: number) {
   frame = Math.min(edit.reference.frameCount - 1, Math.max(0,n));
   if (frame < edit.segments[index].start || frame >= edit.segments[index].end) {
     index = edit.segments.findIndex(shot => shot.end > frame);
   }
-  for (const id of ["strip","shots"]) {
-    const current = el(id).children[index];
-    if (!current.classList.contains("current")) {
+  if (!el("shots").children[index].classList.contains("current")) {
+    for (const id of ["strip","shots"]) {
       el(id).querySelector(".current")?.classList.remove("current");
-      current.classList.add("current");
+      el(id).children[index].classList.add("current");
     }
+    write("shotPosition", (index + 1) + " / " + edit.segments.length);
+    button("prevShot").disabled = index === 0;
+    button("nextShot").disabled = index === edit.segments.length - 1;
+    revealShot();
   }
   button("split").disabled = frame === edit.segments[index].start;
   range("playhead", frame, edit.reference.frameCount - 1);
@@ -155,24 +168,33 @@ button("handle").onclick = () => {
 button("resetShot").onclick = () => look(null);
 button("prev").onclick = () => jump(frame-1);
 button("next").onclick = () => jump(frame+1);
+function stepShot(direction: number) {
+  const shot = edit.segments[index + direction];
+  if (shot) jump(shot.start);
+}
+button("prevShot").onclick = () => stepShot(-1);
+button("nextShot").onclick = () => stepShot(1);
 button("play").onclick = play;
 ref.onclick = play;
 document.addEventListener("keydown", e => {
   if (!edit || el("workspace").hidden || document.querySelector("dialog[open]") || e.metaKey || e.altKey || e.ctrlKey) return;
-  if ((e.target as HTMLElement).matches("input,select,textarea,a") || (e.code === "Space" && e.target instanceof HTMLButtonElement)) return;
-  if (e.code === "Space") void play();
+  if ((e.target as HTMLElement).matches("input:not(#playhead),select,textarea,a") || (e.code === "Space" && e.target instanceof HTMLButtonElement)) return;
+  if (e.shiftKey && e.key === "ArrowLeft") stepShot(-1);
+  else if (e.shiftKey && e.key === "ArrowRight") stepShot(1);
+  else if (e.target === input("playhead")) return;
+  else if (e.code === "Space") void play();
   else if (e.key === "ArrowLeft") jump(frame-1);
   else if (e.key === "ArrowRight") jump(frame+1);
   else return;
   e.preventDefault();
 });
 
-function filmstrip(shot: Segment) {
+function filmstrip(shot: Segment, stripWidth: number) {
   const frames = previews.filter(p => p.frame >= shot.start && p.frame < shot.end);
   if (!frames.length) return;
   const group = document.createElement("div");
   group.className = "film";
-  const width = (shot.end - shot.start) / edit.reference.frameCount * el("strip").offsetWidth;
+  const width = (shot.end - shot.start) / edit.reference.frameCount * stripWidth;
   const count = Math.min(frames.length, Math.max(1, Math.round(width / 80)));
   for (let n = 0; n < count; n++) {
     const {image} = frames[Math.floor((n + .5) * frames.length / count)];
@@ -187,6 +209,7 @@ function filmstrip(shot: Segment) {
 function drawRows() {
   const table = el<HTMLTableSectionElement>("shots");
   const strip = el("strip");
+  const stripWidth = strip.offsetWidth;
   table.replaceChildren();
   strip.replaceChildren();
   for (const [i, shot] of edit.segments.entries()) {
@@ -198,7 +221,7 @@ function drawRows() {
     tab.title = n + " · " + name;
     tab.style.flex = String(shot.end - shot.start) + " 1 0";
     tab.style.setProperty("--tone", color(m));
-    const film = filmstrip(shot);
+    const film = filmstrip(shot, stripWidth);
     if (film) tab.append(film);
     tab.append(caption);
     tab.onclick = () => jump(shot.start);
@@ -230,6 +253,7 @@ export function redraw() {
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
+  show("shotNav", segments.length > 8);
   const { pending, kept, linked } = reviewCounts(segments);
   show("pending", pending > 0);
   show("changed",changed());
@@ -293,6 +317,7 @@ let options: Array<Candidate|null> = [];
 const probe = input("probe");
 const first = video("first"), compare = video("take");
 const delta = el<HTMLCanvasElement>("delta");
+dialog("review").onclose = revealShot;
 button("pending").onclick = () => {
   const shots = edit.segments;
   for (let i = 1; i <= shots.length; i++) {
