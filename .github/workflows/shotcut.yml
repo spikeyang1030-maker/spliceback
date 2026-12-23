@@ -1,0 +1,60 @@
+name: Edit the SpliceBack example in Shotcut
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'codex/**']
+    paths:
+      - .github/workflows/shotcut.yml
+      - scripts/*shotcut*
+      - scripts/verify_size.py
+      - tests/test_check_shotcut.py
+permissions:
+  contents: read
+jobs:
+  roundtrip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [ubuntu, portable]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_check_shotcut.py -v
+      - name: Prepare an isolated desktop and the independent render checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y shotcut openbox xvfb xauth xdotool scrot dbus-daemon libxcb-cursor0 wmctrl
+          dpkg-query -W shotcut melt
+          python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
+      - name: Fetch the published 0.4.0 exercise
+        run: |
+          curl --fail --location --retry 3 -o example.zip https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack-example.zip
+          echo 'dc85ee704eadfa49ecf7285de0917d5c3d6fa1cc84ad7b0edc74ca1a80e0f123  example.zip' | sha256sum -c -
+      - name: Prepare Shotcut 26.11.15
+        if: matrix.editor == 'portable'
+        run: |
+          curl --fail --location --retry 3 -o shotcut.txz https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-linux-x86_64-26.11.15.txz
+          echo '9b92e233b8ce672991908ccf07d0f7c69639dc4a4c1302f6097c288fa303eeb5  shotcut.txz' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/portable"
+          tar -xf shotcut.txz -C "$RUNNER_TEMP/portable"
+          launcher=$(find "$RUNNER_TEMP/portable" -name shotcut -executable ! -path '*/bin/*' ! -type d)
+          test -x "$launcher" || { find "$RUNNER_TEMP/portable" -name shotcut; exit 1; }
+          echo "EDITOR_PATH=$launcher" >> "$GITHUB_ENV"
+      - name: Split the picture twice across two editor sessions
+        run: timeout 160 bash scripts/verify_shotcut.sh example.zip "${EDITOR_PATH:-shotcut}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shotcut-${{ matrix.editor }}
+          retention-days: 7
+          include-hidden-files: true
+          path: |
+            .cache/shotcut.*/*.png
+            .cache/shotcut.*/*.mlt
+            .cache/shotcut.*/*.log

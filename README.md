@@ -45,7 +45,9 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 | Final Cut Pro 7 XML | Legacy `xmeml` v5 interchange for editors that support it |
 | CSV | A shot list with zero-based, end-exclusive frame ranges |
 
-Timeline files link to local media. You may need to relink by filename. We verified OTIO and FCP 7 XML with independent readers and rendered MLT with Shotcut's command-line engine. Editing in Shotcut's graphical interface and importing into Premiere Pro or Resolve still need hands-on testing. [Export guide](docs/export.md)
+Timeline files link to local media. You may need to relink by filename. [Try a real edit in Shotcut](docs/export.md#split-save-and-reopen-in-shotcut) with the example ZIP. We opened the recovered project, split a shot, saved, quit, then opened it again and split another shot. The five clips became seven while the soundtrack stayed in one piece.
+
+Independent readers checked OTIO and FCP 7 XML. Imports into Premiere Pro and Resolve still need hands-on testing. [Export guide](docs/export.md)
 
 ## What works
 

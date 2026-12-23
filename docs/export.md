@@ -224,8 +224,8 @@ The reference video was **absent** from the render folder. The script
 resized every output frame to 32 × 18 and identified its nearest original
 among all 504 source frames. All 240 positions agreed on the first run
 and all 288 agreed after the trim. None of the additional 48 source frames
-occurs in the finished edit. This verifies the rendering engine. Editing
-and re-saving the project in the Shotcut GUI remains untested.
+occurs in the finished edit. This trim was made in the project XML. The
+[desktop test](#split-save-and-reopen-in-shotcut) below uses the editor itself.
 
 ### Compare the two renders
 
@@ -247,3 +247,79 @@ all 528 frame positions and saves the poster from the first lighthouse frame.
 Use an empty output directory. The second tests the [published player
 files](recut/) in offline Chrome, including the bounds of the new footage,
 seeking, language switching and narrow layouts.
+
+## Split, save and reopen in Shotcut
+
+We [tested the 0.4.0 exercise](https://github.com/spikeyang1030-maker/spliceback/actions/runs/51421170811)
+in two Linux desktop builds. Both reported seven video clips and one
+continuous audio clip after the following edits.
+
+1. Unzip the [0.4.0 exercise](https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.4.0/SpliceBack-example.zip).
+   Duplicate `restored.mlt` in the same folder and open the copy as a project
+   in [Shotcut](https://shotcut.org/download/). Keep all four linked videos
+   beside it. V1 should show five clips. A1 is the uninterrupted music from
+   `proxy.mp4`.
+2. Select **V1**, pause, then press **Home** and **Page Down** to go to
+   one second. Press **S** to split only the picture. Save and quit.
+3. Reopen the saved project. Check that the first shot is still in two
+   pieces. Seek to nine seconds, select **V1** and split again. Save.
+
+| After | V1 clips | New cuts, zero-based frames | A1 clips |
+| --- | ---: | --- | ---: |
+| Opening | 5 | None | 1 |
+| First save | 6 | 24 | 1 |
+| Reopening and saving again | 7 | 24 and 216 | 1 |
+
+![Shotcut at nine seconds with seven clips on V1 and one continuous waveform on A1](shotcut.png)
+
+The screenshot shows [Shotcut](https://shotcut.org/) 24.04.01 after saving.
+The red desert at the start and the lighthouse at the end each have a new cut.
+
+The movie still lasts ten seconds. [Shift+S splits all
+tracks](https://www.shotcut.org/howtos/keyboard-shortcuts/), so use **S**.
+If you get one large clip, open the project through **File → Open** instead
+of adding it as media to another project.
+
+### Reproduce the desktop check
+
+The [workflow](../.github/workflows/shotcut.yml) verifies the published ZIP
+digest, opens the actual editor on a private Linux display and takes
+screenshots before and after each split. It launches a new Shotcut process
+for the second edit. The test does not send keys to your normal display.
+
+On Ubuntu 24.04, install the desktop packages listed in the workflow. Use a
+Python virtual environment in the repository root and pass the downloaded
+ZIP to the script. Only test projects from a trusted source.
+
+```sh
+python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
+python -m unittest discover -s tests -p test_check_shotcut.py
+bash scripts/verify_shotcut.sh /path/to/SpliceBack-example.zip
+```
+
+The [project check](../scripts/check_shotcut.py) follows the active tracks
+through the editor's new IDs and millisecond timecodes. Each of the 240
+timeline frames must still point to the expected take and source frame.
+The only new cuts must be inside the first and last shots. A1 must still
+point to the complete proxy soundtrack.
+
+The [render check](../scripts/verify_size.py) then runs the same `melt`
+executable on the untouched project and both saves. It checks all frames
+against the originals and the enlarged proxy. The two saves must produce
+identical decoded audio. Each must also match the untouched render or
+the exact [MLT 7.22 integer conversion](https://github.com/mltframework/mlt/blob/v7.22.0/src/modules/core/filter_audioconvert.c#L333-L345)
+of the signal. The check applies one rule to all 960,000 samples, including
+the quiet fade. A separate comparison with the decoded AAC checks for zero
+lag in each video-frame window and peak error below 0.0002.
+
+| Editor version in saved project | MLT 7.22 render of both saves | Largest absolute error vs decoded AAC |
+| --- | --- | ---: |
+| 24.04.01 | Exact integer conversion of the AAC decode | 0.00005049 |
+| 26.11.15 | Exact integer conversion of the unedited PCM render | 0.00004578 |
+
+The newer editor adds a track level meter. For these projects, the Linux
+renderer produced the values above with `trunc(32767 × sample) / 32768`.
+Timing matched in every window. The renderer logged timestamp warnings,
+so the test also checks decoded presentation times and sample counts.
+These results cover the ten-second example. Offline-media relinking, effects
+and editing in the Windows and macOS apps remain untested.
