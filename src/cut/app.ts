@@ -91,9 +91,10 @@ function draw(edge:"in"|"out"="in") {
     "用成片和原素材找回剪点，把灯塔镜头提前两秒。");
   if(SOUND_DEMO) write("headline",sample?t("Can you hear the van?","能听到小车的喇叭声吗？"):
     t("Lost the project? Extend the shot.","工程丢了，镜头还能加长吗？"));
-  const hearAgain=sample && SOUND_DEMO && source.name==="moonrise.mp4" && before===48;
-  write("tagline",hearAgain?t("Replay with the speaker on. Use Get project to include the van’s sound in Shotcut.",
-    "打开扬声器重听这一段。点「导出剪辑工程」把原片声音带进 Shotcut。"):
+  // The second horn and its reflection must still be inside the shot.
+  const hearAgain=sample && SOUND_DEMO && source.name==="moonrise.mp4" && start===14 && end>=51;
+  write("tagline",hearAgain?t("Replay with the speaker on. Choose MP4 with take audio to keep both honks.",
+    "打开扬声器重听这一段。点「生成原声 MP4」保留这两声喇叭。"):
     sample && !changes.some(c=>c.before || c.after)?example:
     t("Choose a shot, move its edges and check every match before exporting.","选择镜头，移动起点或终点。导出前请核对每个剪点。"));
   updateTile(strip.children[index] as HTMLElement,start,end,before,after);
@@ -187,6 +188,7 @@ button("bring").onclick=()=>{
 button("reset").onclick=()=>adjust(0,0);
 button("project").onclick=()=>project(edited(),sources,sample);
 button("render").onclick=()=>render(edited(),sources);
+button("renderSound").onclick=()=>render(edited(),sources,true);
 function selectedFrame() {
   const {start,end}=original.segments[index];
   return loaded!.frame>=start && loaded!.frame<end ? loaded!.frame : start;
@@ -330,7 +332,7 @@ async function run(files:File[],demo=false,session?:File) {
 function example() { void run(sampleMedia(),true); }
 button("demo").onclick=example;
 button("cancel").onclick=finish;
-button("open").onclick=()=>{pause();dialog("files").showModal();};
+button("open").onclick=()=>{pause();video("result").pause();dialog("files").showModal();};
 function updateRequired() {
   const demo=!!input("session").files?.length && !input("finished").files?.length && !input("takes").files?.length;
   input("finished").required=input("takes").required=!demo;
@@ -344,7 +346,7 @@ el("pick").onsubmit=e=>{
   else if(session && !reference && !takes?.length) void run([],true,session);
 };
 for(const [id,target] of [["guide","help"],["credits","licenses"]]) {
-  button(id).onclick=()=>{pause();dialog(target).showModal();};
+  button(id).onclick=()=>{pause();video("result").pause();dialog(target).showModal();};
 }
 for(const close of document.querySelectorAll<HTMLButtonElement>(".close"))
   close.onclick=()=>close.closest("dialog")?.close();

@@ -77,7 +77,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
   const page = sound ? cutPage.replace('spliceback/cut/">','spliceback/cut/sound/">')
     .replace("Can you add two seconds to a shot after losing the project?", "Can you bring back the sound of a van crossing a bridge?")
     .replace("Use the original takes to change the cut. Try it on a ten-second road trip, right in your browser.",
-      "Recover two missing horn taps from the original footage and export a Shotcut project with sound.")
+      "Bring back two missing horn taps and save your new cut as an MP4 or a Shotcut project.")
     : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;

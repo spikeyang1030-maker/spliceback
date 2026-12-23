@@ -260,7 +260,7 @@ export function redraw() {
   button("goCut").disabled = pending + kept > 0;
   button("goCut").title = pending + kept ?
     t("Assign original footage to every shot before trimming.","请先为每个镜头指定原片，包括沿用成片的镜头。") :
-    t("Trim this shot and make a silent MP4.","调整镜头时长并生成静音 MP4。");
+    t("Trim this shot and make an MP4.","调整镜头时长并生成 MP4。");
   show("changed",changed() || trimsChanged());
   write("introHint", pending + kept ?
     t("Choose a source for every shot to unlock trimming. You can still export this timeline.",

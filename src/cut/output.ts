@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { originalSizePlan, toCsv, toMlt, toSourceMlt } from "../core/export.ts";
 import type { Edit } from "../core/types.ts";
 import { button,dialog,el,input,save,show,t,video,write } from "./view.ts";
-import { useSourceSound } from "./source-sound.ts";
+import { updateSoundExport, useSourceSound } from "./source-sound.ts";
 import { pause } from "./preview.ts";
 
 declare const RENDER:string;
@@ -14,13 +14,15 @@ export function localWorker(code:string) {
 }
 
 const player=video("result");
-let movie: Blob|undefined;
+let movie: {blob:Blob; sourceSound:boolean}|undefined;
 let renderer: Worker|undefined;
 let failure="";
 
 export function invalidate() {
+  if(renderer) stop();
   if(movie) {
     player.pause();
+    player.muted=true;
     URL.revokeObjectURL(player.src);
     player.removeAttribute("src");
     player.load();
@@ -32,6 +34,13 @@ export function invalidate() {
 }
 
 function message(code:string) {
+  if(code==="RENDER_AUDIO_CODEC" || code==="RENDER_AUDIO") {
+    const reason=code==="RENDER_AUDIO_CODEC" ?
+      t("This browser couldn’t encode AAC audio.","当前浏览器无法编码 AAC 音频。") :
+      t("Couldn’t render audio from the takes.","无法生成原片同期声。");
+    return reason+t(" Choose Get project → Use audio from the takes to continue in Shotcut, or make a silent MP4.",
+      "点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 中继续。也可生成静音 MP4。");
+  }
   const phrases:Record<string,string>={
     RENDER_SIZE:t("For MP4 use takes of the same size, with even dimensions up to 1920×1080 pixels in area.",
       "生成 MP4 需要所用原片尺寸一致、宽高为偶数，像素总数不超过 1920×1080。"),
@@ -65,32 +74,39 @@ export function outputInfo(edit:Edit) {
   const blocked=frameCount>7200 || frameCount>120*fps || fps>60 ? "RENDER_LIMIT" :
     width%2 || height%2 || width*height>1920*1080 || used.some(s=>s.width!==width||s.height!==height) ? "RENDER_SIZE" : "";
   button("render").disabled=!!blocked;
+  updateSoundExport();
   show("limit",!!(blocked||failure));
   if(blocked||failure) write("limit",message(blocked||failure));
   if(movie) {
-    write("ready",t("Your new cut","你的改剪版"));
+    write("ready",movie.sourceSound?t("Press play to hear your cut","播放改剪版，听听原声"):t("Your new cut","你的改剪版"));
     write("movie",width+" × "+height+" · "+(frameCount/fps).toFixed(2)+" s · "+
-       (movie.size/1048576).toFixed(2)+" MiB · "+t("No audio","无声"));
+       (movie.blob.size/1048576).toFixed(2)+" MiB · "+
+       (movie.sourceSound?t("Take audio · AAC","原片同期声 · AAC"):t("No audio","无声")));
   }
 }
 
 dialog("packing").oncancel=e=>{e.preventDefault();stop();};
 button("stop").onclick=stop;
 player.onplay=pause;
-button("download").onclick=()=>{if(movie) save("SpliceBack-recut.mp4",movie,"video/mp4");};
+button("download").onclick=()=>{
+  if(movie) save(movie.sourceSound?"SpliceBack-recut-sound.mp4":"SpliceBack-recut.mp4",movie.blob,"video/mp4");
+};
 
-export function render(edit:Edit,sources:File[]) {
+export function render(edit:Edit,sources:File[],sourceSound=false) {
+  if(renderer || button(sourceSound?"renderSound":"render").disabled) return;
   pause();
   player.pause();
-  if(movie){el("delivery").scrollIntoView({block:"nearest"});return;}
+  if(movie?.sourceSound===sourceSound){el("delivery").scrollIntoView({block:"nearest"});return;}
+  invalidate();
   const meter=el<HTMLProgressElement>("meter");
   meter.value=0;
-  write("work",t("Rendering on this device…","正在本机渲染…"));
+  write("work",sourceSound?t("Rendering with take audio…","正在本机生成原声 MP4…"):t("Rendering on this device…","正在本机渲染…"));
   dialog("packing").showModal();
   function fail(code:string) {
     stop();
     failure=code;
     outputInfo(edit);
+    el("limit").scrollIntoView({block:"nearest"});
   }
   try {
     const task=renderer=localWorker(RENDER);
@@ -103,15 +119,16 @@ export function render(edit:Edit,sources:File[]) {
         renderer=undefined;
         dialog("packing").close();
         failure="";
-        movie=data.movie;
+        movie={blob:data.movie,sourceSound};
+        player.muted=!sourceSound;
         player.src=URL.createObjectURL(data.movie);
         show("delivery",true);
         outputInfo(edit);
         el("delivery").scrollIntoView({block:"nearest"});
-        void player.play().catch(()=>{});
+        if(!sourceSound) void player.play().catch(()=>{});
       } else meter.value=data.ratio;
     };
-    task.postMessage({edit,files:sources});
+    task.postMessage({edit,files:sources,sourceSound});
   } catch {fail("RENDER_CODEC");}
 }
 

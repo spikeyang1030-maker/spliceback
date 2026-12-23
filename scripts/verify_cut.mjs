@@ -115,7 +115,32 @@ try {
     assert.ok(await p.isHidden("#problem"));
     await p.locator(".tile").last().click();
     await p.click("#inMinus");
+    // Drop one decoded picture after the first few have already been
+    // encoded. The independent Python check verifies every recovered frame.
+    let dropped = 0;
+    p.on("console", m => { if (m.text()==="dropped-test-frame") dropped++; });
+    await p.evaluate(()=>{
+      const create = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        if (blob.type !== "text/javascript") return create(blob);
+        URL.createObjectURL = create;
+        const hook = `let dropped = false;
+          self.VideoDecoder = class extends VideoDecoder {
+            constructor(init) {
+              super({...init,output(frame) {
+                if (!dropped && Math.round(frame.timestamp * 24 / 1e6) === 31) {
+                  dropped = true;
+                  console.log("dropped-test-frame");
+                  frame.close();
+                } else init.output(frame);
+              }});
+            }
+          };\n`;
+        return create(new Blob([hook,blob],{type:blob.type}));
+      };
+    });
     await render(p,"one-frame.mp4",241);
+    assert.equal(dropped,1);
     await p.click("#project");
     const own=unzipSync(await download(p,"#save"));
     assert.deepEqual(Object.keys(own).sort(),["recut.csv","recut.mlt"]);

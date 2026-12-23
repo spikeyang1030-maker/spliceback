@@ -1,7 +1,9 @@
 import {
-  BlobSource, BufferTarget, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality,
+  BlobSource, BufferTarget, EncodedAudioPacketSource, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality,
   VideoSampleSink, VideoSampleSource, WEBM,
 } from "mediabunny";
+import { aacDelay, encodeTakes } from "./encode-takes.ts";
+import { takePcm } from "./take-pcm.ts";
 import { validateEdit } from "./core/timing.ts";
 import type { Clip, Edit } from "./core/types.ts";
 
@@ -43,7 +45,7 @@ function plan(edit: Edit, files: readonly File[]) {
 class SourceError extends Error {}
 
 /** The caller borrows one frame until it asks for the next, or closes the iterator. */
-async function* pictures({clip, file, sourceStart, length}: Shot, signal: AbortSignal) {
+async function* decodeRange({clip, file, sourceStart, length}: Shot, signal: AbortSignal, retry = false) {
   signal.throwIfAborted();
   const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
   const dispose = () => input.dispose();
@@ -51,7 +53,7 @@ async function* pictures({clip, file, sourceStart, length}: Shot, signal: AbortS
   try {
     const video = await input.getPrimaryVideoTrack();
     if (!video || !await video.canDecode()) throw new SourceError("RENDER_SOURCE");
-    const sink = new VideoSampleSink(video);
+    const sink = new VideoSampleSink(video, retry ? {hardwareAcceleration:"prefer-software"} : {});
     // samples() decodes from a keyframe and presents in display order, including B-frames.
     // Seek between frames. At <=60 fps the .005 s origin and .17 frame jitter allowed by
     // frameRates() sum to less than half a frame, so every source index rounds unambiguously.
@@ -61,6 +63,13 @@ async function* pictures({clip, file, sourceStart, length}: Shot, signal: AbortS
       try {
         signal.throwIfAborted();
         const index = Math.round(sample.timestamp * clip.fps);
+        // A sink may assign the next packet time to the next decoded
+        // picture. If the decoder skipped one, those assigned times can
+        // look perfect while every picture after the gap is a frame late.
+        const decoded = sample.toCanvasImageSource();
+        if (decoded instanceof VideoFrame && Math.round(decoded.timestamp * clip.fps / 1e6) !== index) {
+          throw new SourceError("RENDER_SOURCE");
+        }
         if (next === sourceStart && index < sourceStart) continue;
         if (index !== next) throw new SourceError("RENDER_SOURCE");
         if (sample.displayWidth !== clip.width || sample.displayHeight !== clip.height) {
@@ -86,13 +95,41 @@ async function* pictures({clip, file, sourceStart, length}: Shot, signal: AbortS
   }
 }
 
+// A decoder can stop delivering frames partway through a valid take.
+// Reopen once at the first missing picture, keeping the same timestamp
+// checks. Never replay frames already encoded or fill a hole by guessing.
+async function* pictures(shot: Shot, signal: AbortSignal) {
+  let consumed = 0;
+  try {
+    for await (const picture of decodeRange(shot,signal)) {
+      yield picture;
+      consumed++;
+    }
+  } catch (cause) {
+    signal.throwIfAborted();
+    if (!(cause instanceof SourceError) || cause.message !== "RENDER_SOURCE" || consumed >= shot.length) throw cause;
+    yield* decodeRange({...shot, sourceStart:shot.sourceStart+consumed, length:shot.length-consumed},signal,true);
+  }
+}
+
+// Finish the audio pass first so an unsupported encoder fails immediately.
+// Only the compressed packets survive into the video pass.
+async function soundtrack(shots: Shot[], fps: number, signal: AbortSignal, progress: (fraction: number) => void) {
+  const delay = await aacDelay(signal);
+  const pcm = await takePcm(shots, fps, signal, ratio => progress(.12 * ratio));
+  const result = await encodeTakes(pcm, delay, signal);
+  progress(.2);
+  return result;
+}
+
 /** Render the confirmed takes only. The reference supplies the output clock, never media. */
 export async function renderMovie(edit: Edit, files: readonly File[], progress: (fraction: number) => void,
-                                  signal: AbortSignal): Promise<Blob> {
+                                  signal: AbortSignal, sourceSound = false): Promise<Blob> {
   signal.throwIfAborted();
   const {width, height, fps, frameCount, shots} = plan(edit, files);
   if (!globalThis.VideoDecoder || !globalThis.VideoEncoder) throw new Error("RENDER_CODEC");
   progress(0);
+  const audio = sourceSound ? await soundtrack(shots, fps, signal, progress) : undefined;
   const target = new BufferTarget();
   const output = new Output({format:new Mp4OutputFormat({fastStart:false}), target});
   // Keep only the compressed movie in memory. Scale the bit budget with pixel rate.
@@ -108,6 +145,9 @@ export async function renderMovie(edit: Edit, files: readonly File[], progress: 
     },
   });
   output.addVideoTrack(encoder, {frameRate:fps});
+  const track = audio && new EncodedAudioPacketSource("aac");
+  if (track) output.addAudioTrack(track);
+  let soundIndex = 0;
   try {
     await output.start();
     let frame = 0;
@@ -118,10 +158,20 @@ export async function renderMovie(edit: Edit, files: readonly File[], progress: 
         picture.setDuration(1 / fps);
         await encoder.add(picture);
         frame++;
-        if (frame % 6 === 0 || frame === frameCount) progress(frame / (frameCount + 1));
+        if (audio && track) {
+          while (soundIndex < audio.packets.length && audio.packets[soundIndex].timestamp < frame / fps) {
+            await track.add(audio.packets[soundIndex], soundIndex ? undefined : {decoderConfig:audio.decoderConfig});
+            soundIndex++;
+          }
+        }
+        if (frame % 6 === 0 || frame === frameCount) {
+          const fraction = frame / (frameCount + 1);
+          progress(audio ? .2 + .8 * fraction : fraction);
+        }
       }
     }
     signal.throwIfAborted();
+    if (audio && soundIndex !== audio.packets.length) throw new SourceError("RENDER_AUDIO");
     await output.finalize();
     signal.throwIfAborted();
     if (!target.buffer?.byteLength || packets !== frameCount || encoded.size !== frameCount) {

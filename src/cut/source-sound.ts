@@ -2,14 +2,27 @@ import type { Clip, Edit } from "../core/types.ts";
 import type { Mix } from "../core/mix.ts";
 import { button, el, input, show, t, video, write } from "./view.ts";
 
+declare const SOUND_DEMO: boolean;
+
 const deck = video("picture");
 const listen = button("hearTake");
 const option = input("takeSound");
+const renderSound = button("renderSound");
 let probe: Worker | undefined;
 let used: Clip[] = [];
 let current = "";
 type Status = Mix["status"];
 let checked = new Map<string, Status>();
+
+export function updateSoundExport() {
+  renderSound.hidden = option.disabled;
+  renderSound.disabled = option.disabled || button("render").disabled;
+}
+
+function notes(mp4: string, shotcut = mp4) {
+  if (el("soundNote").textContent !== mp4) write("soundNote", mp4);
+  write("takeNote", shotcut);
+}
 
 function update() {
   const canListen = checked.get(current) === "ready";
@@ -25,13 +38,17 @@ function update() {
   option.disabled = !used.length || !!problem;
   if (option.disabled) option.checked = false;
   show("takeChoice", !option.disabled);
+  updateSoundExport();
+  show("trySound", !SOUND_DEMO && !probe && !!problem);
   if (!problem) {
-    write("takeNote", t("Each cut carries its own sound in Shotcut. The finished mix stays out. MP4 exports are silent.",
-      "在 Shotcut 中，每个镜头都带上原片声音。成片配乐不会跟随改剪。MP4 仍为静音。"));
+    notes(t("Take audio follows each trim. The finished mix stays out.",
+      "原声 MP4 会按剪点同步剪辑原片声音，不含成片混音。"),
+      t("Each shot carries its own sound in Shotcut. The finished mix stays out.",
+      "在 Shotcut 中，每个镜头都带上原片声音，不含成片混音。"));
     return;
   }
   if (probe) {
-    write("takeNote", t("Checking audio in the takes…", "正在检查原片声音…"));
+    notes(t("Checking audio in the takes…", "正在检查原片声音…"));
     return;
   }
   const reasons = {
@@ -43,9 +60,11 @@ function update() {
     ready: "",
   };
   const allSilent = used.every(clip => checked.get(clip.id) === "silent");
-  write("takeNote", t("Picture only. ", "仅导出画面。") + (allSilent ?
-    t("These takes have no audio tracks.", "这些原片没有音轨。") :
-    problem.name + " " + reasons[checked.get(problem.id) ?? "unknown"]));
+  const reason = problem.name + " " + reasons[checked.get(problem.id) ?? "unknown"];
+  notes(t("Silent MP4 only. ", "只能生成静音 MP4。") +
+    (allSilent ? t("The original takes have no audio.", "原片没有音轨。") : reason),
+    t("Picture only. ", "仅导出画面。") +
+    (allSilent ? t("These takes have no audio tracks.", "这些原片没有音轨。") : reason));
 }
 
 listen.onclick = () => {
@@ -68,6 +87,7 @@ export function clearSound() {
   checked.clear();
   option.checked = false;
   option.disabled = true;
+  updateSoundExport();
   deck.muted = true;
   listen.hidden = true;
 }

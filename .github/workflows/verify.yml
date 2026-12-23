@@ -59,6 +59,8 @@ jobs:
           python scripts/verify_source_sound.py check .cache/mix
           python scripts/verify_source_sound.py editor .cache/road-sound
           python scripts/render_proof.py melt --source-sound --output .cache/comparison
+      - name: Test silent fallback and any available native AAC encoder
+        run: python scripts/verify_browser_sound.py
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size
@@ -70,3 +72,26 @@ jobs:
           cp demo/reference.mp4 demo/last-light.mp3 .cache/voice-example/
           node --experimental-strip-types scripts/verify_audio_recut.mjs
           python scripts/verify_audio_recut.py check .cache/voice-example
+  browser-sound:
+    name: Check AAC timing in offline Windows Chrome
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5 imageio-ffmpeg==0.8.2
+      - run: python scripts/verify_mix.py make .cache/mix
+      - run: python demo/location_sound.py
+      - run: npm run build -- --sound
+      - run: python scripts/verify_browser_sound.py --require-aac

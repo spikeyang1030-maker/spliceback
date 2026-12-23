@@ -48,7 +48,8 @@ p{color:var(--muted);overflow-wrap:anywhere}
 #takeChoice{display:flex;gap:9px;align-items:center;cursor:pointer;font-weight:600}
 #takeSound{width:18px;height:18px;margin:0;accent-color:var(--green)}
 #takeNote{font-size:14px}
-#soundDemo{display:inline-block;color:var(--green);margin-bottom:14px;text-decoration:underline;text-underline-offset:3px}
+#soundDemo,#trySound{display:inline-block;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+#soundDemo{margin-bottom:14px}
 #time,.at output,#duration{font:14px var(--mono)}
 #time{white-space:nowrap}
 input[type=range]{appearance:none;height:32px;flex:1;min-width:0;width:100%;margin:0;cursor:ew-resize;background:transparent;touch-action:pan-y}
@@ -87,6 +88,10 @@ input[type=range]::-moz-range-thumb{height:16px;width:16px;background:var(--gree
 .tile:focus-visible{outline-offset:0;outline-color:white}
 .actions{margin:12px 0;flex-wrap:wrap}
 .actions p{margin-right:auto;font-size:14px;flex:1;min-width:190px}
+#renderSound{display:flex;align-items:center;justify-content:center;gap:6px;border-color:var(--green);color:var(--green)}
+#renderSound svg{width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.soundInfo{font-size:14px;text-align:right;margin-bottom:10px}
+#trySound{margin-left:6px}
 #problem,#limit{color:#ffbc91;overflow-wrap:anywhere}
 #problem{padding:15px 18px;border-radius:10px;border:1px solid #8a5b3a;margin-bottom:16px}
 #problem a{text-decoration:underline;color:inherit}
@@ -97,7 +102,7 @@ input[type=range]::-moz-range-thumb{height:16px;width:16px;background:var(--gree
 progress{width:min(320px,100%);accent-color:var(--green)}
 #delivery{padding:18px;display:flex;align-items:center;gap:25px;margin-top:20px}
 #result{width:min(60%,630px);max-height:56vh;min-width:0;background:black}
-#delivery p{margin:12px 0}
+#delivery p{margin:12px 0;text-wrap:balance}
 .more{margin-top:34px;border-top:1px solid var(--edge);padding:24px 0}
 .more>div{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:16px}
 .more strong{display:block;color:var(--text);font-size:16px;font-weight:600;margin-bottom:6px}
@@ -148,8 +153,21 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;max-height:55vh;o
 #trimNote,#changed{color:var(--green)}
 #saveError{color:#ffc18c}
 #summary{overflow-wrap:anywhere}
-@media(max-width:970px){.actions p{flex-basis:100%}}
 @media(max-width:620px){
   .actions{display:grid;grid-template-columns:1fr 1fr}
-  .actions p{grid-column:1/-1}
+}
+@media(min-width:971px){
+  .actions:has(#renderSound:not([hidden])){gap:10px}
+  .actions:has(#renderSound:not([hidden])) button{padding-inline:12px;font-size:14px}
+}
+@media(max-width:970px){
+  .soundInfo{text-align:left}
+  .actions:has(#renderSound:not([hidden])){display:grid;grid-template-columns:repeat(6,1fr);align-items:stretch}
+  .actions p{flex-basis:100%;grid-column:1/-1}
+  .actions:has(#renderSound:not([hidden])) button{grid-column:span 2}
+  .actions:has(#renderSound:not([hidden])) :is(#render,#renderSound){grid-column:span 3}
+}
+@media(max-width:350px){
+  #renderSound svg{display:none}
+  .actions button{padding-inline:2px;letter-spacing:-.02em}
 }
