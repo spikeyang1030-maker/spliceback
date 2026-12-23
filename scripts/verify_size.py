@@ -75,14 +75,21 @@ def detail_error(output, expected):
 
 
 def check_editor_sound(audio, baseline, track):
-    # Isolate the edit from any level conversion in this machine's MLT build.
-    # A picture split must leave *every* output sample unchanged.
-    assert np.array_equal(track, baseline), "Saved project changed audio"
+    # In MLT 7.22 a path through filter_audioconvert.c converts normalized
+    # floats to int16 with a C cast of 32767*f. PCM decode divides by 32768.
+    # Use one prediction for the *entire* track, including the quiet tail.
     assert audio.shape == track.shape == (2, COUNT * RATE // FPS)
+    pcm16 = np.trunc(audio.astype(np.float32) * 32767) / 32768
+    if np.array_equal(track, baseline):
+        print("  Identical to the unedited render")
+    else:
+        different = np.count_nonzero(track != pcm16)
+        print(f"  Samples outside the MLT 7.22 int16 prediction: {different} of {track.size}")
+        assert different == 0, np.max(np.abs(track - pcm16))
     for label, x, y in zip("LR", audio, track):
         error = np.max(np.abs(y - x))
         gain = (x @ y) / (x @ x)
-        print(f"  {label}: {len(y)} identical samples across renders, "
+        print(f"  {label}: {len(y)} samples, "
               f"gain vs AAC {gain:.8f}, peak error {error:.8f}")
         assert error < 0.0002
         # Test timing even if the renderer changed the level slightly.
@@ -105,7 +112,7 @@ def check(base, melt, *, editor=False):
     audio = samples(base / PROXY, 2)[:, :COUNT * RATE // FPS]
     cases = ([("before-1", COUNT), ("saved-1", COUNT), ("saved-2", COUNT)] if editor else
              [("original", COUNT), ("kept", CUTS[-1]["start"])])
-    baseline = None
+    baseline = first_save = None
     for name, linked in cases:
         render = name + ".mkv"
         subprocess.run([
@@ -125,8 +132,13 @@ def check(base, melt, *, editor=False):
             verify_audio(audio, track, COUNT)
         elif baseline is None:
             baseline = track
+            verify_audio(audio, baseline, COUNT)
         else:
             check_editor_sound(audio, baseline, track)
+            if first_save is None:
+                first_save = track
+            else:
+                assert np.array_equal(track, first_save), "The second edit changed the sound"
 
 
 if __name__ == "__main__":
