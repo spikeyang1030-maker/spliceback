@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>Bring back two seconds · SpliceBack</title>
+<meta name="description" content="The project file is gone. Watch a recovered cut play two seconds of source footage that never appeared in the final video.">
+<meta property="og:title" content="Bring back two seconds · SpliceBack">
+<meta property="og:description" content="A lost edit, three original takes and a longer lighthouse shot. Compare two real renders of a recovered timeline.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/recut/lighthouse.jpg">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/recut/">
+<link rel="stylesheet" href="recut.css">
+<script defer src="recut.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://spikeyang1030-maker.github.io/spliceback/"><svg viewBox="0 0 38 32" fill="currentColor" aria-hidden="true"><path d="M1 2h26l-6 12H1zM37 30H11l6-12h20z"/><path opacity=".45" d="M31 2h6v12H25zM7 30H1V18h12z"/></svg>SpliceBack</a>
+  <button id="language">中文</button>
+  <a href="https://github.com/spikeyang1030-maker/spliceback">GitHub ↗</a>
+</header>
+<main>
+  <div class="intro">
+    <h1><span data-zh="把剪掉的">Bring back</span> <em data-zh="两秒">two seconds</em><span data-zh="找回来。">.</span></h1>
+    <p data-zh="客户想让灯塔镜头多留两秒，工程文件却丢了。SpliceBack 用成片和三段原素材，重建了能继续修剪的时间线。">The client wants two more seconds of the lighthouse. The project file is gone. SpliceBack rebuilt an editable timeline from the final video and three original takes.</p>
+  </div>
+  <section aria-label="Playback" id="player">
+    <button id="screen" aria-label="Play" type="button">
+      <video muted playsinline preload="auto" poster="lighthouse.jpg" src="cut.mp4" aria-hidden="true"></video>
+      <video muted playsinline preload="metadata" hidden src="extended.mp4" aria-hidden="true"></video>
+      <span class="badge" id="source">05 · moonrise.mp4</span>
+      <span class="badge" id="extra" hidden data-zh="找回的画面">Recovered footage</span>
+    </button>
+    <div class="transport">
+      <button id="play" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M6 3v18l15-9z"/></svg>
+      </button>
+      <div id="track">
+        <div class="rail" aria-hidden="true">
+          <div class="mesa"></div><div class="lake"></div><div class="mesa"></div><div class="lake"></div>
+          <div id="addition" hidden>+2s</div><div class="coast"></div>
+        </div>
+        <input id="seek" type="range" min="0" max="239" value="184" aria-label="Timeline">
+      </div>
+      <span id="clock">07:16 / 10s</span>
+    </div>
+    <div class="choices">
+      <button id="original" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg><span data-zh="看原剪辑">Original cut</span></button>
+      <button id="longer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg><span data-zh="加回两秒">Add two seconds</span></button>
+    </div>
+    <p class="hint" data-zh="两个按钮都从切换前一秒开始播放。拖动时间线可逐帧对比。">Both buttons play from one second before the cut. Drag the timeline to compare frames.</p>
+    <p id="problem" role="alert" hidden data-zh="无法播放。请试试下方的视频直链。">Playback unavailable. Try the video links below.</p>
+  </section>
+  <div class="links">
+    <a class="open" href="https://spikeyang1030-maker.github.io/spliceback/" data-zh="打开剪辑恢复工具 →">Try SpliceBack →</a>
+    <a href="https://github.com/spikeyang1030-maker/spliceback/releases/download/v0.2.0/SpliceBack-example.zip" data-zh="下载示例工程 ↓">Get the project ↓</a>
+  </div>
+</main>
+<footer>
+  <h2 data-zh="这两秒从哪来？">Where did the two seconds come from?</h2>
+  <div>
+    <p data-zh="SpliceBack 在原片 moonrise.mp4 的第 62 帧找到了灯塔镜头的开头。把起点移到第 14 帧，原片里就多出 48 帧能用的画面。它们从未出现在成片里。">SpliceBack traced the lighthouse shot to frame 62 of moonrise.mp4. Moving the start back to frame 14 brought in 48 frames that never appeared in the finished edit.</p>
+    <p data-zh="上面播放的是两个预先渲染的版本。我们把成片移出工作目录，用 Shotcut 的 MLT 引擎从重建的时间线生成了这两段无声视频。每秒 24 帧。">These are two pre-rendered videos. We left the finished video out of the render folder and used Shotcut’s MLT engine to render both from the recovered timeline. Silent, 24 fps.</p>
+    <div class="evidence">
+      <a href="cut.mp4" data-zh="原剪辑 · 10 秒">Original · 10s</a>
+      <a href="extended.mp4" data-zh="延长版 · 12 秒">Extended · 12s</a>
+      <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/export.md#render-the-mlt-project" data-zh="验证方法 ↗">Reproduce ↗</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
