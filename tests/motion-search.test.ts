@@ -107,6 +107,72 @@ test("unseeded exact, noisy and time-shifted copies veto the winning source", ()
   }
 });
 
+test("a pan with no fixed-crop hints can establish its own timing", () => {
+  const gap: Segment = {...shot, status:"missing", alternatives:[]};
+  assert.deepEqual(searchMotion(ref, takes, [gap]), expected);
+  assert.deepEqual(searchMotion(ref, takes, [{...gap, end:13}, {...gap,start:13}]), expected);
+  const locked = {...gap,start:12,end:18,status:"kept" as const};
+  assert.deepEqual(searchMotion(ref,takes,[{...gap,end:12},locked,{...gap,start:18}]), none);
+  assert.deepEqual(searchMotion(ref,new Map(takes).set("B",frames),[gap]), none);
+});
+
+test("a fast camera pan cannot hide a missing frame near either cut", () => {
+  const pan = frames.map((_,t) => image(1280, (x,y) => texture(x + 12*t, y, .1*t)));
+  const gap: Segment = {...shot, status:"missing", alternatives:[]};
+  for (const drop of [1, length-1]) {
+    const view = crop(pan, left, i => start+i+Number(i>=drop));
+    assert.deepEqual(searchMotion(view, new Map([[sourceId,pan]]), [gap]), none);
+  }
+});
+
+test("the unresolved part of a pan must establish its own timing after a linked shot", () => {
+  const pan = frames.slice(0,45).map((_,t) => image(1280, (x,y) => texture(x + 12*t, y, Math.min(t,25))));
+  const view = crop(pan, left, i => start+i+Number(i>=16));
+  const previous: Segment = {...shot, end:16, status:"matched", match:{...hint,cropX:left(0)}};
+  const gap: Segment = {...shot, start:16, status:"missing", alternatives:[]};
+  const result = searchMotion(view, new Map([[sourceId,pan]]), [previous,gap]);
+  assert.deepEqual(result.slice(16), none.slice(16));
+});
+
+test("repeated patterns require a unique position, including between coarse samples", () => {
+  const gap: Segment = {...shot, status:"missing", alternatives:[]};
+  const repeated = frames.map((_,t) => image(1280, (x,y) => texture(x%400, y, t)));
+  assert.deepEqual(searchMotion(crop(repeated), new Map([[sourceId,repeated]]), [gap]), none);
+  const tiled = frames.map((_,t) => image(1280, (x,y) => texture(x%202, y, t) + Math.floor(x/202)));
+  const at = (i:number) => 502 + i*10;
+  assert.deepEqual(searchMotion(crop(tiled,at), new Map([[sourceId,tiled]]), [gap]),
+    expected.map((p,i) => ({...p, x:at(i)})));
+});
+
+test("a competing recording can have different horizontal offsets or occur later in one file", () => {
+  const originals = frames.slice(start, start+length);
+  const noisy = frames.map(f=>f.map((v,i)=>v+Number(i%37===0)));
+  const pad = Array(10).fill(frames[0]);
+  for (const shift of [(i:number)=>i*2+40,()=>1,()=>120]) {
+    const shifted = originals.map((f,i)=>image(1280,(x,y)=>f[1280*y+(1280+x-shift(i))%1280]));
+    const copies = new Map([[sourceId,noisy],["other",[...pad,...shifted,...pad]]]);
+    assert.deepEqual(searchMotion(ref,copies,[shot]), none);
+    assert.deepEqual(searchMotion(ref,new Map([...copies].reverse()),[shot]), none);
+    assert.deepEqual(searchMotion(ref,new Map([[sourceId,[...noisy,...shifted]]]),[shot]), none);
+  }
+});
+
+test("an exact copy outside the four best fixed-path candidates still vetoes a suggestion", () => {
+  const originals = frames.slice(start, start+length);
+  const decoy = originals.slice();
+  decoy[1] = frames[0];
+  const copies = [...decoy,...decoy,...decoy,...decoy,...originals];
+  assert.deepEqual(searchMotion(ref,new Map(takes).set("other",copies),[shot]), none);
+});
+
+test("a competing copy of just an unresolved tail can veto that offer", () => {
+  const previous: Segment = {...shot, end:16, status:"matched", match:{...hint,cropX:left(0)}};
+  const gap: Segment = {...shot, start:16, status:"missing", alternatives:[]};
+  const other = frames.slice(start+16,start+length);
+  const picks = searchMotion(ref, new Map(takes).set("other",other), [previous,gap]);
+  assert.deepEqual(picks, [...expected.slice(0,16),...none.slice(16)]);
+});
+
 test("equally supported copies do not win by iteration order", () => {
   const competing = new Map(takes).set("take-B", frames);
   const segments = [{...shot, end: 16}, {...shot, start: 16,
@@ -177,11 +243,14 @@ class TestDecoder extends CustomVideoDecoder {
     const portrait = width < height, i = packet.data[4], bad = !!packet.data[5];
     const bytes = new Uint8Array(width * height * (bad ? 4 : 1.5));
     const rows = portrait ? (width === 360 ? ref[i] : edge[i]) : frames[i];
-    const columns = portrait ? 404 : 1280;
+    const native = !!packet.data[6];
+    const columns = native ? (portrait ? 606 : 1920) : portrait ? 404 : 1280;
     for (let row = 0; row < 18; row++) {
       const scan = new Uint8Array(width);
       for (let x = 0; x < width; x++) {
-        const value = rows[row * columns + Math.floor((x + .5) * columns / width)];
+        const column = Math.floor((x + .5) * columns / width);
+        const value = native ? texture(column + (portrait ? 1314-5*i : 0), row, i + (portrait ? start : 0)) :
+          rows[row * columns + column];
         scan[x] = portrait ? Math.round(16 + value * 219 / 255) : value;
       }
       const stop = Math.round((row+1) * height / 18);
@@ -195,7 +264,7 @@ class TestDecoder extends CustomVideoDecoder {
 }
 registerDecoder(TestDecoder);
 
-async function movie({width, height, frameCount, fps, name}: Clip, bad = false) {
+async function movie({width, height, frameCount, fps, name}: Clip, bad = false, native = false) {
   const target = new BufferTarget();
   const output = new Output({format: new Mp4OutputFormat(), target});
   const track = new EncodedVideoPacketSource("vp9");
@@ -203,7 +272,7 @@ async function movie({width, height, frameCount, fps, name}: Clip, bad = false) 
   await output.start();
   const decoderConfig = {codec: "vp09.00.31.08", codedWidth: width, codedHeight: height};
   for (let i = 0; i < frameCount; i++) {
-    const data = Uint8Array.of(0x82, 0x49, 0x83, 0x42, i, Number(bad));
+    const data = Uint8Array.of(0x82, 0x49, 0x83, 0x42, i, Number(bad), Number(native));
     await track.add(new EncodedPacket(data, "key", i / fps, 1 / fps), {decoderConfig});
   }
   await output.finalize();
@@ -220,13 +289,27 @@ test("read both YUV layouts, normalize luma and verify the actual MP4 time grid 
 });
 
 const edge = crop(frames, i => 876 - 3*i);
-test("30 fps reads map the right edge and odd search offsets back to 1920-wide source pixels", async () => {
+test("a 1280-wide texture upsampled to HD stays within half a pixel of the ideal coordinate", async () => {
   const original = await movie(hdTake);
   for (const width of [720, 1080]) {
     const cut = {...hdRef, width, height: width * 16 / 9};
     const picks = await movingFrames({...hdEdit, reference: cut}, await movie(cut), [original], () => {});
-    assert.deepEqual(picks, edge.map((_,i) => ({
-      sourceId, sourceStart: start+i, x: Math.round(1.5 * (876 - 3*i)),
-    })));
+    // Odd offsets on the original 1280 grid land between native columns.
+    // Either nearest integer represents that half-pixel location.
+    assert.equal(picks.length, length);
+    picks.forEach((p,i) => {
+      assert.equal(p?.sourceId, sourceId);
+      assert.equal(p?.sourceStart, start+i);
+      assert.ok(Number.isInteger(p!.x) && Math.abs(p!.x - 1.5 * (876-3*i)) <= .5);
+    });
+  }
+});
+
+test("native 1080p crops preserve exact source columns, even those skipped by a 1280-wide grid", async () => {
+  const original = await movie(hdTake, false, true);
+  for (const width of [720,1080]) {
+    const cut = {...hdRef, width, height: width * 16 / 9};
+    const picks = await movingFrames({...hdEdit, reference:cut}, await movie(cut,false,true), [original], () => {});
+    assert.deepEqual(picks, edge.map((_,i) => ({sourceId,sourceStart:start+i,x:1314-5*i})));
   }
 });

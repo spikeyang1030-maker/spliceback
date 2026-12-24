@@ -25,7 +25,7 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 3. Choose **Make wide MP4 → Make silent MP4**. The result should be 10 seconds, 1280 × 720, 24 fps. Or choose **Get project** there and open the unzipped `recut.mlt` in Shotcut. The demo includes its three original files. With your own material, extract the project next to your takes.
 4. For your own files, use **Open footage**, choose the finished portrait edit and its original landscape recordings, and check **Recover landscape from a portrait edit**. Your files stay on your computer. **Get sample media** lets you try the same workflow using the embedded files.
 
-The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. The [offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes the moving example, an editable project and an MP4. To recheck framing on linked shots or export editable portrait filters, use the browser version or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
+The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. The [offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes the moving example, an editable project and an MP4. To search without initial timing hints, recheck framing on linked shots or export editable portrait filters, use the browser version or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
 
 ## Follow a moving crop
 
@@ -48,9 +48,11 @@ For your own recordings, run the ordinary portrait search first. When unresolved
 | Timing | One constant rate across every file, either 24 or 30 fps |
 | Media | MP4, decoded as 8-bit I420 or NV12 without rotation or mirroring |
 
-The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30 fps, that leaves room for 1,900 source frames across **all** takes, just over a minute. Decoding and the editor need additional memory. Each source frame is reduced to 18 rows of 1,280 samples. The tracker compares a 404-column window with the vertical edit and converts the position back to original pixels. On a 1920 × 1080 take, the window is 606 pixels wide and its left edge can move from 0 to 1,314. Rounding can shift the estimate by a pixel. The wide MP4 uses the original resolution.
+**What if the first pass found no useful timecodes?** [The tracker](../src/core/motion-search.ts) can start with 16 frames of hints for one recording and time offset. It can also [search the pictures directly](../src/core/motion-probes.ts). It compares every fourth frame of the edit with every source frame, allowing the crop to move. Two overlapping windows of six samples must agree on the same unique recording and offset. This second route needs at least 25 frames of evidence, up to 28 depending on alignment.
 
-The [tracker](../src/core/motion-search.ts) gathers short fragments that support the same source and time offset. It searches for a horizontal position on each frame, checks alternative start times and looks for competing footage in the other files. A jump larger than one eighth of the crop width triggers separate checks on either side. A short or ambiguous range can stay unresolved. Repeated backgrounds, skipped frames, camera pans and near-identical takes can still produce misleading matches. Check the contents of the green box before accepting a range.
+Before proposing a range, the tracker rechecks the crop at every possible integer column and compares adjacent source times with their own crop positions. A jump larger than one eighth of the crop width triggers separate checks on either side. A second pass looks for competing explanations, including translated copies in other recordings or elsewhere in the same take. It screens candidates using sparse samples, so it can miss a rival. Short shots, repeated patterns, skipped frames and camera pans remain difficult. Check the green box at both cuts before linking.
+
+The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30 fps, that leaves 1,900 source frames across **all** takes, just over a minute. Decoding, the editor and a temporary table of sample comparisons (about 835 KiB in this case) need additional memory. Each [source profile](../src/core/motion-grid.ts) keeps all horizontal columns. A 720p recording uses 18 bands and a 404-pixel crop. A 1080p recording uses the middle third of each of 12 bands and a 606-pixel crop. Its left edge can move from 0 to 1,314 source pixels. The wide MP4 uses the original resolution.
 
 The demo uses [four controlled moving crops](../scripts/field/wide_demo.py) on real footage. On our desktop Chrome run, the fixed search left all 240 frames unresolved. After checking and linking the four proposed ranges, the saved project matched every source frame and every integer crop position. An [independent decode](../scripts/verify_portrait.py) of the full-width MP4 found every picture closer to its expected source frame than to either neighbor. These measurements describe this ten-second example only.
 
@@ -72,12 +74,15 @@ In the sample, 240 positions became 38 keys. With Windows MLT 7.43.0 and its aff
 
 We cropped five shots from three 1920 × 1080 recordings, following three linear paths and two eased paths. Both the ten-second portrait export and the takes were encoded at 30 fps. Each test began with the finished video and the available takes, then accepted every suggested range for measurement.
 
-| Takes supplied | Correct source and frame | Wrong links | Unresolved with source present | Source missing |
-| --- | ---: | ---: | ---: | ---: |
-| All three | 192 | 0 | 108 | 0 |
-| Without the ocean clip | 123 | 0 | 108 | 69 |
+All 300 frames initially needed review. The [earlier tracker](https://github.com/spikeyang1030-maker/spliceback/blob/d7f2b69e7030aac554a91db98af9504c99cc2772/docs/landscape.md#a-harder-1080p-test) recovered 192 frames with all three takes available. Both forest shots lacked a timing hint with enough support. The current tracker recovered all five shots on the same MP4 files in desktop Chrome 159.
 
-All 300 frames initially needed review. With all three takes present, the left edge was exact on 127 of the 192 linked frames and one pixel away on 65. Both forest shots were missed. No single timing estimate in those shots reached the 16 frames of support needed to start tracking. Re-encoding can change which hints survive. These results describe one controlled edit in desktop Chrome. They cannot predict recall for a new recording.
+| Recordings supplied | Correct file and frame | Wrong link | Missing and left open | Ambiguous and left open |
+| --- | ---: | ---: | ---: | ---: |
+| Forest, ocean and takeoff | 300 | 0 | 0 | 0 |
+| Ocean removed | 231 | 0 | 69 | 0 |
+| All three plus a shifted forest copy | 192 | 0 | 0 | 108 |
+
+For the last run we cropped 128 columns from the left of the forest recording, padded the right edge and encoded that copy separately. Both versions contain the entire view used in the two forest shots. The tracker left both shots open. The measured left edge matched the expected integer column on every linked frame across these three runs. These are controlled edits of real footage. Re-encoding or using a different camera can change the result.
 
 ## What to give it
 
@@ -197,7 +202,7 @@ For a quick check without downloading footage, run `npm run build` and `python s
 
 For the moving case, run `python scripts/field/check_motion.py` after the same build. This turns the bundled road-trip clips into two 48-frame shots moving in opposite directions. The 24 fps case uses a 360 × 640 edit. For the 30 fps cases the test enlarges and retimes consecutive source frames, then makes 720 × 1280 and 1080 × 1920 edits. The browser gets only the videos. The test checks the source, in point, left edge within two pixels, unchecked initial state, undo and reopening with the files supplied in a different order. For the largest edit it also decodes the full-width export and compares a grid of brightness values with the originals on every frame.
 
-To repeat the [five-shot experiment](#a-harder-1080p-test), run `python scripts/field/measure_tracking.py` after the recordings from `long_edit.py` are cached. It uses the full-resolution forest, ocean and takeoff recordings. The measurement runs locally in Chrome with all three takes and again with the ocean file missing.
+To repeat the [five-shot experiment](#a-harder-1080p-test), run `python scripts/field/measure_tracking.py` after the recordings from `long_edit.py` are cached. It uses the full-resolution forest, ocean and takeoff recordings. Chrome runs offline with all three takes, with the ocean file missing and with a second version of the forest recording. Look in the printed output directory for the input videos, the expected path in `truth.json` and one `*-scores.json` per run with a result for each frame.
 
 To check just the public app offline, download [the preview HTML](https://spikeyang1030-maker.github.io/spliceback/wide/) and pass its path to `node scripts/verify_wide.mjs` after installing the npm dependencies. The independent movie comparison additionally needs the regenerated sources and edit manifest.
 

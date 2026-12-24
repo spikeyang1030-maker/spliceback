@@ -1,22 +1,27 @@
 import { BlobSource, Input, MP4, VideoSampleSink } from "mediabunny";
-import { MOTION_CROP, MOTION_ROWS, MOTION_WIDTH, motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
+import { motionGrid, type MotionGrid } from "./core/motion-grid.ts";
+import { motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
 import { nameKey, validName } from "./core/session.ts";
 import { frameRates, MAX_SOURCES, validateEdit } from "./core/timing.ts";
 import type { Clip, Edit } from "./core/types.ts";
 
 /** Integrate the Y plane into equal-height bands. Measure overlaps in
- * eighteenths of a pixel to avoid rounding rows at band boundaries.
+ * fractions of a pixel to avoid rounding rows at band boundaries.
  * Interpolate pixel centres horizontally onto the common search grid. */
-function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, columns: number,
+function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, columns: number, grid: MotionGrid,
                    fullRange: boolean, sums: Int32Array) {
-  const width = sums.length, out = new Uint8Array(MOTION_ROWS * columns);
+  const {rows,bands} = grid;
+  const width = sums.length, out = new Uint8Array(rows * columns);
   const factor = fullRange ? 1 : 255 / 219;
   const scale = factor / height, bias = .5 - (fullRange ? 0 : 16 * factor);
-  for (let row = 0; row < MOTION_ROWS; row++) {
-    const top = row * height, bottom = top + height;
+  // Wider profiles use fewer bands. Averaging a full 90 source rows
+  // can erase the small changes that distinguish adjacent frames.
+  const units = rows * bands;
+  for (let row = 0; row < rows; row++) {
+    const top = (row*bands + Math.floor(bands/2)) * height, bottom = top + height;
     sums.fill(0);
-    for (let y = Math.floor(top / MOTION_ROWS); y * MOTION_ROWS < bottom; y++) {
-      const weight = Math.min(bottom, (y+1) * MOTION_ROWS) - Math.max(top, y * MOTION_ROWS);
+    for (let y = Math.floor(top / units); y * units < bottom; y++) {
+      const weight = Math.min(bottom, (y+1) * units) - Math.max(top, y * units);
       const start = plane.offset + plane.stride * y;
       for (let x = 0; x < width; x++) sums[x] += weight * bytes[start+x];
     }
@@ -34,7 +39,7 @@ function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, column
   return out;
 }
 
-async function read(file: File, clip: Clip, columns: number, progress: (count: number) => void) {
+async function read(file: File, clip: Clip, columns: number, grid: MotionGrid, progress: (count: number) => void) {
   const {width, height, frameCount} = clip;
   const input = new Input({formats: [MP4], source: new BlobSource(file)});
   try {
@@ -61,7 +66,7 @@ async function read(file: File, clip: Clip, columns: number, progress: (count: n
         const [plane] = await sample.copyTo(bytes);
         if (!plane || plane.stride < width || plane.offset < 0 ||
             plane.offset + plane.stride * (height - 1) + width > size) throw new Error("MOTION_FORMAT");
-        frames.push(summarize(bytes, plane, height, columns, !!sample.colorSpace.fullRange, sums));
+        frames.push(summarize(bytes, plane, height, columns, grid, !!sample.colorSpace.fullRange, sums));
         times.push(sample.timestamp);
         if (frames.length % 24 === 0) progress(frames.length);
       } finally { sample.close(); }
@@ -92,12 +97,13 @@ export async function movingFrames(edit: Edit, reference: File, files: File[],
   const report = (count: number) => progress(.7 * ((done + count) / total));
   report(0);
   const takes = new Map<string, Uint8Array[]>();
+  const grid = motionGrid(edit.sources[0].width);
   let ref: Uint8Array[];
   try {
-    ref = await read(reference, edit.reference, MOTION_CROP, report);
+    ref = await read(reference, edit.reference, grid.crop, grid, report);
     done += ref.length;
     for (const [i, clip] of edit.sources.entries()) {
-      const frames = await read(files[i], clip, MOTION_WIDTH, report);
+      const frames = await read(files[i], clip, grid.width, grid, report);
       takes.set(clip.id, frames);
       done += frames.length;
     }
@@ -105,12 +111,5 @@ export async function movingFrames(edit: Edit, reference: File, files: File[],
     if (error instanceof Error && error.message === "DATA") throw error;
     throw new Error("MOTION_FORMAT");
   }
-  const picks = searchMotion(ref, takes, edit.segments, value => progress(.7 + .3 * value));
-  // The editor, session and overlay all use native source pixels. motionIssue
-  // requires a single take size, so the same scale applies to every pick.
-  const scale = edit.sources[0].width / MOTION_WIDTH;
-  if (scale !== 1) for (const pick of picks) {
-    if (pick) pick.x = Math.round(pick.x * scale);
-  }
-  return picks;
+  return searchMotion(ref, takes, edit.segments, value => progress(.7 + .3 * value), grid);
 }

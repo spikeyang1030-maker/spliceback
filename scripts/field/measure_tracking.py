@@ -75,6 +75,19 @@ def moving(folder, cuts, positions):
         yield graph.pull()
 
 
+def shifted_forest(path):
+    # Both forest paths remain wholly visible after removing the leftmost
+    # 128 columns. Encode the translated recording independently.
+    for frame in sample(path):
+        graph = av.filter.Graph()
+        graph.threads = 1
+        graph.link_nodes(graph.add_buffer(template=frame), graph.add("crop", "1792:1080:128:0"),
+                         graph.add("pad", "1920:1080:0:0"), graph.add("buffersink"))
+        graph.configure()
+        graph.push(frame)
+        yield graph.pull()
+
+
 def main():
     paths = originals()
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -92,6 +105,7 @@ def main():
     validation.write_json(folder / "truth.json", dict(cuts=cuts, xByFrame=positions))
     for name, path in paths.items():
         encode(folder / (name + ".mp4"), sample(path), (1920, 1080, 18), 150)
+    encode(folder / "forest-shift.mp4", shifted_forest(paths["forest"]), (1920, 1080, 18), 150)
     encode(folder / "edit.mp4", moving(folder, cuts, positions), (1080, 1920, 24), len(positions))
     subprocess.run(["node", ROOT / "scripts" / "measure_tracking.mjs", folder],
                    check=True, cwd=ROOT, timeout=240)

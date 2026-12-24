@@ -15,7 +15,7 @@ function score(edit, sources) {
   assert.deepEqual(format(edit.reference), [1080,1920,30,300]);
   assert.deepEqual(edit.sources.map(s => s.name).sort(), sources);
   for (const s of edit.sources) assert.deepEqual(format(s), [1920,1080,30,150]);
-  const totals = {hit:0, miss:0, wrong:0, absentUnlinked:0, absentWrong:0, maxAbsX:null};
+  const totals = {hit:0, miss:0, wrong:0, absentUnlinked:0, absentWrong:0, ambiguousUnlinked:0, ambiguousLinked:0, maxAbsX:null};
   const frames = [];
   for (const {start,end,match,status} of edit.segments) {
     assert.equal(start, frames.length);
@@ -34,6 +34,9 @@ function score(edit, sources) {
       if (match) assert.ok(Number.isInteger(x) && x >= 0 && x <= 1920-606);
       let result, dx = null;
       if (!sources.includes(cut.source)) result = match ? "absentWrong" : "absentUnlinked";
+      else if (cut.source === "forest.mp4" && sources.includes("forest-shift.mp4")) {
+        result = match ? "ambiguousLinked" : "ambiguousUnlinked";
+      }
       else if (!match) result = "miss";
       else if (take.name !== cut.source || sourceFrame !== cut.sourceStart + i - cut.start) result = "wrong";
       else {
@@ -103,4 +106,5 @@ try {
   console.log("Chrome", browser.version());
   await measure(browser, "all", names);
   await measure(browser, "missing", names.filter(name => name !== "ocean.mp4"));
+  await measure(browser, "duplicate", [...names, "forest-shift.mp4"].sort());
 } finally { await browser.close(); }
