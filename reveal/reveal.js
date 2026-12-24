@@ -84,7 +84,7 @@ function translate() {
     button.title = (i+1)+" · "+t(...cuts[i].label);
     button.setAttribute("aria-label",button.title);
   });
-  for (const id of ["link","own"]) $(id).hash = t("en","zh");
+  for (const id of ["keyframes","track","link","own"]) $(id).hash = t("en","zh");
   identifyPlay();
   status(fault);
   labels();
