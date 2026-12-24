@@ -30,8 +30,11 @@ p{margin:0;color:var(--muted);text-wrap:pretty}
 .launch{margin:25px 0 13px;padding:14px 18px;background:var(--lime);color:#122309;border-radius:9px;font-weight:680;font-size:16px;justify-content:space-between;gap:8px}
 .launch:hover{background:#d3ffad;color:#122309}
 .launch span+span{font-size:22px;line-height:1}
-#own{display:block;text-align:center;padding:5px;color:var(--ink);font-weight:540}
-#own:hover{text-decoration:underline}
+.next{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--lime);font-weight:540;border-top:1px solid var(--edge);padding:12px 0}
+.next span+span{font-size:21px}
+.examples{display:flex;justify-content:space-evenly;gap:8px;font-size:14px;text-align:center}
+.examples a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 4px}
+.examples a:hover,.next:hover span:first-child{text-decoration:underline}
 small{display:block;font-size:12px;color:var(--muted);text-align:center}
 #viewer{grid-area:viewer;min-width:0}
 #screen{aspect-ratio:16/9;position:relative;background:#101316;border-radius:14px 14px 0 0;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px #ffffff1c inset}

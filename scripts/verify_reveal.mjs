@@ -80,6 +80,12 @@ async function check(context, width, lang) {
   await page.goto(origin + "/#" + lang);
   await page.waitForSelector('#picture[data-frame="55"]');
   assert.equal((await page.locator("html").getAttribute("lang"))?.split("-")[0], lang);
+  for (const [id,path] of [["keyframes","keyframes/"],["track","wide/?track=1"],
+      ["link","wide/?find=geese"],["own","wide/"]]) {
+    const target = page.locator("#"+id);
+    assert.ok(await target.isVisible());
+    assert.equal(await target.getAttribute("href"),"https://spikeyang1030-maker.github.io/spliceback/"+path+"#"+lang);
+  }
 
   // A detached second decoder seeks to the middle of each requested frame.
   const video = await page.evaluateHandle(() => {
@@ -174,6 +180,8 @@ async function interact(browser) {
   assert.equal(await page.getAttribute("html","lang"),"en");
   assert.ok((await page.getAttribute("#link","href")).endsWith("/wide/?find=geese#en"));
   assert.ok((await page.getAttribute("#own","href")).endsWith("/wide/#en"));
+  assert.ok((await page.getAttribute("#track","href")).endsWith("/wide/?track=1#en"));
+  assert.ok((await page.getAttribute("#keyframes","href")).endsWith("/keyframes/#en"));
   await page.focus("#seek");
   await page.keyboard.press("ArrowRight");
   await at(185);
