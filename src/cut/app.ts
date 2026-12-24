@@ -394,7 +394,7 @@ function translate(toggle=false) {
 button("lang").onclick=()=>translate(true);
 function load(project:Project,position?:number) {
   activate(project,"cut");
-  if(loaded!==project || original!==project.edit) invalidate();
+  if(loaded!==project || original!==project.edit || changes!==project.trims) invalidate();
   if(loaded!==project) problem=undefined;
   loaded=project;
   sample=project.sample;

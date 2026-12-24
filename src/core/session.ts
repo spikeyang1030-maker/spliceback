@@ -5,7 +5,7 @@ import type { Adjustment } from "./recut.ts";
 import type { Candidate, Clip, Edit, Segment } from "./types.ts";
 
 export const MAX_SESSION_BYTES = 4 * 1024 * 1024;
-const MAX_SHOTS = 10_000;
+export const MAX_SHOTS = 10_000;
 const SAMPLE_BYTES = 64 * 1024;
 
 interface Fingerprint {

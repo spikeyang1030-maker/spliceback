@@ -51,6 +51,7 @@
     </div>
     <div id="wideStrip" hidden>
       <span id="wideNote"></span>
+      <button id="addTakes" class="small" hidden></button>
       <button id="toggleCrop" class="small" aria-pressed="true"></button>
     </div>
     <div class="monitors">
@@ -108,6 +109,43 @@
   </article>
   <footer><span>SpliceBack <!--VERSION--></span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
 </main>
+<dialog id="fillDialog" class="wide" aria-labelledby="fillTitle">
+  <div class="bar"><h2 id="fillTitle" data-zh="补入缺失原片">Add missing takes</h2><button class="close" id="fillClose" aria-label="Close">×</button></div>
+  <p id="fillNote" role="status"></p>
+  <div id="fillChooser">
+    <label class="drop" id="fillDrop">
+      <b data-zh="拖入或选择新找到的横屏原片">Drop or choose new landscape takes</b>
+      <span data-zh="16:9 横屏视频，帧率与当前项目一致。">16:9 video at the project frame rate.</span>
+      <input id="extraTakes" type="file" multiple accept="video/*,.mov,.mp4,.webm">
+    </label>
+    <label for="fillExisting" data-zh="或单独检查项目中的一份原片">Or search one take already in the project</label>
+    <div id="fillRetry"><select id="fillExisting"></select><button id="fillRescan" data-zh="检查">Scan</button></div>
+  </div>
+  <progress id="fillBar" max="1" value="0" aria-labelledby="fillNote" hidden></progress>
+  <div id="fillResults" hidden>
+    <div class="pair" id="fillPair">
+      <video id="fillPortrait" muted playsinline></video>
+      <div class="compare"><video id="fillWide" muted playsinline></video><span id="fillCrop" hidden></span></div>
+    </div>
+    <div class="controls">
+      <input type="range" min="0" max="1" value="0" id="fillProbe" aria-labelledby="fillAt">
+      <output id="fillAt" for="fillProbe"></output>
+    </div>
+    <p id="fillGuide" class="fine" data-zh="只对照所选文件。拖动滑块核对首尾帧，勾选要补入的区间。相似画面可能误配。">Only the selected files were searched. Scrub to check both ends, then tick the ranges to use. Similar shots can be mistaken for one another.</p>
+    <div class="bar">
+      <label id="fillBulk"><input id="fillAll" type="checkbox"><span data-zh="全选">Select all</span></label>
+      <strong id="fillCount" role="status"></strong>
+    </div>
+    <ol id="fillList"></ol>
+    <p class="fine" id="fillWarning" role="status" hidden></p>
+  </div>
+  <p id="fillError" class="error" role="alert"></p>
+  <div class="buttons">
+    <button id="fillAgain" class="flat" data-zh="重新选片" hidden>Choose again</button>
+    <button class="accent" id="fillApply" data-zh="补入勾选片段" disabled>Link selected</button>
+  </div>
+</dialog>
+
 <dialog id="roughCut" aria-labelledby="roughHeading">
   <div class="bar"><h2 id="roughHeading" data-zh="横屏粗剪">Wide rough cut</h2><button class="close" aria-label="Close">×</button></div>
   <p id="roughSpecs"></p>
@@ -234,6 +272,7 @@
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
   <p data-zh="竖屏找回横屏需要横屏原素材。绿色框标出估计的取景区域。逐段复核后，可用原素材尺寸建工程或在改剪页导出横屏 MP4。请检查重复画面和横向运动较快的镜头。">Landscape recovery needs the original wide takes. The green box estimates the portrait crop. Review each shot, especially repeats and pans. Use the original size for a wide project or open Trim shots to render a landscape MP4.</p>
+  <p data-zh="横屏时间线有待确认片段时，可用「补入缺失原片」寻找新线索。只会改动你勾选的区间，已链接和沿用成片的决定都会保留。可撤销，也可重新保存进度。">On a landscape timeline with unresolved shots, use Add missing takes to search more footage. Only checked ranges change. Existing links and decisions to keep the finished video stay in place. You can undo or save your work.</p>
   <p data-zh="一起复核可以对比几个相邻的待定镜头。切换切点，逐帧检查成片有没有跳帧或重复帧。只有确认是连续画面时才合并。可撤销。">Review together checks neighboring unresolved shots against one take. Step across each cut to look for skips and repeats. Join only if the footage is continuous. You can undo the join.</p>
   <p data-zh="每段都指定原片后可点「改剪」调整时长并生成 MP4。原片音轨兼容时还可以带上同期声。点击「复核时间线」返回此处。这里导出的仍是原时长。">Once every shot has a source, choose Trim shots to change the duration and make an MP4. Compatible takes can keep their audio. Review timeline brings you back here. Exports here keep the recovered timing.</p>
   <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>

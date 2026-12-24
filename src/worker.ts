@@ -13,7 +13,7 @@ function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
 // A separate instance checks only the takes used by the current recut.
 // A slow or missing soundtrack must never hold up picture recovery.
-self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:true} | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:true, scanRate?:number} | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
   if ("probe" in event.data) {
     const results = [];
     for (const {file,clip} of event.data.probe) {
@@ -38,8 +38,15 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:tru
     }
     if ("portrait" in event.data) {
       current = files[0].name;
+      // A new-take scan must use the existing project clock. A short
+      // WebM reference can independently fit more than one frame rate.
+      const rate = event.data.scanRate;
       const reference = await decode(files[0],"reference",budget,p=>
-        self.postMessage({type:"decode",index:0,p,total:files.length*2-1}),stills);
+        self.postMessage({type:"decode",index:0,p,total:files.length*2-1}),rate ? undefined : stills);
+      if (rate) {
+        if (!reference.rates.includes(rate)) throw new Error("MIXED");
+        reference.rates=[rate];
+      }
       if (!isPortrait(reference.width,reference.height)) throw new Error("PORTRAIT");
       const {fps,sources,views}=await landscapeViews(reference,files.slice(1),
         budget-reference.frameCount,(pass,i,p)=>{
@@ -55,7 +62,8 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:tru
       const segments=sourcePlacements(ref,views,candidates);
       const edit:Edit={portrait:true,reference:clip(ref),sources,segments};
       validateEdit(edit);
-      await done(edit,[]);
+      if (rate) self.postMessage({type:"done",edit});
+      else await done(edit,[]);
       return;
     }
     if (!Array.isArray(event.data)) {

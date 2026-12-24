@@ -32,13 +32,26 @@ A shot can remain unresolved. You can assign a source and in point yourself or r
 1. Choose **Wide rough cut**. The bar shows where the picture will be wide (green) and where it will stay vertical (orange). Here 177 frames use the original wide shots and 63 use the portrait export.
 2. Choose **Make silent rough cut**, then **View frame**. Playback pauses at the first vertical frame. The portrait image is centered at full height with black sides. Choose **Download rough MP4** to keep the preview.
 3. Use **Review** to check an unresolved shot or **Shotcut project ZIP** to keep working elsewhere. The archive contains `rough.mlt` and `cuts.csv`. With your own footage, unzip both files beside the original takes **and** the portrait export. The demo archive includes the videos used in the exercise.
-4. Close the dialog and choose **Restore all takes** to run the full demo again. For your own files, save the current project before starting a new search with additional takes.
+4. Close the dialog. Choose **Find the missing take** to fill just the gap, or **Reset sample** to start the full demo over.
 
 [![Rough cut dialog with 177 wide frames and a centered 63-frame portrait interval](rough-cut.png)](https://spikeyang1030-maker.github.io/spliceback/wide/#en)
 
 A rough cut uses the original review timing and is always silent. The MLT preserves every individual cut, labels the portrait source `[Portrait fallback]` and keeps its original frame numbers. The CSV records the status and exclusive end of each interval. The exported movie never uses an unconfirmed suggestion. Downloading it leaves the review decisions, saved trims and undo history intact.
 
 This option appears for a **partial** edit with at least one linked shot and one unlinked or deliberately retained portrait shot. All linked takes must have the same 16:9 dimensions. Browser MP4 limits still apply. Longer cuts can use the ZIP. For a fully linked timeline, use the normal recut page to trim shots and export the complete wide cut.
+
+## Found another recording?
+
+[Open the missing shot directly](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en). The browser recovers a partial edit first, then searches the withheld recording. Drag the slider. The original shows a second adult goose outside the green box. Tick **geese.mp4** and choose **Link selected**. Shot 02 now uses 63 frames of wide footage, starting at source frame 52. **Undo** returns to the partial edit.
+
+[![The finished frame beside the proposed original with a green crop outline and 63 frames selected](add-takes.png)](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en)
+
+For your own portrait edit, choose **Add missing takes** above the monitors. You can also reopen a previously saved partial project first. Select new 16:9 recordings with distinct names at the same frame rate, or choose one recording already in the project to look for another use of it. Check both ends of each proposed range. The search compares only the selected files with the finished edit. A lookalike can win if the real take is absent.
+
+- Only checked ranges of missing or unresolved shots change. No boxes start checked. A proposal stops at each existing cut, even a manual split. Existing links, shots kept from the export and trims on unchanged placements survive.
+- Accepted ranges may split an unresolved interval. The remaining parts keep their earlier suggestions with the in points advanced by the split. You can undo the whole batch in one step.
+- Only newly used files join the project. Keep those files when you save and reopen. For a second search of a file already added, use the dropdown. A new file with a duplicate name is rejected. The 128-take and 120,000-frame limits apply to the old project plus the entire proposed batch.
+- The demo uses its embedded recordings. Use **Open footage** for personal files.
 
 ## How the search works
 
@@ -85,6 +98,19 @@ On Chrome 159.0.8154.113 the last two runs linked **7,047 of 8,640 frames** to t
 
 Across all three runs, 119 of 174 linked segments had the exact crop coordinate and the largest horizontal error was eight source pixels. An inaccurate overlay can coincide with correct timing. These long edits test timeline recovery and export only. They exceed the built-in MP4 duration limit.
 
+### Recovery in two batches
+
+We divided the nine recordings by alternating entries in each fixture's source list. Chrome searched one group first and then the other. The test checked **every** proposed range so a bad suggestion would count as a wrong link. The numbers come from the exported OTIO and saved project. After each run, undo had to reproduce the first timeline and its source list exactly.
+
+| Edit / crop seeds | Files at first → added | Initially correct | Offers | Additional correct frames | Final correct | Wrong | Unresolved | Exported segments |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1504019 / 1505952 | 5 → 4 | 1,895 | 25 | 1,686 | 3,581 | 0 | 739 | 76 |
+| 1504019 / 1505952 | 4 → 5 | 1,686 | 31 | 1,895 | 3,581 | 0 | 739 | 75 |
+| 2440867 / 2442511 | 5 → 4 | 2,182 | 24 | 1,532 | 3,714 | 0 | 606 | 75 |
+| 2440867 / 2442511 | 4 → 5 | 1,532 | 34 | 2,182 | 3,714 | 0 | 606 | 80 |
+
+Both orders gave the same frame counts for each edit on Chrome 159.0.8154.113. Keeping old cuts gave different segment counts. The first edit was used during development. The second used a new cut order and crop seed on the same nine recordings. Each edit has 72 shots and 4,320 frames. These four runs cover two edits. They cannot establish accuracy for independent footage or show that smaller searches are generally better.
+
 ## Reproduce
 
 Use Node.js 24, desktop Google Chrome and a Python virtual environment. The measurements used Python 3.14.5. Run from the repository root. The first `long_edit.py` invocation downloads the nine recordings. Subsequent commands reuse those files.
@@ -121,6 +147,23 @@ python scripts/field/portrait.py .cache/long-dev --long --seed 582311 --output .
 python scripts/field/portrait.py .cache/long-confirm --long --seed 8954039 --output .cache/portrait-confirm
 python scripts/field/portrait.py .cache/long-final --long --seed 1505952 --output .cache/portrait-final
 node scripts/measure_portrait.mjs .cache/portrait-dev .cache/portrait-confirm .cache/portrait-final
+```
+
+### Check later additions
+
+The [offline browser exercise](../scripts/verify_add_takes.mjs) checks the share link, cancellation, a split inside a gap, a deliberately retained shot, per-range selection, the rendered movie, undo across the two editing views and saved trims. The small road-trip check above also searches a previously added file and validates the resulting MLT.
+
+```sh
+node scripts/verify_add_takes.mjs
+python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache/add-takes/restored.mp4
+```
+
+After the long runs above, repeat the two-batch measurements. Each fixture receives separate `batch-0.json` and `batch-1.json` reports.
+
+```sh
+python scripts/field/long_edit.py --offline --seed 2440867 --output .cache/batch-sources
+python scripts/field/portrait.py .cache/batch-sources --long --seed 2442511 --output .cache/batch-new
+node scripts/measure_portrait.mjs --batches .cache/portrait-final .cache/batch-new
 ```
 
 ### Check the rough cut

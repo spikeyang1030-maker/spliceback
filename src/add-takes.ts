@@ -1,0 +1,262 @@
+import { applyAdditions, proposeAdditions, type Offer } from "./core/add-takes.ts";
+import { cropWidth } from "./core/portrait-geometry.ts";
+import { needsReview } from "./core/review.ts";
+import { nameKey, validName } from "./core/session.ts";
+import { clock, MAX_SOURCES } from "./core/timing.ts";
+import type { Clip, Edit } from "./core/types.ts";
+import { addTakes, currentEdit } from "./editor.ts";
+import { sampleMedia, wideExercise } from "./sample.ts";
+import { button, dialog, el, explain, input, range, show, t, video, write } from "./view.ts";
+import type { Project } from "./workspace.ts";
+
+declare const WORKER_SOURCE: string;
+
+let dispose: (() => void) | undefined;
+
+export function showAddTakes(project:Project) {
+  const edit = currentEdit();
+  if (!edit.portrait || !edit.segments.some(needsReview)) return;
+  dispose?.();
+  const modal = dialog("fillDialog"), apply = button("fillApply");
+  const chooser = input("extraTakes"), existing = el<HTMLSelectElement>("fillExisting");
+  const list = el("fillList"), bar = el<HTMLProgressElement>("fillBar");
+  const left = video("fillPortrait"), right = video("fillWide"), all = input("fillAll");
+  const demo = project.sample && wideExercise() && !edit.sources.some(s=>s.name==="geese.mp4");
+  const gap = edit.segments.reduce((n,s)=>n+(needsReview(s) ? s.end-s.start : 0),0);
+  const fps = edit.reference.fps;
+  const urls = new Map<File,string>();
+  let worker:Worker | undefined, script = "";
+  const active = () => modal.open && currentEdit() === edit && left.isConnected;
+
+  function stop() {
+    worker?.terminate();
+    worker = undefined;
+    if (script) URL.revokeObjectURL(script);
+    script = "";
+    show("fillBar",false);
+  }
+
+  function clear() {
+    stop();
+    for (const player of [left,right]) {
+      player.removeAttribute("src");
+      player.load();
+    }
+    for (const url of urls.values()) URL.revokeObjectURL(url);
+    urls.clear();
+    apply.disabled = true;
+    apply.onclick = all.onchange = input("fillProbe").oninput = null;
+    list.replaceChildren();
+    write("fillError","");
+    show("fillResults",false);
+    show("fillAgain",false);
+    show("fillApply",false);
+  }
+
+  function choose() {
+    clear();
+    show("fillChooser",true);
+    show("fillDrop",!project.sample);
+    write("fillNote",t(gap+" unresolved frames. Existing links and kept shots stay in place.",
+      gap+" 帧待确认。已关联和已决定沿用成片的镜头会保留。"));
+  }
+
+  function fail(code:string, file="") {
+    if (demo) {
+      clear();
+      write("fillNote",t("No changes made.","时间线没有改动。"));
+    } else choose();
+    write("fillError",[file,explain(code)].filter(Boolean).join(" · "));
+  }
+
+  function seek(player:HTMLVideoElement, file:File, frame:number) {
+    let url = urls.get(file);
+    if (!url) {
+      url = URL.createObjectURL(file);
+      urls.set(file,url);
+    }
+    if (player.src !== url) player.src = url;
+    player.currentTime = (frame+.35)/fps;
+  }
+
+  function present(fresh:Edit, files:File[], reuse:boolean) {
+    const offers = proposeAdditions(edit,fresh,reuse);
+    show("fillAgain",!demo);
+    if (!offers.length) {
+      write("fillNote",t("No clear match in the unresolved frames. Nothing changed.",
+        "待确认的位置没有可靠匹配，时间线没有改动。"));
+      button(demo?"fillClose":"fillAgain").focus();
+      return;
+    }
+    const total = offers.reduce((n,o)=>n+o.end-o.start,0);
+    write("fillNote",t("Up to "+total+" of "+gap+" unresolved frames could be linked.",
+      "待确认的 "+gap+" 帧中，最多可补回 "+total+" 帧。"));
+    show("fillResults",true);
+    show("fillApply",true);
+    show("fillBulk",offers.length>1);
+    const selected = new Set<number>(), boxes:HTMLInputElement[] = [];
+    const sources = new Map(fresh.sources.map((s,i)=>[s.id,{clip:s,file:files[i]}]));
+    const sizes = new Set<string>();
+    const size = (s:Clip)=>s.width+"×"+s.height;
+    for (const s of edit.segments) {
+      if (s.match) sizes.add(size(edit.sources.find(c=>c.id===s.match!.sourceId)!));
+    }
+    function update() {
+      const nextSizes = new Set(sizes);
+      let frames = 0;
+      for (const i of selected) {
+        const {start,end,match} = offers[i];
+        frames += end-start;
+        nextSizes.add(size(sources.get(match.sourceId)!.clip));
+      }
+      all.checked = selected.size === offers.length;
+      all.indeterminate = selected.size > 0 && !all.checked;
+      apply.disabled = !selected.size;
+      write("fillCount",t(frames+" frames selected","已选 "+frames+" 帧"));
+      show("fillWarning",nextSizes.size>1 && !!selected.size);
+      write("fillWarning",t("Different take sizes will disable wide MP4 and landscape project exports.",
+        "所选原片的尺寸不一致，补入后将无法生成横屏 MP4 或横屏工程。"));
+    }
+    let current:Offer;
+    function preview(n:number) {
+      const {start,end,match} = current;
+      const {clip,file} = sources.get(match.sourceId)!;
+      range("fillProbe",n,end-start-1);
+      write("fillAt",t("Edit "+(start+n)+" · Take "+(match.sourceStart+n),
+        "成片 "+(start+n)+" · 原片 "+(match.sourceStart+n)));
+      seek(left,project.files[0],start+n);
+      seek(right,file,match.sourceStart+n);
+      const crop = el("fillCrop");
+      crop.hidden = match.cropX===undefined;
+      if (match.cropX !== undefined) {
+        crop.style.left = 100*match.cropX/clip.width+"%";
+        crop.style.width = 100*cropWidth(clip.height)/clip.width+"%";
+      }
+    }
+    function focusOffer(i:number) {
+      if (current === offers[i]) return;
+      current = offers[i];
+      list.querySelector(".current")?.classList.remove("current");
+      list.children[i].classList.add("current");
+      preview(0);
+    }
+    for (const [i,o] of offers.entries()) {
+      const row = document.createElement("li"), check = document.createElement("input");
+      const inspect = document.createElement("button"), timing = document.createElement("span");
+      const title = document.createElement("b"), count = document.createElement("span");
+      const {clip} = sources.get(o.match.sourceId)!;
+      const length = o.end-o.start;
+      timing.textContent = clock(o.start,fps);
+      title.textContent = clip.name+" · "+t("in ","入点 ")+o.match.sourceStart;
+      count.textContent = length+t(" frames"," 帧");
+      inspect.append(timing,title,count);
+      inspect.onclick = () => focusOffer(i);
+      check.type = "checkbox";
+      check.setAttribute("aria-label",t("Link ","补入 ")+clip.name+" · "+timing.textContent);
+      check.onchange = () => {
+        if (check.checked) selected.add(i);
+        else selected.delete(i);
+        focusOffer(i);
+        update();
+      };
+      boxes.push(check);
+      row.append(check,inspect);
+      list.append(row);
+    }
+    all.onchange = () => {
+      selected.clear();
+      boxes.forEach((box,i) => {
+        box.checked = all.checked;
+        if (all.checked) selected.add(i);
+      });
+      update();
+    };
+    input("fillProbe").oninput = () => preview(input("fillProbe").valueAsNumber);
+    apply.onclick = () => {
+      if (!active() || !selected.size) return;
+      // The last trim or save baseline can still refer to a take removed
+      // by Undo. Never reuse its ID for a different file.
+      try {
+        const reserved = project.edit.sources.map(s=>s.id);
+        const next = applyAdditions(edit,fresh,selected,reuse,reserved);
+        addTakes(next,files);
+        modal.close();
+        button("undo").focus({preventScroll:true});
+      } catch (error) { write("fillError",explain((error as Error).message)); }
+    };
+    update();
+    focusOffer(0);
+    list.scrollTop = 0;
+    boxes[0].focus({preventScroll:true});
+  }
+
+  function scan(files:File[], reuse=false) {
+    if (!active() || worker || !files.length || (project.sample && !demo && !reuse)) return;
+    if (!reuse) {
+      if (edit.sources.length + files.length > MAX_SOURCES) return fail("COUNT");
+      const names = new Set(project.files.map(f=>nameKey(f.name)));
+      for (const file of files) {
+        if (!validName(file.name)) return fail("NAME",file.name);
+        if (names.has(nameKey(file.name))) return fail("DUPLICATE",file.name);
+        names.add(nameKey(file.name));
+      }
+    }
+    clear();
+    show("fillChooser",false);
+    show("fillBar",true);
+    bar.value = 0;
+    write("fillNote",t("Reading the vertical edit…","正在读取竖屏成片…"));
+    try {
+      script = URL.createObjectURL(new Blob([WORKER_SOURCE],{type:"text/javascript"}));
+      const task = worker = new Worker(script);
+      task.onerror = () => { if (active() && worker===task) fail("BROWSER"); };
+      task.onmessage = ({data}) => {
+        if (!active() || worker !== task) return;
+        switch (data.type) {
+          case "decode":
+            bar.value = .85*((data.step??0)+data.p)/data.total;
+            if (data.index) write("fillNote",t("Searching ","正在查找 ")+files[data.index-1].name);
+            break;
+          case "match":
+            bar.value = .85+.14*data.p;
+            write("fillNote",t("Checking placements…","正在核对入点…"));
+            break;
+          case "error": fail(data.message,data.file); break;
+          case "done":
+            stop();
+            try { present(data.edit,files,reuse); }
+            catch (e) { fail((e as Error).message); }
+        }
+      };
+      task.postMessage({files:[project.files[0],...files],portrait:true,scanRate:fps});
+    } catch { fail("BROWSER"); }
+  }
+
+  const drop = el("fillDrop");
+  dispose = () => {
+    clear();
+    existing.replaceChildren();
+    chooser.onchange = drop.ondrop = drop.ondragover = drop.ondragleave = null;
+    button("fillRescan").onclick = button("fillAgain").onclick = modal.onclose = null;
+    dispose = undefined;
+  };
+  modal.onclose = () => { if (!modal.open) dispose?.(); };
+  drop.classList.remove("over");
+  if (!project.sample) {
+    chooser.onchange = () => { scan(Array.from(chooser.files??[])); chooser.value=""; };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = e => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      scan(Array.from(e.dataTransfer?.files??[]));
+    };
+  }
+  for (const clip of edit.sources) existing.add(new Option(clip.name));
+  existing.selectedIndex = edit.sources.length-1;
+  button("fillRescan").onclick = () => scan([project.files[existing.selectedIndex+1]],true);
+  button("fillAgain").onclick = choose;
+  choose();
+  modal.showModal();
+  if (demo) scan(sampleMedia().filter(f=>f.name==="geese.mp4"));
+}

@@ -7,7 +7,10 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const editor = pathToFileURL(resolve("dist/SpliceBack.html")).href;
-const roots = process.argv.slice(2);
+// --batches searches alternating halves in both orders. Tick every
+// suggestion during measurement so an incorrect one counts against us.
+const split = process.argv[2] === "--batches";
+const roots = process.argv.slice(split ? 3 : 2);
 assert.ok(roots.length, "Provide one or more portrait.py output directories");
 
 async function download(page, button, suffix) {
@@ -32,14 +35,19 @@ async function exercise(page, reference, sources) {
   const ms = Math.round(performance.now() - start);
   assert.equal(await page.getAttribute("body", "data-state"), "ready", await page.textContent("#error"));
 
+  const result = await snapshot(page);
+  assert.deepEqual(errors, []);
+  return {...result,ms,errors};
+}
+
+async function snapshot(page) {
   await page.click("#export");
   await page.selectOption("#format", "otio");
   const otio = await download(page, "#save", ".otio");
   await page.click("#saveSession");
   const {edit} = await download(page, "#saveProgress", ".spliceback.json");
   assert.equal(edit.portrait, true);
-  assert.deepEqual(errors, []);
-  return {otio, edit, ms};
+  return {otio, edit};
 }
 
 // The OTIO video track determines the actual links. Require the session to
@@ -129,12 +137,63 @@ function score(plan, shots) {
   };
 }
 
+async function batches(browser, root, plan, first) {
+  const {sourceDir, sources, profiles:{offset:{reference}}} = plan;
+  const group = parity => sources.filter((_,i)=>i%2===parity).map(s=>resolve(sourceDir,s));
+  const page = await browser.newPage({offline:true,locale:"en-US",acceptDownloads:true});
+  page.setDefaultTimeout(180000);
+  const {edit,otio,errors,ms} = await exercise(page,resolve(root,reference),group(first));
+  const before = score(plan,exportedShots(otio,edit));
+  const start = performance.now();
+  await page.click("#addTakes");
+  await page.setInputFiles("#extraTakes",group(1-first));
+  await page.waitForSelector("#fillAgain:visible, #fillError:not(:empty)");
+  assert.equal(await page.textContent("#fillError"),"");
+  const scanMs = Math.round(performance.now()-start);
+  const choices = page.locator("#fillList li input");
+  const offers = await choices.count();
+  assert.equal(await page.locator("#fillList input:checked").count(),0);
+  if (offers) {
+    if (offers === 1) await choices.check();
+    else await page.check("#fillAll");
+    await page.click("#fillApply");
+  } else await page.click("#fillClose");
+  const after = await snapshot(page);
+  assert.deepEqual(after.edit.sources.slice(0,edit.sources.length),edit.sources);
+  const kept = new Map(after.edit.segments.map(s=>[s.start,s]));
+  for (const shot of edit.segments) {
+    assert.ok(kept.has(shot.start));
+    if (shot.match) assert.deepEqual(kept.get(shot.start),shot);
+  }
+  const segments = exportedShots(after.otio,after.edit);
+  const result = score(plan,segments);
+  const added = {correct:result.frames.correct-before.frames.correct, wrong:result.frames.wrong-before.frames.wrong};
+  assert.ok(added.correct>=0 && added.wrong>=0);
+  if (offers) {
+    await page.click("#undo");
+    const restored = await snapshot(page);
+    assert.deepEqual(restored.edit,edit);
+    assert.deepEqual(restored.otio,otio);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+  const report = {first:edit.sources.map(s=>s.name),seed:plan.seed,chrome:browser.version(),ms,scanMs,
+    before:before.frames,offers,added,...result};
+  console.log(root,JSON.stringify(report));
+  await writeFile(resolve(root,"batch-"+first+".json"),JSON.stringify({...report,segments},null,2)+"\n");
+}
+
 const browser = await chromium.launch({channel:"chrome"});
 try {
   for (const root of roots) {
     const plan = JSON.parse(await readFile(resolve(root, "manifest.json"), "utf8"));
     const {sources, sourceDir, profiles:{offset:{reference}}} = plan;
     for (const name of [reference, ...sources]) assert.match(name, /^[\w-]+\.mp4$/);
+    if (split) {
+      await batches(browser,root,plan,0);
+      await batches(browser,root,plan,1);
+      continue;
+    }
     const page = await browser.newPage({offline:true, locale:"en-US", acceptDownloads:true});
     page.setDefaultTimeout(180000);
     const {otio, edit, ms} = await exercise(page, resolve(root, reference), sources.map(s => resolve(sourceDir, s)));

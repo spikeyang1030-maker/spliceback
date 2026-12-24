@@ -2,7 +2,7 @@ import { roughCutPlan } from "./core/rough-cut.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
 import { wideExercise, clockExercise } from "./sample.ts";
-import { hasTrims, trimsChanged } from "./workspace.ts";
+import { hasTrims, trimsChanged, type Project } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
 import { joinGroups, joinShots, type Join } from "./core/join.ts";
@@ -15,6 +15,8 @@ const palette = ["#ffb27d", "#7bd9d4", "#b3adff", "#ef91b6", "#ecda79", "#99d992
 let edit: Edit;
 let checkpoint: Edit;
 let urls = new Map<string, string>();
+let syncFiles: (files:File[]) => void;
+let media: File[] = [];
 let index = 0, frame = 0, inspect: number | null = null;
 let isSample = false;
 let history: Edit[] = [];
@@ -286,10 +288,13 @@ export function redraw() {
   show("zip", isSample);
   show("omitTake", isSample && wideExercise() && !!edit.portrait);
   write("omitTake",sources.some(s=>s.name==="geese.mp4") ?
-    t("Try without geese.mp4","试试缺少雁群原片") : t("Restore all takes","恢复全部原片"));
+    t("Try without geese.mp4","试试缺少雁群原片") : t("Reset sample","重置示例"));
   show("example", !isSample);
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
+  const demoGap = isSample && wideExercise() && !sources.some(s=>s.name==="geese.mp4");
+  show("addTakes", !!edit.portrait && !!pending);
+  write("addTakes",demoGap ? t("Find the missing take","找回雁群原片") : t("Add missing takes","补入缺失原片"));
   const clockSample = isSample && clockExercise();
   document.title = edit.portrait ? t("Recover a landscape cut from a vertical edit · SpliceBack","竖屏成片找回横屏画面 · SpliceBack") :
     t("SpliceBack · Recover a video timeline","SpliceBack · 找回剪辑时间线");
@@ -362,6 +367,7 @@ export function releaseMedia() {
   ref.pause();
   for (const url of urls.values()) URL.revokeObjectURL(url);
   urls.clear();
+  media = [];
   for (const player of [ref,take,first,compare]) {
     player.removeAttribute("src");
     player.load();
@@ -374,7 +380,10 @@ export function releaseMedia() {
   combined = null;
 }
 
-export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0, hints: Join[] | null = []) {
+export function openEdit(project: Project, onMedia: (files:File[]) => void) {
+  const {edit:result,files,sample,stills,frame:position,joins:hints} = project;
+  media = files;
+  syncFiles = onMedia;
   drawCrop=true;
   joins = hints;
   scanBase = hints === null ? result : undefined;
@@ -405,10 +414,39 @@ function revise(revision: Edit) {
   inspect = null;
   redraw();
 }
+// Adding takes is one undo step. Files are append-only between undos,
+// so ordinary shot edits never need their own copies of the file list.
+export function addTakes(revision:Edit, files:File[]) {
+  const extra = revision.sources.slice(edit.sources.length);
+  if (extra.length) {
+    const added = extra.map(clip => files.find(f => f.name === clip.name)!);
+    if (added.some(file=>!file)) throw new Error("SESSION_FILES");
+    extra.forEach((clip,i) => urls.set(clip.id,URL.createObjectURL(added[i])));
+    media = media.concat(added);
+    syncFiles(media);
+  }
+  revise(revision);
+}
 button("undo").onclick = () => {
   if (history.length) {
     ref.pause();
-    edit = history.pop()!;
+    const previous = history.pop()!;
+    if (previous.sources.length < edit.sources.length) {
+      for (const clip of edit.sources.slice(previous.sources.length)) {
+        const url = urls.get(clip.id)!;
+        for (const player of [take,compare]) {
+          if (player.src === url) {
+            player.removeAttribute("src");
+            player.load();
+          }
+        }
+        URL.revokeObjectURL(url);
+        urls.delete(clip.id);
+      }
+      media = media.slice(0,previous.sources.length+1);
+      syncFiles(media);
+    }
+    edit = previous;
     inspect = null;
     redraw();
   }

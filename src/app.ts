@@ -1,8 +1,9 @@
+import { showAddTakes } from "./add-takes.ts";
 import { showRoughCut } from "./rough-cut.ts";
 import { sampleMedia, wideExercise } from "./sample.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
-import { reviewCounts } from "./core/review.ts";
+import { needsReview, reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
 import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
@@ -12,6 +13,7 @@ import { button, dialog, el, explain, input, save, show, t, translate, video, wr
 declare const WORKER_SOURCE: string;
 declare const MEDIA_LICENSE: string;
 
+const findGeese = wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
 let loaded: Project | undefined;
 let reference: File | undefined;
 let sources: File[] = [];
@@ -110,11 +112,15 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
           break;
         case "done":
           stop();
-          load({files, sample, edit:data.edit, joins:data.joins, stills:data.stills, mix:data.mix, frame:session?.frame ?? 0, trims:session?.trims});
+          const launch = findGeese && sample && !session && !loaded && !files.some(f=>f.name==="geese.mp4");
+          const edit:Project["edit"] = data.edit;
+          const frame = session?.frame ?? (launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
+          load({files, sample, edit, joins:data.joins, stills:data.stills, mix:data.mix, frame, trims:session?.trims});
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
           state();
+          if (launch && edit.segments.some(needsReview)) button("addTakes").click();
           break;
         case "error": fail(data.message, data.file); break;
       }
@@ -168,6 +174,11 @@ button("zip").onclick = button("media").onclick = sampleZip;
 button("omitTake").onclick = () => {
   if (!loaded?.sample || !wideExercise() || task) return;
   recover(sampleMedia(undefined,loaded.files.some(f=>f.name==="geese.mp4")),true);
+};
+button("addTakes").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  showAddTakes(loaded);
 };
 button("rough").onclick = () => {
   if (!loaded || task) return;
@@ -272,7 +283,14 @@ function load(project: Project) {
   activate(project,"review");
   loaded = project;
   setMix(project.mix);
-  openEdit(project.edit, project.files, project.sample, project.stills, project.frame, project.joins);
+  openEdit(project,files => {
+    if (!loaded) return;
+    loaded.files = files;
+    if (!loaded.sample) {
+      reference = files[0];
+      sources = files.slice(1);
+    }
+  });
 }
 
 button("findJoins").onclick = () => {
@@ -299,7 +317,7 @@ input("portrait").checked = wideExercise();
 
 export function startReview() {
   translate();
-  recover(sampleMedia(),true);
+  recover(sampleMedia(undefined,findGeese),true);
 }
 
 export function enterReview(project: Project) {
