@@ -28,7 +28,7 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 
 ## Make your own interactive comparison
 
-Use the [current editor](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) or build from source. The 0.6.0 release predates this preview.
+Use the [current editor](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) or the offline Local editor in SpliceBack 0.7.0 or later.
 
 1. Open a vertical edit and its original recordings. Recover the timeline. For a moving crop, review the proposed ranges and link the ones you have checked.
 2. In **Review timeline**, select a linked shot with a visible crop and choose **Export comparison**. It starts with just that shot. Check the first and last frame numbers. You can select **Entire edit** when every shot has a confirmed link and a crop.

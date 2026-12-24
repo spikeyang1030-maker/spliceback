@@ -5,7 +5,13 @@ SpliceBack · Local
    Only have the finished video? Choose Detect cuts. Review the frames on
    either side of each cut. Orange suggestions stay out of the timeline
    unless you add them. Download the project and put it beside the video.
-   This mode cannot bring back footage that is absent from the file.
+   Choose Reorder shots and drag a card, or select it and use Move to start.
+   Make silent MP4 lets you preview and download the new order. Up to 256 shots
+   can be rearranged. The silent MP4 needs even dimensions, at most 1920x1080
+   pixels in area, 1 to 60 fps and up to two minutes. In MLT and OTIO a supported
+   A1 mix stays in its original order. Check sync before sharing.
+   Save the result before closing. The single-file view has no session file and
+   cannot bring back footage that is absent from the video.
 2. If you have original takes, choose the edit and takes separately or
    use Open videos together.
    Review the suggested edit or select it yourself. The other videos will
@@ -24,8 +30,8 @@ SpliceBack · Local
    up to 30 seconds at up to 30 fps if the browser can encode that size.
    Export comparison makes an offline HTML player for a linked shot.
    Recipients can extract everything outside the crop. Check before sharing.
-4. Save project before closing. Keep the JSON and all the unchanged media
-   together. Open a saved project and select all the videos to resume.
+4. In a multi-file project, choose Save project before closing.
+   Keep the JSON and all the unchanged media together. Open a saved project and select all the videos to resume.
    For an embedded demo project, use the matching demo or supply its files.
 
 SpliceBack · 离线剪辑器
@@ -33,7 +39,11 @@ SpliceBack · 离线剪辑器
 1. 解压后，在桌面版 Chrome 或 Edge 中打开 SpliceBack-Local.html。
    可以先断网。这个版本不含示例和视频文件。
    只有一条成片时，点「检测剪点」，核对剪点前后两帧。橙色的候选位置需要手动
-   添加才会切开。下载工程后，和视频放在同一个文件夹。此功能无法恢复文件以外的画面。
+   添加才会切开。点「重排镜头」，拖动卡片或选中镜头后点「移到开头」。
+   点「生成静音 MP4」预览和下载。最多重排 256 段。静音 MP4 最长两分钟，每秒
+   1 至 60 帧，宽高为偶数，像素总数不超过 1920 × 1080。MLT 和 OTIO 里支持的
+   A1 混音保留原顺序。分享前请检查音画同步。
+   下载工程后，和视频放在同一个文件夹。单片模式不能保存进度，无法恢复文件以外的画面。
 2. 有原片时，分开选择成片和原片，或点「整组视频一起选」，核对推荐的成片，也可手动改选。
    其余文件会作为原片。若按唯一的竖屏尺寸推荐，请确认是否保留全高裁切。
    建议先试短的 H.264 MP4，使用不同的文件名、
@@ -49,7 +59,7 @@ SpliceBack · 离线剪辑器
    支持该尺寸编码，可生成最长 30 秒、最高 30 fps 的 4K 横屏 MP4。
    在有关联且有取景位置的镜头点「导出互动对照」，即可生成离线 HTML。
    收件人可以提取裁掉的画面，分享前请检查完整横屏。
-4. 关闭前请「保存进度」。保留 JSON、成片和原片，不要改名或替换。
+4. 多文件重建可以在关闭前点「保存进度」。保留 JSON、成片和原片，不要改名或替换。
    下次点「打开保存的项目」，选择 JSON 和全部视频。内置示例的项目需要
    打开对应的示例版，或自行提供那组视频文件。
 

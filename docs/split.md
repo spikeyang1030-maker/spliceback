@@ -23,6 +23,10 @@ Shotcut / MLT and OpenTimelineIO include a continuous A1 track when the existing
 
 One file cannot restore frames removed before export, reveal a crop or separate layers that have already been composited. If you find the original recordings, use [source matching](discovery.md) on them and the export. That starts a new analysis.
 
+## Can we verify a longer reorder?
+
+A [49-shot experiment with runnable scripts](https://github.com/spikeyang1030-maker/spikeyang1030-maker/tree/0daca84dd3d845bf2e72bbef661dc5436283fb23/notes/shot-order) moves two shots to the start of a 116.75-second movie. After H.264 compression, a sparse grayscale comparison ranked a different frame first 140 times. On the test machine we also compared the raw input to the video encoder against the independently decoded source. All 2,802 picture hashes and timestamps matched the expected order in Chrome and Edge. The compressed video packets were the same with and without the observer in each browser. This checks one specific edit. Hardware encoding and pixel formats can differ on other systems.
+
 ## How a cut is chosen
 
 The demo embeds the finished movie alone. A [worker](../src/worker.ts) decodes it in presentation order with the same timing checks as source matching. The [detector](../src/core/scenes.ts) compares 16 × 9 RGB grids of consecutive frames.

@@ -70,7 +70,7 @@ two seconds at the start at 24 fps. The adjusted shot must contain at least
 one frame and fit inside its take. Both counts must be zero for a shot
 without a linked take. The playhead still refers to the finished video.
 
-SpliceBack 0.6.0 reads all four project versions. Ordinary edits use
+SpliceBack 0.6.0 and 0.7.0 read all four project versions. Ordinary edits use
 version 1 until you save a nonzero trim, which requires version 2.
 SpliceBack 0.4.0 cannot read version 2.
 

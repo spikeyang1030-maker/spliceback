@@ -16,7 +16,7 @@
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
-以上链接使用**开发预览版**。[下载正式版 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
+[**下载最新正式版**](https://github.com/spikeyang1030-maker/spliceback/releases/latest)　用自己的素材选 `SpliceBack-Local.zip`。0.7.0 的离线示例有三种，单条成片选 `Split`，从一组编号文件里找成片选 `Find`，从竖屏成片找回横屏选 `Wide`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
 
 <details>
 <summary>更多玩法与支持范围 · 重新取景、移动跟踪、4K 和缺失素材</summary>
@@ -25,7 +25,7 @@
 
 **[换另一只雁当主角 →](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#zh)** 用电脑上的 Chrome 或 Edge 打开，点「试试右边的雁」，拖动进度条。也可以自己点选横屏画面里的主体，换一帧再点一次，镜头就会移动。生成静音竖屏 MP4，或选整片下载可编辑的 Shotcut 工程。新取景只在弹窗中保留，关闭前请先导出。[操作截图](docs/reframe-zh.png) · [原理和实测](docs/landscape.md#reframe-a-shot-in-the-browser)
 
-**[打开编辑器实际导出的互动对照 →](https://spikeyang1030-maker.github.io/spliceback/compare/#zh)** 从第 02 段开始拖动画面，也可以下载这份 HTML，断网逐帧对照。用自己的素材时，在当前网页版复核镜头，点「导出互动对照」→「生成本机预览」。离线 HTML 含裁掉的画面，分享前请检查完整横屏。此功能在 0.6.0 之后加入。[查看限制与复现步骤](docs/landscape.md#make-your-own-interactive-comparison)
+**[打开编辑器实际导出的互动对照 →](https://spikeyang1030-maker.github.io/spliceback/compare/#zh)** 从第 02 段开始拖动画面，也可以下载这份 HTML，断网逐帧对照。用自己的素材时，在当前网页版复核镜头，点「导出互动对照」→「生成本机预览」。离线 HTML 含裁掉的画面，分享前请检查完整横屏。[查看限制与复现步骤](docs/landscape.md#make-your-own-interactive-comparison)
 
 也可以[直接找回自己的横屏画面](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#zh)，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 
@@ -49,7 +49,7 @@
 
 [![找回灯塔镜头，把起点提前 48 帧并导出带原声的十二秒短片](docs/cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)
 
-[SpliceBack 0.6.0](docs/cut.md) 适合原速、直切的短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。
+[SpliceBack 0.7.0](docs/cut.md) 适合原速、直切的短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。
 
 [下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [复核时间线](https://spikeyang1030-maker.github.io/spliceback/) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/)
 

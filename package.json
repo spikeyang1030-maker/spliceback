@@ -1,8 +1,8 @@
 {
   "name": "spliceback",
-  "version": "0.7.0-dev",
+  "version": "0.7.0",
   "private": true,
-  "description": "Reconstruct a video edit from a finished export and its source footage, locally.",
+  "description": "Recover editable shots from a finished video and reconnect original footage locally.",
   "type": "module",
   "license": "MIT",
   "engines": {
