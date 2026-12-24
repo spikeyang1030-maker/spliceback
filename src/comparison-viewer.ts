@@ -1,4 +1,4 @@
-export {};
+import { whenPresented } from "./presented.ts";
 
 // Standalone entry point for the exported file. The markup is constant.
 // Only the numeric timing table and the initial language vary by export.
@@ -192,7 +192,9 @@ function show(n: number) {
   paint();
 }
 
+let cancelStill: (()=>void) | undefined;
 function seekTo(n: number) {
+  cancelStill?.();
   pending = Math.max(0, Math.min(last, n));
   // Seek inside the frame, away from timescale rounding at either boundary.
   film.currentTime = (pending + 0.35) / fps;
@@ -226,6 +228,14 @@ function settled() {
   if (film.videoWidth !== 842 || film.videoHeight !== 360) return failed();
   // A paused seek has an exact target even on browsers that round currentTime.
   const n = pending ?? Math.floor(film.currentTime * fps);
+  cancelStill?.();
+  if (film.paused && pending !== null) {
+    cancelStill = whenPresented(film,n,fps,()=>{
+      pending = null;
+      show(n);
+    });
+    return;
+  }
   pending = null;
   if (film.paused || !videoFrames || picture.dataset.frame === undefined) show(n);
 }
@@ -251,6 +261,10 @@ function follow() {
 }
 
 function syncPlayback() {
+  if (!film.paused) {
+    cancelStill?.();
+    if (!film.seeking) pending = null;
+  }
   if (videoFrames) film.cancelVideoFrameCallback(callback);
   else cancelAnimationFrame(callback);
   transport();

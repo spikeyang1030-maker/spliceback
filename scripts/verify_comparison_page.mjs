@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { checkStill } from "./check_still.mjs";
 import { createServer } from "node:http";
 import { once } from "node:events";
 const page = await readFile("dist/compare/index.html");
@@ -37,7 +38,7 @@ try {
   for (const [width,height,lang] of [[390,844,"zh"],[320,640,"en"],[1366,768,"zh"],[1280,850,"en"],[910,768,"en"],[844,390,"zh"]]) {
     await p.setViewportSize({width,height});
     await p.goto(source+"?w="+width+"#"+lang);
-    await p.waitForSelector("#picture[data-frame='55']",{timeout:5000});
+    await checkStill(p,55);
     for (const view of [lang,lang==="zh"?"en":"zh"]) {
       assert.equal(await p.getAttribute("html","lang"),view==="zh"?"zh-CN":"en");
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -52,11 +53,11 @@ try {
       await p.click("#language");
     }
     await p.click("#nextFrame");
-    await p.waitForSelector("#picture[data-frame='56']");
+    await checkStill(p,56);
     await p.click("#prevCut");
-    await p.waitForSelector("#picture[data-frame='0']");
+    await checkStill(p,0);
     await p.click("#nextCut");
-    await p.waitForSelector("#picture[data-frame='55']");
+    await checkStill(p,55);
   }
   await p.evaluate(()=>{ location.hash = "en"; });
   await p.waitForSelector("html[lang='en']");

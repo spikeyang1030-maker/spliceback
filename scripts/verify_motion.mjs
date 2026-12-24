@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { checkStill } from "./check_still.mjs";
 
 const file = name => resolve(process.argv[2], name);
 const width = Number(process.argv[3] ?? 360);
@@ -150,7 +151,9 @@ try {
     const path = edit.segments[1].match.cropPath;
     assert.deepEqual(timing,{cuts:[0],fps,zh:false,offsets:path.map(x=>Math.round(x/2))});
     await preview.fill("#seek",String(path.length-1));
-    await preview.waitForSelector("#picture[data-frame='47']");
+    await checkStill(preview,47);
+    await preview.fill("#seek","0");
+    await checkStill(preview,0);
     await preview.close();
     await page.locator("#comparison .close").click();
     // Reframe the same interval at its native clock without changing review data.

@@ -1,3 +1,4 @@
+import { whenPresented } from "./presented.ts";
 import { comparisonPlan } from "./core/comparison.ts";
 import { toPortraitMlt } from "./core/export.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
@@ -34,6 +35,8 @@ export function showReframe(edit: Edit, files: File[], frame: number,
   let source: HTMLVideoElement | undefined, rendered: Blob | undefined, worker: Worker | undefined;
   let offset = frame-edit.segments[index].start;
   let entire = false;
+  let ready = false;
+  let cancelStill: (()=>void) | undefined;
 
   function status(message="") { write("panStatus",message); }
   function release(v: HTMLVideoElement | undefined) {
@@ -64,6 +67,7 @@ export function showReframe(edit: Edit, files: File[], frame: number,
   }
   panel.addEventListener("close",()=>{
     controller.abort();
+    cancelStill?.();
     cancel();
     invalidate();
     release(source);
@@ -86,7 +90,7 @@ export function showReframe(edit: Edit, files: File[], frame: number,
   function paint() {
     left.clearRect(0,0,wide.width,wide.height);
     right.clearRect(0,0,tall.width,tall.height);
-    if (!source || source.seeking || source.readyState<2 || source.error) return;
+    if (!ready || !source || source.seeking || source.readyState<2 || source.error) return;
     const start = position(), span = cropWidth(take().height);
     const k = wide.width/take().width;
     left.drawImage(source,0,0,wide.width,wide.height);
@@ -131,17 +135,28 @@ export function showReframe(edit: Edit, files: File[], frame: number,
     paint();
   }
   function seek(to: number) {
+    cancelStill?.();
+    ready = false;
     offset = Math.min(count()-1,Math.max(0,to));
     if (source) source.currentTime = (shot().match!.sourceStart+offset+.35)/fps;
     update();
   }
   function load() {
+    cancelStill?.();
+    ready = false;
     release(source);
     const v = source = document.createElement("video");
     v.muted = true;
     v.preload = "auto";
     v.playsInline = true;
-    v.onloadeddata = v.onseeked = ()=>{ if (source===v && panel.open) paint(); };
+    v.onseeked = ()=>{
+      if (source!==v || signal.aborted || v.seeking) return;
+      cancelStill?.();
+      cancelStill = whenPresented(v,shot().match!.sourceStart+offset,fps,()=>{
+        ready = true;
+        paint();
+      });
+    };
     v.onerror = ()=>{ if (source===v && panel.open) status(t("Cannot preview this take.","无法预览原片。")); };
     v.onloadedmetadata = ()=>{ if (source===v && panel.open) seek(offset); };
     v.src = URL.createObjectURL(files[takeIndex()+1]);
@@ -187,13 +202,13 @@ export function showReframe(edit: Edit, files: File[], frame: number,
     set((e.clientX-bounds.left)*take().width/bounds.width-cropWidth(take().height)/2);
   };
   wide.addEventListener("pointerdown",e=>{
-    if (!e.isPrimary || e.button!==0 || fields.disabled || !source || source.seeking || source.readyState<2) return;
+    if (!e.isPrimary || e.button!==0 || fields.disabled || !ready) return;
     wide.setPointerCapture(e.pointerId);
     if (e.pointerType==="mouse") point(e);
   },{signal});
   for (const event of ["pointermove","pointerup"] as const) {
     wide.addEventListener(event,e=>{
-      if (e.isPrimary && wide.hasPointerCapture(e.pointerId) && (!fields.disabled && source && !source.seeking)) point(e);
+      if (e.isPrimary && wide.hasPointerCapture(e.pointerId) && !fields.disabled && ready) point(e);
     },{signal});
   }
   click("panPrev",()=>seek(offset-1));
