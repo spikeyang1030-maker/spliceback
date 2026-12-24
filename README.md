@@ -2,9 +2,19 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18-second demo](https://spikeyang1030-maker.github.io/spliceback/clips/#en) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [中文说明](README.zh-CN.md)
+[**Turn a vertical edit back into a landscape cut →**](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Download the stable app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [中文说明](README.zh-CN.md)
 
-Open the first link in desktop Chrome or Edge. Turn on the speaker and click **Bring back 2 seconds**. Two taps of the van's horn were sitting in the 48 frames before the cut. [Listen to both versions](https://spikeyang1030-maker.github.io/spliceback/recut/).
+Open the **landscape preview** in desktop Chrome or Edge. Pick shot **02**. The green box shows what survived the vertical crop. The second goose is still in the original recording. Choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
+
+[![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/wide/#en)
+
+Try your own 9:16 export and 16:9 takes with **Open footage**. The preview matches a different fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
+
+## Bring back a sound that got cut
+
+[**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18-second demo](https://spikeyang1030-maker.github.io/spliceback/clips/#en) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
+
+Open the sound demo in desktop Chrome or Edge. Turn on the speaker and click **Bring back 2 seconds**. Two taps of the van's horn were sitting in the 48 frames before the cut. [Listen to both versions](https://spikeyang1030-maker.github.io/spliceback/recut/).
 
 Choose **MP4 with take audio** to save the whole twelve-second movie. The browser needs H.264 and AAC encoding. You can also make a silent MP4 or choose **Get project → Use audio from the takes** to keep editing in Shotcut. No upload or account.
 

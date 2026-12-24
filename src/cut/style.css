@@ -171,3 +171,7 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;max-height:55vh;o
   #renderSound svg{display:none}
   .actions button{padding-inline:2px;letter-spacing:-.02em}
 }
+
+dialog .cropOption{display:flex;align-items:center;gap:10px;cursor:pointer}
+#fromPortrait{width:17px;height:17px;flex:none;accent-color:var(--green)}
+.tile .upright{object-fit:contain}

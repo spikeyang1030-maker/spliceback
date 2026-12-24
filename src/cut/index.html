@@ -114,6 +114,9 @@
   <p data-zh="请先试一个短片。需要相同的固定帧率、直切和原速，建议 H.264 MP4。视频在本机处理。">Try a short edit first. Use one constant frame rate, straight cuts and normal speed. Start with H.264 MP4. Files stay local.</p>
   <label><span data-zh="一份成片">Finished movie</span><input id="finished" type="file" accept=".mp4,.mov,.webm" required></label>
   <label><span data-zh="全部原片，可多选">All original takes</span><input id="takes" type="file" multiple accept=".mp4,.mov,.webm" required></label>
+  <label class="cropOption"><input type="checkbox" id="fromPortrait">
+    <span data-zh="从 9:16 竖屏成片找回 16:9 横屏原片（全高固定裁切）">Recover 16:9 originals from a 9:16 edit with fixed, full-height crops</span>
+  </label>
   <label><span data-zh="可选 · 加载已保存的进度。内置示例只需选进度文件。">Optional saved project. For the built-in demo, choose just the JSON file.</span><input id="session" type="file" accept=".json"></label>
   <p data-zh="未匹配的片段可在此页复核。MP4 最长两分钟，需要浏览器支持 H.264 编码。保留原片声音还需要支持 AAC 编码。工程导出不受两分钟限制。">Review any unlinked shots here before trimming. MP4s can run up to two minutes and require H.264 encoding. Take audio also requires AAC encoding. Project downloads can be longer.</p>
   <div class="end"><button class="close" type="button" data-zh="取消">Cancel</button><button class="primary" data-zh="查找剪点">Find the cuts</button></div>

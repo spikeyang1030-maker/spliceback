@@ -1,6 +1,7 @@
 declare const MEDIA: {name: string, data: string}[];
 declare const SILENT: {size: number, prefix: string, offset: number};
 
+export function wideExercise() { return MEDIA[0].name === "offset.mp4"; }
 export function clockExercise() { return MEDIA[0].name === "finished.mp4"; }
 
 export function sampleMedia(savedSize?: number) {

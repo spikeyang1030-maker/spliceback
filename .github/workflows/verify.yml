@@ -61,6 +61,8 @@ jobs:
           python scripts/render_proof.py melt --source-sound --output .cache/comparison
       - name: Test silent fallback and any available native AAC encoder
         run: python scripts/verify_browser_sound.py
+      - name: Recover a different horizontal crop on each shot in offline Chrome
+        run: python scripts/field/check_portrait.py
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size

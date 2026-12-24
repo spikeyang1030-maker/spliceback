@@ -53,6 +53,8 @@ export function explain(code: string) {
     DUPLICATE: t("Each file needs a unique name, including the export.", "每个文件的名字都应不同，包括成片。"),
     NAME: t("Use filenames up to 255 characters without colons, path separators or control characters.",
       "文件名请控制在 255 字符以内，去除冒号、路径分隔符和控制字符。"),
+    PORTRAIT: t("Select a 9:16 finished video for landscape recovery.", "找回横屏时，请选择 9:16 的竖屏成片。"),
+    WIDE: t("Landscape recovery needs 16:9 original takes.", "找回横屏时，所有原素材都应是 16:9 横屏视频。"),
     MIXED: t("The frame rates differ. Use one constant rate across all files.", "帧率不同。所有文件需要相同的固定帧率。"),
     SHORT: t("Each video needs at least three frames.", "每段视频至少需要三帧。"),
     START: t("Video timestamps need to start at zero.", "视频时间戳应从零开始。"),

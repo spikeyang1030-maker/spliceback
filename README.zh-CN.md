@@ -2,9 +2,19 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18 秒演示](https://spikeyang1030-maker.github.io/spliceback/clips/#zh) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/) · [English](README.md)
+[**试试把竖屏短片变回横屏 →**](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载稳定版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [English](README.md)
 
-用桌面版 Chrome 或 Edge 打开第一个链接。点扬声器，再点「**加回两秒**」。小车驶上桥时能听到两声喇叭，原来它们藏在起点之前的 48 帧里。[开声对比两版](https://spikeyang1030-maker.github.io/spliceback/recut/)
+用桌面版 Chrome 或 Edge 打开**横屏恢复预览版**，点时间线上的第 **02** 段。绿色框里是竖屏成片保留的部分，框外还能看到另一只大雁。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
+
+[![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)
+
+也可以点「选择视频」，放入自己的 9:16 成片和 16:9 横屏原片。每段镜头可以有不同的固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
+
+## 把剪掉的声音加回来
+
+[**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18 秒演示](https://spikeyang1030-maker.github.io/spliceback/clips/#zh) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)
+
+打开有声示例。点扬声器，再点「**加回两秒**」。小车驶上桥时能听到两声喇叭，原来它们藏在起点之前的 48 帧里。[开声对比两版](https://spikeyang1030-maker.github.io/spliceback/recut/)
 
 点「**生成原声 MP4**」，就能在本机保存完整的 12 秒短片。浏览器需要支持 H.264 和 AAC 编码。也可以生成静音版，或点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 里继续剪。示例音效由程序合成。
 

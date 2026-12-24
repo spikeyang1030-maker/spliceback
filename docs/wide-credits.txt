@@ -1,0 +1,19 @@
+SpliceBack · Landscape recovery
+
+The portrait edit and three landscape takes are silent, resized, re-encoded
+excerpts from the following Wikimedia Commons recordings, sampled at 24 fps.
+
+Shanghai at night · Tomtoom03
+https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm
+
+Canada goose family · Packer1028
+https://commons.wikimedia.org/wiki/File:Canada_goose_family.webm
+
+Station · Taurus Media Technik
+https://commons.wikimedia.org/wiki/File:Video_Codec_Test_station2_1080p25.y4m.webm
+
+All three recordings are marked CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source code and instructions
+https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/landscape.md

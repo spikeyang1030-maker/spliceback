@@ -47,6 +47,10 @@
       <button id="joins" hidden></button>
       <button id="findJoins" data-zh="检查连续片段" hidden>Check for joins</button>
     </div>
+    <div id="wideStrip" hidden>
+      <span id="wideNote"></span>
+      <button id="toggleCrop" class="small" aria-pressed="true"></button>
+    </div>
     <div class="monitors">
       <section>
         <div class="deck"><video id="ref" playsinline muted preload="auto"></video>
@@ -66,6 +70,7 @@
       <section>
         <div class="deck">
           <video id="source" playsinline muted preload="auto"></video>
+          <span id="cropBox" hidden></span>
           <div id="empty" hidden data-zh="没有可靠匹配">No reliable match</div>
           <span class="badge"><i></i><span id="sourceName"></span></span><time id="sourceTime"></time>
         </div>
@@ -113,6 +118,9 @@
   <label class="drop" id="refDrop"><b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm"></label>
   <label class="drop" id="srcDrop"><b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple></label>
   <div id="fileList"></div>
+  <label class="wideOption"><input type="checkbox" id="portrait" aria-describedby="portraitNote">
+    <span data-zh="从竖屏成片找回横屏画面 · 实验版">Recover landscape from a portrait edit · Preview</span></label>
+  <small id="portraitNote" data-zh="用于 9:16 成片和 16:9 原素材。每个镜头可在不同位置裁切，须保留原图全高。暂不支持跟随平移和变焦。">For 9:16 edits cropped from 16:9 takes. Each shot can use a different fixed horizontal crop. Use full height with no tracking or zoom.</small>
   <p class="fine" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
   <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
 </dialog>
@@ -143,7 +151,7 @@
     <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="mlt">Shotcut / MLT (.mlt)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
   <label id="sizeChoice" hidden>
     <input type="checkbox" id="originalSize" aria-describedby="sizeNote" disabled>
-    <span data-zh="按原素材分辨率建工程">Use original footage resolution for the project</span>
+    <span id="sizeLabel" data-zh="按原素材分辨率建工程">Use original footage resolution for the project</span>
   </label>
   <small id="sizeNote" hidden></small>
   <label id="rootField"><span data-zh="素材的绝对文件夹路径（选填）">Absolute media folder (optional)</span>
@@ -161,7 +169,7 @@
 </dialog>
 <dialog id="review" aria-labelledby="reviewTitle">
   <div class="bar"><h2 id="reviewTitle" aria-live="polite"></h2><button class="close" aria-label="Close">×</button></div>
-  <div class="pair"><video id="first" muted playsinline></video><div class="compare"><video id="take" muted playsinline></video><canvas id="delta" hidden></canvas></div></div>
+  <div class="pair"><video id="first" muted playsinline></video><div class="compare"><video id="take" muted playsinline></video><span id="reviewCrop" hidden></span><canvas id="delta" hidden></canvas></div></div>
   <div class="controls compareControls"><span id="compareAt"></span><input type="range" id="probe" min="0" value="0">
     <button id="diff" class="small" aria-pressed="false" data-zh="画面差异">Difference</button>
   </div>
@@ -202,6 +210,7 @@
   <p data-zh="工程丢了，成片还在？选中成片和乱序原素材。程序在本机逐帧比较画面，推算每个镜头的原文件和入点。">Lost your project? Open the finished export and the original takes in any order. SpliceBack compares frames locally to recover the source file and in point of each shot.</p>
   <p data-zh="在时间线上选择镜头，点击“查看入点前画面”回看最多两秒被剪掉的部分。拖动右侧滑块可独立查看素材。按空格播放，方向键逐帧移动。">Pick a shot, then try “Before cut” to go back up to two seconds into discarded footage. Scrub the right slider independently. Use Space to play and the arrow keys to step.</p>
   <p data-zh="在镜头清单中可手动指定原素材。切开镜头后可单独修改任一段。无法确认的片段会保留成片画面。导出后请核对每个切点。">Review a shot to change its source or in point. Split a shot to change just part of it. Unresolved sections keep the finished video. Check every cut before finishing.</p>
+  <p data-zh="竖屏找回横屏需要横屏原素材。绿色框标出估计的取景区域。逐段复核后，可用原素材尺寸建工程或在改剪页导出横屏 MP4。请检查重复画面和横向运动较快的镜头。">Landscape recovery needs the original wide takes. The green box estimates the portrait crop. Review each shot, especially repeats and pans. Use the original size for a wide project or open Trim shots to render a landscape MP4.</p>
   <p data-zh="一起复核可以对比几个相邻的待定镜头。切换切点，逐帧检查成片有没有跳帧或重复帧。只有确认是连续画面时才合并。可撤销。">Review together checks neighboring unresolved shots against one take. Step across each cut to look for skips and repeats. Join only if the footage is continuous. You can undo the join.</p>
   <p data-zh="每段都指定原片后可点「改剪」调整时长并生成 MP4。原片音轨兼容时还可以带上同期声。点击「复核时间线」返回此处。这里导出的仍是原时长。">Once every shot has a source, choose Trim shots to change the duration and make an MP4. Compatible takes can keep their audio. Review timeline brings you back here. Exports here keep the recovered timing.</p>
   <p data-zh="面向桌面版 Chrome 和 Edge。仅限一条固定帧率、原速硬切的视频轨。无法重建变速、转场和特效。静态或重复画面可能无法区分。">Use desktop Chrome or Edge. One constant-rate video track with straight cuts only. Retiming, transitions and effects are not reconstructed. Static or repeated shots may be indistinguishable.</p>

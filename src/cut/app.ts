@@ -1,12 +1,13 @@
-import { clockExercise, isSampleSet, sampleMedia } from "../sample.ts";
+import { originalSizePlan } from "../core/export.ts";
+import { wideExercise, clockExercise, isSampleSet, sampleMedia } from "../sample.ts";
 import { bindSave } from "../save-project.ts";
 import { activate, onCutReady, review, unsaved, type Project } from "../workspace.ts";
-import { recut } from "../core/recut.ts";
+import { mp4Limit, recut } from "../core/recut.ts";
 import { MAX_SESSION_BYTES,inspectSession,restoreSession,saveSession } from "../core/session.ts";
 import type { Adjustment } from "../core/recut.ts";
 import type { Edit, Still } from "../core/types.ts";
 import { button,dialog,el,explain,input,save,show,t,translateLabels,video,write } from "./view.ts";
-import { invalidate,localWorker,outputInfo,project,render } from "./output.ts";
+import { invalidate,localWorker,outputInfo,portraitWarning,project,render } from "./output.ts";
 import { checkTakes, clearSound, selectTake } from "./source-sound.ts";
 import { pause,playShot,release,shot } from "./preview.ts";
 
@@ -92,9 +93,17 @@ function draw(edge:"in"|"out"="in") {
     "用成片和原素材找回剪点，把灯塔镜头提前两秒。");
   if(SOUND_DEMO) write("headline",sample?t("Can you hear the van?","能听到小车的喇叭声吗？"):
     t("Lost the project? Extend the shot.","工程丢了，镜头还能加长吗？"));
+  if (original.portrait) document.title=t("Export a landscape cut · SpliceBack","导出横屏画面 · SpliceBack");
+  const fallback=original.portrait && !originalSizePlan(edit,"mlt")?.available;
+  if (original.portrait) write("headline",fallback?t("Check the take sizes","核对原片尺寸"):
+    t("Export the full landscape cut","导出完整横屏画面"));
+  else if (!SOUND_DEMO) write("headline",t("Lost the project? Extend the shot.","工程丢了，镜头还能加长吗？"));
   // The second horn and its reflection must still be inside the shot.
   const hearAgain=sample && SOUND_DEMO && source.name==="moonrise.mp4" && start===14 && end>=51;
-  write("tagline",hearAgain?t("Replay with the speaker on. Choose MP4 with take audio to keep both honks.",
+  write("tagline",fallback ? portraitWarning() : original.portrait && mp4Limit(edit) ?
+    t("Choose Get project to keep editing at the original size in Shotcut.","点「导出剪辑工程」，按原片尺寸在 Shotcut 中继续剪辑。") :
+    original.portrait ? t("Check the wide shots, then render an MP4. Trimming is optional.",
+    "核对每个横屏镜头后，可以直接生成 MP4，也可以先调整镜头时长。") : hearAgain?t("Replay with the speaker on. Choose MP4 with take audio to keep both honks.",
     "打开扬声器重听这一段。点「生成原声 MP4」保留这两声喇叭。"):
     sample && !changes.some(c=>c.before || c.after)?example:
     t("Choose a shot, move its edges and check every match before exporting.","选择镜头，移动起点或终点。导出前请核对每个剪点。"));
@@ -146,7 +155,14 @@ function mount(stills:Still[],position?:number) {
       canvas.width=image.image.width;canvas.height=image.image.height;
       canvas.getContext("2d")?.putImageData(image.image,0,0);
     } else {canvas.width=1;canvas.height=1;}
-    tile.append(canvas,number,extra);
+    if (original.portrait && canvas.height>1) {
+      const portrait=document.createElement("canvas");
+      portrait.width=Math.round(canvas.height*9/16);
+      portrait.height=canvas.height;
+      portrait.className="upright";
+      portrait.getContext("2d")!.drawImage(canvas,0,0,portrait.width,portrait.height);
+      tile.append(portrait,number,extra);
+    } else tile.append(canvas,number,extra);
     const {before,after}=changes[n];
     updateTile(tile,s.start-before,s.end+after,before,after);
     tile.onclick=()=>select(n);
@@ -281,6 +297,7 @@ async function run(files:File[],demo=false,session?:File) {
   show("busy",true);
   const bar=el<HTMLProgressElement>("progress");
   bar.value=0;
+  const portrait=!session && (demo?wideExercise():input("fromPortrait").checked);
   write("phase",t("Recovering shots…","正在找回剪点…"));
   try {
     const worker=task=localWorker(WORKER_SOURCE);
@@ -290,16 +307,20 @@ async function run(files:File[],demo=false,session?:File) {
       if(data.type==="error") {
         fail(data.message,data.file);
       } else if(data.type==="decode") {
-        bar.value=.85*(data.index+data.p)/files.length;
-        write("phase",t("Reading video ","正在读取视频 ")+(data.index+1)+" / "+files.length);
+        const step=data.step??data.index, total=data.total??files.length;
+        bar.value=.85*(step+data.p)/total;
+        write("phase",t("Reading video ","正在读取视频 ")+(step+1)+" / "+total);
       } else if(data.type==="match") {
-        bar.value=.85+.15*data.p;
+        bar.value=.85+.12*data.p;
         write("phase",t("Looking for cuts…","正在查找剪点…"));
+      } else if(data.type==="checking") {
+        bar.value=.97;
+        write("phase",t("Checking placements…","正在核对匹配结果…"));
       } else if(data.type==="done") {
         const edit:Edit=data.edit;
         const missing=edit.segments.find(s=>!s.match);
         const project:Project={edit,files,sample:demo,joins:data.joins,stills:data.stills,mix:data.mix,frame:missing?.start??restored?.frame??0,trims:restored?.trims};
-        if(missing && demo && clockExercise() && !session) {
+        if(demo && !session && (wideExercise() || (missing && clockExercise()))) {
           finish();
           void review(project);
           return;
@@ -331,7 +352,7 @@ async function run(files:File[],demo=false,session?:File) {
         const code=(error as Error).message;
         if(task===worker) fail((demo && code==="SESSION_FILES")?"SESSION_SAMPLE":code,session.name);
       }
-    } else worker.postMessage(files);
+    } else worker.postMessage(portrait ? {files,portrait} : files);
   } catch {fail("BROWSER");}
 }
 
@@ -340,6 +361,7 @@ button("demo").onclick=example;
 button("cancel").onclick=finish;
 button("open").onclick=()=>{pause();video("result").pause();dialog("files").showModal();};
 function updateRequired() {
+  input("fromPortrait").disabled=!!input("session").files?.length;
   const demo=!!input("session").files?.length && !input("finished").files?.length && !input("takes").files?.length;
   input("finished").required=input("takes").required=!demo;
 }
@@ -381,6 +403,7 @@ function load(project:Project,position?:number) {
   // A successful replacement must not leave stale file pickers overriding
   // a later JSON-only restore of the embedded exercise.
   el<HTMLFormElement>("pick").reset();
+  input("fromPortrait").checked=!!original.portrait;
   updateRequired();
   sources=project.files.slice(1);
   changes=project.trims??=original.segments.map(()=>({before:0,after:0}));

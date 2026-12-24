@@ -63,8 +63,10 @@ const [renderWorker, cutPage, cutCss] = await Promise.all([
   bundle("src/cut/render-worker.ts"), read("src/cut/index.html"), read("src/cut/style.css"),
 ]);
 async function buildWorkspace(name, clips, field = false, first = "cut", sound = false) {
+  const wide = name === "SpliceBack-Wide.html";
   const clock = name === "SpliceBack-Clock.html";
   let credits = field ? await read("docs/camera-credits.txt") : mit;
+  if (wide) credits = await read("docs/wide-credits.txt");
   if (clock) {
     const record = JSON.parse(await read("scripts/field/sources.json")).clock;
     if (record.license !== "CC0 1.0") throw new Error("Check clock license");
@@ -88,13 +90,25 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
-  const info = field || clock ? credits + "\n" + notices : notices;
+  const info = field || wide || clock ? credits + "\n" + notices : notices;
   function prepare(source, styles) {
-    return source.replace("<!--VERSION-->", () => clock ? version+" + join preview" : version)
+    return source.replace("<!--VERSION-->", () => wide ? version+" + landscape preview" : clock ? version+" + join preview" : version)
       .replace("/*CSS*/", () => styles)
       .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
   }
-  const full = prepare(clock ? template
+  const full = prepare(wide ? template
+    .replace("SpliceBack · Recover a video timeline","Recover a landscape cut from a vertical edit · SpliceBack")
+    .replace("<style>", `<meta property="og:type" content="website">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/wide/">
+<meta property="og:title" content="What’s outside the vertical cut? · SpliceBack">
+<meta property="og:description" content="Find four shots in the original camera files and rebuild a landscape MP4 in your browser.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/wide/preview.jpg">
+<meta property="og:image:alt" content="A portrait crop and the wide recording with a second goose visible outside the crop.">
+<meta name="twitter:card" content="summary_large_image">
+<style>`)
+    .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
+      "Trace four vertical shots to the original landscape recordings. Rebuild the wide cut and save an MP4, locally in your browser.")
+    : clock ? template
     .replace("SpliceBack · Recover a video timeline","Did the clock skip a frame? · SpliceBack")
     .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
       "Inspect an apparent cut frame by frame. Link the original shot, extend it and save a new MP4. An offline editing exercise.")
@@ -135,4 +149,11 @@ if(process.argv.includes("--clock")) {
     name,data:(await readFile(".cache/join-test/"+name)).toString("base64")
   })));
   await buildWorkspace("SpliceBack-Clock.html",clips,false,"review");
+}
+
+if(process.argv.includes("--wide")) {
+  const clips=await Promise.all(["offset.mp4","geese.mp4","skyline.mp4","station.mp4"].map(async (name,i)=>({
+    name,data:(await readFile(".cache/wide-demo/"+(i?"takes/":"")+name)).toString("base64")
+  })));
+  await buildWorkspace("SpliceBack-Wide.html",clips,false,"review");
 }

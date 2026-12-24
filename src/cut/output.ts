@@ -1,3 +1,4 @@
+import { mp4Limit } from "../core/recut.ts";
 import { strToU8, zipSync } from "fflate";
 import { originalSizePlan, toCsv, toMlt, toSourceMlt } from "../core/export.ts";
 import type { Edit } from "../core/types.ts";
@@ -68,16 +69,14 @@ function stop() {
 
 export function outputInfo(edit:Edit) {
   const {fps,frameCount}=edit.reference;
-  const sources=new Map(edit.sources.map(s=>[s.id,s]));
-  const used=edit.segments.map(s=>sources.get(s.match!.sourceId)!);
-  const {width,height}=used[0];
-  const blocked=frameCount>7200 || frameCount>120*fps || fps>60 ? "RENDER_LIMIT" :
-    width%2 || height%2 || width*height>1920*1080 || used.some(s=>s.width!==width||s.height!==height) ? "RENDER_SIZE" : "";
+  const blocked=mp4Limit(edit);
   button("render").disabled=!!blocked;
   updateSoundExport();
   show("limit",!!(blocked||failure));
-  if(blocked||failure) write("limit",message(blocked||failure));
+  if(blocked||failure) write("limit",message(blocked||failure)+
+    (edit.portrait && !originalSizePlan(edit,"mlt")?.available ? " "+portraitWarning() : ""));
   if(movie) {
+    const {width,height}=edit.sources.find(s=>s.id===edit.segments[0].match!.sourceId)!;
     write("ready",movie.sourceSound?t("Press play to hear your cut","播放改剪版，听听原声"):t("Your new cut","你的改剪版"));
     write("movie",width+" × "+height+" · "+(frameCount/fps).toFixed(2)+" s · "+
        (movie.blob.size/1048576).toFixed(2)+" MiB · "+
@@ -132,20 +131,27 @@ export function render(edit:Edit,sources:File[],sourceSound=false) {
   } catch {fail("RENDER_CODEC");}
 }
 
+export function portraitWarning() {
+  return t("The takes have different sizes. The Shotcut project will stay in 9:16.",
+    "所用原片尺寸不同，Shotcut 工程将保持 9:16 竖屏。");
+}
+
 export function project(edit:Edit,sources:File[],demo:boolean) {
   pause();
   player.pause();
   input("takeSound").checked=false;
-  write("packageNote",demo?t("Unzip the project together with the three original videos. Open recut.mlt in Shotcut. The CSV lists the new cut points.",
-    "把工程和三份原片一起解压。用 Shotcut 打开 recut.mlt，CSV 记录了新剪点。"):
+  const full=originalSizePlan(edit,"mlt")?.available===true;
+  write("packageNote",demo?t("Unzip the project together with the included videos. Open recut.mlt in Shotcut. The CSV lists the new cut points.",
+    "把工程和附带的原片一起解压。用 Shotcut 打开 recut.mlt，CSV 记录了新剪点。"):
     t("Unzip recut.mlt and the CSV beside the original takes. Keep the filenames. Your videos are not included.",
     "将 recut.mlt 和 CSV 解压到原片所在目录。请保留原文件名，ZIP 不含你的素材。"));
+  if (edit.portrait) el("packageNote").prepend(full ?
+    t("16:9 landscape project. ","16:9 横屏工程。") : portraitWarning()+" ");
   button("save").onclick=async()=>{
     const submit=button("save");
     submit.disabled=true;
     try {
       // Never attach the old mix to a timeline with moved cuts.
-      const full=originalSizePlan(edit,"mlt")?.available===true;
       const files:Record<string,Uint8Array>={
         "recut.mlt":strToU8(useSourceSound()?toSourceMlt(edit,full):toMlt(edit,"",false,full)),
         "recut.csv":strToU8(toCsv(edit)),

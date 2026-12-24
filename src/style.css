@@ -195,3 +195,35 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   #joinPreview .buttons{margin-top:14px}
   #joinPreview .buttons button{flex:1 0 auto;padding:9px 10px;font-size:13px}
 }
+
+/* Compare a portrait export and the uncut horizontal field of view at
+   the same displayed height. Keep the masks within the actual images. */
+.wideOption{display:flex;gap:9px;align-items:center;cursor:pointer}
+#portrait{width:17px;height:17px;flex:none;accent-color:var(--lime)}
+#wideStrip{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 0 10px;color:var(--dim);font-size:13px}
+#toggleCrop[aria-pressed=true]{color:var(--lime)}
+.wide .monitors,.wide .pair{grid-template-columns:81fr 256fr}
+.wide .monitors section{min-width:0}
+.wide .deck{max-height:none;width:100%;overflow:hidden}
+.wide .monitors section:first-child .deck,.wide #first{aspect-ratio:9/16}
+.wide .compare{overflow:hidden}
+#cropBox,#reviewCrop{position:absolute;inset:0 auto 0 0;border:2px solid var(--lime);box-shadow:0 0 0 1200px #070b125e;pointer-events:none}
+.wide .monitors section:first-child .controls{padding:0 8px;gap:3px}
+.wide #total{display:none}
+#goCut.accent{color:#172211}
+.wide .film canvas{object-fit:cover}
+@media(max-width:920px){
+  .wide .monitors section{display:contents}
+  .wide .monitors{grid-template-rows:auto auto auto;gap:6px}
+  .wide .monitors .controls{grid-column:1/-1;background:var(--panel);border-radius:8px}
+  .wide .monitors section:first-child .controls{grid-row:2}
+  .wide .monitors section:last-child .controls{grid-row:3}
+  .wide .deck{border-radius:7px}
+  .wide .deck:first-child #refTime{display:none}
+  .wide .monitors section:first-child .badge{left:5px;top:5px;padding:3px 5px}
+}
+@media(max-width:500px){
+  #wideStrip{font-size:12px}
+  .wide .deck time{display:none}
+  .wide .badge{font-size:10px;left:5px;top:5px;padding:3px 5px}
+}

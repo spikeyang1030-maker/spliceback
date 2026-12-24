@@ -40,9 +40,25 @@ export function recut(original: Edit, adjustments: readonly Adjustment[]): Edit 
       match: before || after ? { sourceId: match.sourceId, sourceStart, manual: true, score: 0 } : { ...match },
     };
   });
-  return {
+  const edit: Edit = {
     reference: { ...original.reference, frameCount: cursor },
     sources: original.sources.map(s => ({ ...s })),
     segments,
   };
+  if (original.portrait) edit.portrait = true;
+  return edit;
+}
+
+/** Use only the takes linked on the timeline, including after a manual reassignment. */
+export function mp4Limit(edit: Edit) {
+  const {fps,frameCount}=edit.reference;
+  if (frameCount>7200 || frameCount>120*fps || fps>60) return "RENDER_LIMIT";
+  const sources = new Map(edit.sources.map(s=>[s.id,s]));
+  const first = sources.get(edit.segments[0]?.match?.sourceId ?? "");
+  if (!first || first.width%2 || first.height%2 || first.width*first.height>1920*1080) return "RENDER_SIZE";
+  for (const shot of edit.segments) {
+    const s = shot.match && sources.get(shot.match.sourceId);
+    if (!s || s.width!==first.width || s.height!==first.height) return "RENDER_SIZE";
+  }
+  return "";
 }

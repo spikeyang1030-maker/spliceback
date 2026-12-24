@@ -1,3 +1,5 @@
+import { mp4Limit } from "./core/recut.ts";
+import { cropWidth } from "./core/portrait-geometry.ts";
 import { clockExercise } from "./sample.ts";
 import { hasTrims, trimsChanged } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
@@ -41,10 +43,35 @@ function seek(v: HTMLVideoElement, id: string, pos: number) {
   // Aim just inside the frame to avoid rounding to the previous timestamp.
   v.currentTime = (pos + 0.35) / edit.reference.fps;
 }
+// A cue for comparing the two monitors. It never crops a rendered frame.
+let drawCrop = true;
+function drawWindow(id:string, selection?:Candidate | null) {
+  const box=el(id);
+  box.hidden=!edit.portrait || selection?.cropX===undefined || (id==="cropBox" && !drawCrop);
+  if (box.hidden || !selection || selection.cropX===undefined) return;
+  const {width,height}=source(selection.sourceId);
+  box.style.left=100*selection.cropX/width+"%";
+  box.style.width=100*cropWidth(height)/width+"%";
+}
+
+button("toggleCrop").onclick=()=>{
+  drawCrop=!drawCrop;
+  renderSource();
+};
+
 function renderSource() {
   const shot = edit.segments[index];
   const kept = shot.status === "kept";
   const selection = kept ? null : shot.match ?? shot.alternatives[0];
+  drawWindow("cropBox",selection);
+  if (edit.portrait) {
+    const x=selection?.cropX;
+    show("toggleCrop",x!==undefined);
+    button("toggleCrop").setAttribute("aria-pressed",String(drawCrop));
+    write("toggleCrop",drawCrop?t("Hide crop","隐藏取景框"):t("Show crop","显示取景框"));
+    write("wideNote",x===undefined ? t("No estimated crop for this shot.","这段没有取景区域估计。") :
+      t("Portrait crop · "+x+" px from the left","竖屏取景 · 距原片左侧 "+x+" 像素"));
+  }
   show("empty", !selection && !kept);
   show("source", !!selection || kept);
   button("handle").disabled = !selection || !selection.sourceStart;
@@ -198,14 +225,20 @@ function filmstrip(shot: Segment, stripWidth: number) {
   const group = document.createElement("div");
   group.className = "film";
   const width = (shot.end - shot.start) / edit.reference.frameCount * stripWidth;
-  const count = Math.min(frames.length, Math.max(1, Math.round(width / 80)));
+  const count = Math.min(frames.length, Math.max(1, Math.round(width / (edit.portrait?27:80))));
   for (let n = 0; n < count; n++) {
     const {image} = frames[Math.floor((n + .5) * frames.length / count)];
     const tile = document.createElement("canvas");
     tile.width = image.width;
     tile.height = image.height;
     tile.getContext("2d")!.putImageData(image, 0, 0);
-    group.append(tile);
+    if (edit.portrait) {
+      const portrait=document.createElement("canvas");
+      portrait.width=Math.round(image.height*9/16);
+      portrait.height=image.height;
+      portrait.getContext("2d")!.drawImage(tile,0,0,portrait.width,portrait.height);
+      group.append(portrait);
+    } else group.append(tile);
   }
   return group;
 }
@@ -252,24 +285,41 @@ export function redraw() {
   show("zip", isSample);
   show("example", !isSample);
   show("demo", isSample);
+  const { pending, kept, linked } = reviewCounts(segments);
   const clockSample = isSample && clockExercise();
-  write("title", !isSample ? r.name : clockSample ? t("Pendulum clock","机械钟") :
+  document.title = edit.portrait ? t("Recover a landscape cut from a vertical edit · SpliceBack","竖屏成片找回横屏画面 · SpliceBack") :
+    t("SpliceBack · Recover a video timeline","SpliceBack · 找回剪辑时间线");
+  el("workspace").classList.toggle("wide",!!edit.portrait);
+  dialog("review").classList.toggle("wide",!!edit.portrait);
+  show("wideStrip",!!edit.portrait);
+  const wideReady=!!edit.portrait && !pending && !kept && !mp4Limit(edit);
+  button("goCut").classList.toggle("accent",wideReady);
+  button("export").classList.toggle("accent",!wideReady);
+  write("goCut",wideReady?t("Make wide MP4","制作横屏 MP4"):t("Trim shots","改剪"));
+  write("title", !isSample ? r.name : edit.portrait ? t("City to station","从城市到车站") : clockSample ? t("Pendulum clock","机械钟") :
     r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
   write("counts", t(segments.length+" shots  ·  "+sources.length+" sources", segments.length+" 个镜头  ·  "+sources.length+" 份素材"));
   show("shotNav", segments.length > 8);
-  const { pending, kept, linked } = reviewCounts(segments);
   show("pending", pending > 0);
   button("goCut").disabled = pending + kept > 0;
   button("goCut").title = pending + kept ?
     t("Assign original footage to every shot before trimming.","请先为每个镜头指定原片，包括沿用成片的镜头。") :
+    edit.portrait && !wideReady ? t("Trim this shot and review export limits.","调整镜头时长并查看导出限制。") :
     t("Trim this shot and make an MP4.","调整镜头时长并生成 MP4。");
   show("changed",changed() || trimsChanged());
   const solved = clockSample && segments.length === 1 && linked === 1;
-  write("editorTitle", clockSample && pending ? t("Did the clock skip a frame?", "钟摆这里跳了一帧吗？") :
+  write("editorTitle",edit.portrait ? t("What’s outside the vertical cut?","竖屏之外，原来还有什么？") :
+    clockSample && pending ? t("Did the clock skip a frame?", "钟摆这里跳了一帧吗？") :
     solved ? t("One linked shot", "已关联成一个镜头") : t("Recover your timeline","找回剪辑时间线"));
-  write("introHint", solved ? t("All 80 frames are linked. Try Trim shots to bring back two seconds.",
+  write("introHint", edit.portrait ?
+    hasTrims() ? t("Timeline export uses the original timing. Choose "+button("goCut").textContent+" to return to your trims.",
+      "时间线导出沿用原时长。点「"+button("goCut").textContent+"」回到修剪后的版本。") :
+    pending+kept ? t("Link every shot to wide takes of one size before rendering.","请先为每个镜头关联尺寸一致的横屏原片。") :
+    !wideReady ? t("Choose Trim shots to check MP4 export limits.","点「改剪」查看 MP4 导出限制。") :
+      t("Press play to compare both cuts. The green box shows the estimated crop.",
+        "点播放对照两版，绿色框标出估计的取景范围。") : solved ? t("All 80 frames are linked. Try Trim shots to bring back two seconds.",
     "80 帧已关联。点「改剪」，试着把开头加回两秒。") :
     clockSample && pending ? t("A compressed export and the original recording. Can you spot the cut?",
       "对照压缩成片和实拍原片，看看这个切点是否真的存在。") : pending + kept ?
@@ -316,6 +366,7 @@ export function releaseMedia() {
 }
 
 export function openEdit(result: Edit, files: File[], sample: boolean, stills: Still[], position = 0, hints: Join[] | null = []) {
+  drawCrop=true;
   joins = hints;
   scanBase = hints === null ? result : undefined;
   checked = false;
@@ -537,7 +588,7 @@ function select() {
 function compareFrames() {
   if (!button("diff").disabled && button("diff").getAttribute("aria-pressed") === "true" &&
       !first.seeking && !compare.seeking && first.readyState >= 2 && compare.readyState >= 2) {
-    difference(first, compare, delta);
+    difference(first, compare, delta, options[choice.selectedIndex]?.cropX);
     delta.hidden = false;
   }
 }
@@ -545,6 +596,16 @@ first.onseeked = compare.onseeked = compareFrames;
 function compareHint() {
   const diff = button("diff").getAttribute("aria-pressed") === "true";
   if (!diff) delta.hidden = true;
+  const focused=options[choice.selectedIndex];
+  drawWindow("reviewCrop",diff ? null : focused);
+  if (edit.portrait && focused) {
+    write("compareHint",focused.cropX===undefined ?
+      t("No crop estimate. Compare the two frames directly.","没有估计取景位置。请直接对照两个画面。") :
+      diff ? t("Difference inside the estimated crop · amplified 4×","只显示取景框内的差异，放大 4 倍。") :
+        t("The green box estimates the original crop. Check the timing at both ends.",
+          "绿色框标记估计取景区域，请核对镜头首尾的时间位置。"));
+    return;
+  }
   if (!combined && !options[choice.selectedIndex]) {
     write("compareHint", t("Both sides show the finished video. Apply to keep this shot and mark it reviewed.",
       "两侧均为成片画面。应用此选择即可沿用成片，完成本镜头的复核。"));
@@ -567,7 +628,8 @@ function preview() {
   const length = (combined?.parts.at(-1)?.end ?? shot.end) - shot.start;
   probe.disabled = !combined && !!c && (!field.value || !field.validity.valid);
   button("apply").disabled = button("applyNext").disabled = probe.disabled;
-  button("diff").disabled = !c || probe.disabled;
+  button("diff").disabled = !c || probe.disabled || (!!edit.portrait && c.cropX===undefined);
+  if (button("diff").disabled && !probe.disabled) button("diff").setAttribute("aria-pressed","false");
   if (probe.disabled) {
     delta.hidden = true;
     write("compareHint",t("Enter a whole frame between 0 and " + field.max + ".",
@@ -601,7 +663,7 @@ function applyShot(advance: boolean) {
   if (combined || !dialog("review").open) return;
   const c = options[choice.selectedIndex];
   const pos = input("frame").valueAsNumber;
-  const match = c && (pos === c.sourceStart ? c : { sourceId:c.sourceId, sourceStart:pos, score:0, manual:true });
+  const match = c && (pos === c.sourceStart ? c : { ...c, sourceStart:pos, score:0, manual:true });
   revise(assign(edit,index,match));
   if (advance) reviewNext();
   else dialog("review").close();

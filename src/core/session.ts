@@ -1,5 +1,6 @@
 import { MAX_FRAMES, MAX_SOURCES, validateEdit } from "./timing.ts";
 import { MAX_ALTERNATIVES } from "./review.ts";
+import { cropWidth, isPortrait, isWide } from "./portrait-geometry.ts";
 import type { Adjustment } from "./recut.ts";
 import type { Candidate, Clip, Edit, Segment } from "./types.ts";
 
@@ -55,9 +56,12 @@ function clip(value: unknown): Clip {
   };
 }
 
-function candidate(value: unknown): Candidate {
+function candidate(value: unknown, cropLimits?: ReadonlyMap<string, number>): Candidate {
   const keys = ["sourceId", "sourceStart", "score"];
-  if (value && typeof value === "object" && Object.hasOwn(value, "manual")) keys.push("manual");
+  if (value && typeof value === "object") {
+    if (Object.hasOwn(value, "manual")) keys.push("manual");
+    if (cropLimits && Object.hasOwn(value, "cropX")) keys.push("cropX");
+  }
   const c = fields(value, keys);
   check(typeof c.score === "number" && c.score >= 0 && c.score <= 1);
   const result: Candidate = { sourceId: id(c.sourceId), sourceStart: integer(c.sourceStart, 0), score: c.score };
@@ -65,25 +69,41 @@ function candidate(value: unknown): Candidate {
     check(typeof c.manual === "boolean");
     result.manual = c.manual;
   }
+  if (cropLimits && Object.hasOwn(c, "cropX")) {
+    result.cropX = integer(c.cropX, 0, cropLimits.get(result.sourceId) ?? -1);
+  }
   return result;
 }
 
-function segment(value: unknown): Segment {
+function segment(value: unknown, cropLimits?: ReadonlyMap<string, number>): Segment {
   const s = fields(value, ["start", "end", "status", "match", "alternatives"]);
   check(s.status === "matched" || s.status === "missing" || s.status === "ambiguous" || s.status === "kept");
   check(Array.isArray(s.alternatives) && s.alternatives.length <= MAX_ALTERNATIVES);
   return {
     start: integer(s.start, 0), end: integer(s.end, 1), status: s.status,
-    match: s.match === null ? null : candidate(s.match),
-    alternatives: s.alternatives.map(candidate),
+    match: s.match === null ? null : candidate(s.match, cropLimits),
+    alternatives: s.alternatives.map(item => candidate(item, cropLimits)),
   };
 }
 
-function checkedEdit(value: unknown): Edit {
-  const e = fields(value, ["reference", "sources", "segments"]);
+function checkedEdit(value: unknown, portrait: boolean): Edit {
+  const keys = ["reference", "sources", "segments"];
+  if (portrait) keys.push("portrait");
+  const e = fields(value, keys);
   check(Array.isArray(e.sources) && e.sources.length >= 1 && e.sources.length <= MAX_SOURCES);
   check(Array.isArray(e.segments) && e.segments.length >= 1 && e.segments.length <= MAX_SHOTS);
-  const edit: Edit = { reference: clip(e.reference), sources: e.sources.map(clip), segments: e.segments.map(segment) };
+  const reference = clip(e.reference), sources = e.sources.map(clip);
+  let cropLimits: Map<string, number> | undefined;
+  if (portrait) {
+    check(e.portrait === true && isPortrait(reference.width, reference.height));
+    cropLimits = new Map();
+    for (const source of sources) {
+      check(isWide(source.width, source.height));
+      cropLimits.set(source.id, source.width - cropWidth(source.height));
+    }
+  }
+  const edit: Edit = { reference, sources, segments: e.segments.map(item => segment(item, cropLimits)) };
+  if (portrait) edit.portrait = true;
   const media = [edit.reference, ...edit.sources];
   check(new Set(media.map(c => nameKey(c.name))).size === media.length);
   check(media.reduce((n, c) => n + c.frameCount, 0) <= MAX_FRAMES);
@@ -151,11 +171,12 @@ function parse(contents: string) {
   }
   const keys = ["format", "version", "edit", "frame", "fingerprints"];
   check(data && typeof data === "object" && "version" in data);
-  if (data.version === 2) keys.push("trims");
+  const hasTrims = data.version === 2 || (data.version === 3 && Object.hasOwn(data, "trims"));
+  if (hasTrims) keys.push("trims");
   const p = fields(data, keys);
-  check(p.format === "SpliceBack" && (p.version === 1 || p.version === 2));
-  const edit = checkedEdit(p.edit);
-  const trims = p.version === 2 ? checkedTrims(p.trims, edit) : undefined;
+  check(p.format === "SpliceBack" && (p.version === 1 || p.version === 2 || p.version === 3));
+  const edit = checkedEdit(p.edit, p.version === 3);
+  const trims = hasTrims ? checkedTrims(p.trims, edit) : undefined;
   const frame = integer(p.frame, 0, edit.reference.frameCount - 1);
   check(Array.isArray(p.fingerprints) && p.fingerprints.length === 1 + edit.sources.length);
   const fingerprints = p.fingerprints.map((item): Fingerprint => {
@@ -212,7 +233,7 @@ async function fingerprint(file: File): Promise<Fingerprint> {
 
 export async function saveSession(input: Edit, files: File[], frame: number, trims?: Adjustment[]): Promise<string> {
   if (Array.isArray(input?.segments)) check(input.segments.length <= MAX_SHOTS, "SESSION_LIMIT");
-  const edit = checkedEdit(input);
+  const edit = checkedEdit(input, input?.portrait === true);
   const changes = trims === undefined ? undefined : checkedTrims(trims, edit);
   integer(frame, 0, edit.reference.frameCount - 1);
   const media = [edit.reference, ...edit.sources];
@@ -223,7 +244,8 @@ export async function saveSession(input: Edit, files: File[], frame: number, tri
     check(file, "SESSION_FILES");
     fingerprints.push(await fingerprint(file));
   }
-  const text = JSON.stringify({ format: "SpliceBack", version: changes ? 2 : 1, edit, frame, fingerprints, trims: changes });
+  const version = edit.portrait ? 3 : changes ? 2 : 1;
+  const text = JSON.stringify({ format: "SpliceBack", version, edit, frame, fingerprints, trims: changes });
   checkSize(text, "SESSION_LIMIT");
   return text;
 }

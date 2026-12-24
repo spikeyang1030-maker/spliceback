@@ -30,6 +30,8 @@ export interface Candidate {
   score: number;
   /** User-selected placement. A manual edit has no measured similarity. */
   manual?: boolean;
+  /** Estimated left edge of the portrait crop in source pixels, for review only. */
+  cropX?: number;
 }
 
 export interface Segment {
@@ -44,6 +46,8 @@ export interface Segment {
 }
 
 export interface Edit {
+  /** A portrait reference matched against full-width landscape originals. */
+  portrait?: true;
   reference: Clip;
   sources: Clip[];
   segments: Segment[];

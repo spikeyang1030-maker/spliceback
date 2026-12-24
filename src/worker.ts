@@ -1,3 +1,6 @@
+import { landscapeViews } from "./read-wide.ts";
+import { isPortrait } from "./core/portrait-geometry.ts";
+import { sourcePlacements } from "./core/portrait.ts";
 import type { Clip, Edit, Still, Track } from "./core/types.ts";
 import { MAX_FRAMES, MAX_SOURCES, sharedRate, validateEdit } from "./core/timing.ts";
 import { findJoins, joinGroups } from "./core/continuity.ts";
@@ -10,7 +13,7 @@ function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
 // A separate instance checks only the takes used by the current recut.
 // A slow or missing soundtrack must never hold up picture recovery.
-self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:true} | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
   if ("probe" in event.data) {
     const results = [];
     for (const {file,clip} of event.data.probe) {
@@ -33,11 +36,33 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], edit:Edit, r
       const mix = await inspectMix(files[0], edit.reference);
       self.postMessage({ type: "done", edit, stills, mix, joins });
     }
+    if ("portrait" in event.data) {
+      current = files[0].name;
+      const reference = await decode(files[0],"reference",budget,p=>
+        self.postMessage({type:"decode",index:0,p,total:files.length*2-1}),stills);
+      if (!isPortrait(reference.width,reference.height)) throw new Error("PORTRAIT");
+      const {fps,sources,views}=await landscapeViews(reference,files.slice(1),
+        budget-reference.frameCount,(pass,i,p)=>{
+          current=files[i+1].name;
+          const step=1+i+pass*(files.length-1);
+          self.postMessage({type:"decode",index:i+1,p,step,total:files.length*2-1,pass});
+        });
+      current="";
+      const {rates:_,...ref}=reference;
+      ref.fps=fps;
+      const candidates=matchTimeline(ref,views,p=>self.postMessage({type:"match",p}));
+      self.postMessage({type:"checking"});
+      const segments=sourcePlacements(ref,views,candidates);
+      const edit:Edit={portrait:true,reference:clip(ref),sources,segments};
+      validateEdit(edit);
+      await done(edit,[]);
+      return;
+    }
     if (!Array.isArray(event.data)) {
       const {edit} = event.data;
       validateEdit(edit);
       const clips = [edit.reference,...edit.sources];
-      const pending = joinGroups(edit.segments);
+      const pending = edit.portrait ? [] : joinGroups(edit.segments);
       // Reopening only checks metadata and rebuilds the filmstrip. A user
       // can separately request a fresh scan of the relevant files.
       if (event.data.rescan) {

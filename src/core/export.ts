@@ -1,3 +1,4 @@
+import { isPortrait, isWide } from "./portrait-geometry.ts";
 import { validateEdit } from "./timing.ts";
 import type { Clip, Edit } from "./types.ts";
 
@@ -25,12 +26,15 @@ function cuts(edit: Edit) {
 
 /** Only the footage on V1 determines the project size. Unused takes,
  * alternatives and the optional reference on A1 have no bearing on it. */
-function originalPlan(reference: Clip, list: ReturnType<typeof cuts>, format: "mlt" | "xml") {
+function originalPlan(edit: Edit, list: ReturnType<typeof cuts>, format: "mlt" | "xml") {
+  const { reference, portrait } = edit;
   const first = list.find(cut => cut.status === "matched");
   if (!first) return null;
   const {width, height} = first.clip;
-  if (width <= reference.width || height <= reference.height ||
-      width * reference.height !== height * reference.width) return null;
+  if (portrait === true) {
+    if (!isPortrait(reference.width, reference.height) || !isWide(width, height)) return null;
+  } else if (width <= reference.width || height <= reference.height ||
+             width * reference.height !== height * reference.width) return null;
   let matchedFrames = 0;
   for (const cut of list) {
     if (cut.status !== "matched") continue;
@@ -38,18 +42,20 @@ function originalPlan(reference: Clip, list: ReturnType<typeof cuts>, format: "m
     matchedFrames += cut.end - cut.start;
   }
   const referenceFrames = reference.frameCount - matchedFrames;
+  // A portrait fallback has no picture for the sides of a wide frame.
+  if (portrait === true && referenceFrames) return null;
   // XML importers differ in how they scale lower-resolution shots.
   return { width, height, matchedFrames, referenceFrames, available: format === "mlt" || !referenceFrames };
 }
 
 export function originalSizePlan(edit: Edit, format: string) {
   if (format !== "mlt" && format !== "xml") return null;
-  return originalPlan(edit.reference, cuts(edit), format);
+  return originalPlan(edit, cuts(edit), format);
 }
 
-function projectSize(reference: Clip, list: ReturnType<typeof cuts>, format: "mlt" | "xml", originalSize: boolean) {
-  if (originalSize === false) return reference;
-  const plan = originalPlan(reference, list, format);
+function projectSize(edit: Edit, list: ReturnType<typeof cuts>, format: "mlt" | "xml", originalSize: boolean) {
+  if (originalSize === false) return edit.reference;
+  const plan = originalPlan(edit, list, format);
   if (originalSize !== true || !plan?.available) throw new Error("ORIGINAL_SIZE");
   return plan;
 }
@@ -146,7 +152,7 @@ export function toXmeml(edit: Edit, mediaRoot = "", originalSize = false): strin
             </file>`;
   }
   const list = cuts(edit);
-  const size = projectSize(reference, list, "xml", originalSize);
+  const size = projectSize(edit, list, "xml", originalSize);
   const items = list.map((cut, index) => `          <clipitem id="clipitem-${index + 1}">
             <name>${xml(cut.name)}</name><enabled>TRUE</enabled>
             <duration>${cut.clip.frameCount}</duration>${rate}
@@ -201,7 +207,7 @@ function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "au
   if (sourceSound && list.some(item => item.status !== "matched")) throw new Error("RECUT_UNMATCHED");
   const folder = localFolder(mediaRoot);
   const {frameCount, fps} = edit.reference;
-  const {width, height} = projectSize(edit.reference, list, "mlt", originalSize);
+  const {width, height} = projectSize(edit, list, "mlt", originalSize);
   const denominator = Number.isInteger(fps) ? 1 : 1001;
   const numerator = Math.round(fps * denominator);
   const gcd = (a:number,b:number):number => b ? gcd(b,a % b) : a;

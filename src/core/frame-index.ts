@@ -8,7 +8,7 @@ const SEARCH_LEAVES = 4;
 const NEIGHBORS = 8;
 const MAX_TIES = 24;
 
-function describe(track: Track, frame: number, into: Uint8Array, offset: number) {
+function describe(track: Pick<Track,"pixels">, frame: number, into: Uint8Array, offset: number) {
   for (let y = 0; y < GRID_H; y += 3) {
     for (let x = 0; x < GRID_W; x += 4) {
       const start = frame * STRIDE + (y * GRID_W + x) * 3;
@@ -128,7 +128,7 @@ export function indexFrames(sources: Track[], progress: (fraction: number) => vo
   const upper = build(order, data, DIMENSIONS * 2 / 3);
   progress(1);
   const query = new Uint8Array(DIMENSIONS);
-  return (reference: Track, frame: number) => {
+  return (reference: Pick<Track,"pixels">, frame: number) => {
     describe(reference, frame, query, 0);
     const hits = new Set<number>();
     const fullOverflow = probe(full, data, query, DIMENSIONS, hits);

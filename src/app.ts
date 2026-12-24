@@ -1,4 +1,4 @@
-import { sampleMedia } from "./sample.ts";
+import { sampleMedia, wideExercise } from "./sample.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
 import { reviewCounts } from "./core/review.ts";
@@ -74,6 +74,7 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
   dialog("input").close();
   video("ref").pause();
   failure = null;
+  const portrait = !session && (sample ? wideExercise() : input("portrait").checked);
   const bar = el<HTMLProgressElement>("progress");
   bar.value = 0;
   write("phase", sample ? t("Recovering the sample edit…","正在重建示例时间线…") : t("Reading footage…","正在读取素材…"));
@@ -87,7 +88,9 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
         case "decode":
           const current = data.step ?? data.index, count = data.total ?? files.length;
           bar.value = .85 * (current + data.p) / count;
-          write("phase", (current+1)+" / "+count+" · "+files[data.index].name);
+          const label = data.pass===0 ? t("Locating crops","正在查找取景区域") :
+            data.pass===1 ? t("Reading motion","正在分析运动") : "";
+          write("phase", [label,(current+1)+" / "+count,files[data.index].name].filter(Boolean).join(" · "));
           break;
         case "match":
           bar.value = .85 + .12 * data.p;
@@ -95,7 +98,8 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
           break;
         case "checking":
           bar.value = .97;
-          write("phase",t("Checking continuous shots…","正在检查连续片段…"));
+          write("phase",portrait ? t("Checking framing and timing…","正在核对取景位置和剪点…") :
+            t("Checking continuous shots…","正在检查连续片段…"));
           break;
         case "joins":
           stop();
@@ -113,7 +117,7 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
         case "error": fail(data.message, data.file); break;
       }
     };
-    worker.postMessage(session ? {files,edit:session.edit,rescan} : files);
+    worker.postMessage(session ? {files,edit:session.edit,rescan} : portrait ? {files,portrait} : files);
     state();
   } catch { fail("BROWSER"); }
 }
@@ -168,11 +172,19 @@ dialog("output").onclose = () => { originalSize.checked = false; };
 function updateSize() {
   const edit = currentEdit();
   const plan = edit && originalSizePlan(edit, format.value);
+  write("sizeLabel",edit?.portrait ? t("Make a 16:9 project at original size","按原片尺寸创建 16:9 横屏工程") :
+    t("Use original footage resolution for the project","按原素材分辨率建工程"));
   originalSize.disabled = !plan?.available;
   if (originalSize.disabled) originalSize.checked = false;
   show("sizeChoice", !!plan?.available);
   show("sizeNote", !!plan);
   if (!plan) {
+    if (edit?.portrait && (format.value==="mlt" || format.value==="xml")) {
+      show("sizeNote",true);
+      write("sizeNote",t("Link every shot to wide takes of one size to export a landscape project.",
+        "每段都关联到相同尺寸的横屏原片后，才可以导出横屏工程。"));
+      return;
+    }
     write("sizeNote", "");
     return;
   }
@@ -271,6 +283,8 @@ onReviewReady(() => !!loaded && changed(), () => {
   sources = [];
   releaseMedia();
 }, () => { if (loaded) markSaved(); });
+
+input("portrait").checked = wideExercise();
 
 export function startReview() {
   translate();
