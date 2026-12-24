@@ -72,6 +72,7 @@ try {
   await page.goto(editor.href+"?track=1#zh");
   await offers(cuts.length);
   await page.click("#fillClose");
+  await page.waitForSelector("#findMotion:focus");
   const base = await save();
   assert.equal(base.version,3);
   await page.click("#findMotion");
@@ -94,6 +95,13 @@ try {
   await offers(cuts.length);
   await checks.nth(1).check();
   await page.click("#fillApply");
+  await page.waitForSelector("#playhead:focus");
+  const focus = await page.locator("#playhead").evaluate(b=>{
+    const {top,bottom}=b.getBoundingClientRect();
+    return {top,bottom,height:innerHeight};
+  });
+  assert.ok(focus.top>=0 && focus.bottom<=focus.height, JSON.stringify(focus));
+  await page.keyboard.press("Space");
   const partial = await save();
   verifyLinks(partial, [cuts[1]]);
 
@@ -115,8 +123,10 @@ try {
   for (const [i,cut] of cuts.entries()) {
     await checks.nth(i).check();
     await page.click("#motionLast");
+    await page.waitForSelector("#fillProbe:focus");
     await pair(cut, cut.end-1, true);
     await page.click("#motionFirst");
+    await page.waitForSelector("#fillProbe:focus");
     await pair(cut, cut.start, true);
   }
   await page.click("#fillApply");

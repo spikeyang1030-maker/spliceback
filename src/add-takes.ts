@@ -165,8 +165,13 @@ export function showAddTakes(project:Project, moving=false) {
         const low=Math.min(...path), span=Math.max(...path)-low;
         el("motionLine").setAttribute("d",path.map((x,n)=>
           (n?"L":"M")+(1+398*n/(path.length-1)).toFixed(1)+" "+(span ? 36-32*(x-low)/span : 20).toFixed(1)).join(" "));
-        button("motionFirst").onclick=()=>preview(0);
-        button("motionLast").onclick=()=>preview(path.length-1);
+        // Each endpoint disables its own button. Keep arrow keys on the scrubber.
+        const endpoint=(n:number)=>{
+          input("fillProbe").focus({preventScroll:true});
+          preview(n);
+        };
+        button("motionFirst").onclick=()=>endpoint(0);
+        button("motionLast").onclick=()=>endpoint(path.length-1);
       }
       preview(0);
     }
@@ -214,7 +219,9 @@ export function showAddTakes(project:Project, moving=false) {
           applyAdditions(edit,fresh,selected,reuse,reserved);
         addTakes(next,files);
         modal.close();
-        button("undo").focus({preventScroll:true});
+        // Arrow keys should inspect the result. A second Enter must not undo it.
+        input("playhead").focus({preventScroll:true});
+        input("playhead").scrollIntoView({block:"nearest",inline:"nearest"});
       } catch (error) { write("fillError",explain((error as Error).message)); }
     };
     update();
@@ -284,7 +291,14 @@ export function showAddTakes(project:Project, moving=false) {
     button("fillRescan").onclick = button("fillAgain").onclick = modal.onclose = null;
     dispose = undefined;
   };
-  modal.onclose = () => { if (!modal.open) dispose?.(); };
+  modal.onclose = () => {
+    if (modal.open) return;
+    dispose?.();
+    // A deep link opens the dialog before the user has focused a control.
+    if (modal.isConnected && currentEdit()===edit && document.activeElement===document.body) {
+      button(moving ? "findMotion" : "addTakes").focus();
+    }
+  };
   drop.classList.remove("over");
   if (!moving && !project.sample) {
     chooser.onchange = () => { scan(Array.from(chooser.files??[])); chooser.value=""; };

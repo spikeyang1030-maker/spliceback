@@ -55,6 +55,7 @@ time{bottom:12px;right:12px;font:13px var(--mono);letter-spacing:.4px;padding:4p
 input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--fill,var(--lime)) 0 var(--pct,0%),#424850 var(--pct,0%) 100%);border-radius:4px;height:4px}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;background:white;border-radius:50%;margin-top:-3.5px}
 #scan{--fill:var(--tone)}
+#playhead{scroll-margin-block:16px}
 #resetShot{min-width:69px;color:var(--lime);background:#283326;border-color:#42543b}
 .timeline{margin-top:15px;background:var(--panel);border:1px solid var(--edge);border-radius:11px;padding:16px 20px 13px}
 .trackBar,.listTop{gap:14px}
