@@ -16,6 +16,13 @@ export function packetRates(timestamps: number[]) {
   return frameRates(timestamps.sort((a,b) => a-b));
 }
 
+/** A format hint, independent of any match between the pictures. */
+export function portraitInSet(files: FileInfo[]) {
+  if (files.length<2 || files.some(info=>info.issue)) return -1;
+  const i = files.findIndex(f=>isPortrait(f.width,f.height));
+  return i>=0 && files.every((f,j)=>j===i || isWide(f.width,f.height)) ? i : -1;
+}
+
 export function checkFootage(files: FileInfo[], portrait: boolean) {
   const ref = files[0];
   const issues = files.map(({width,height,issue}, index) => {

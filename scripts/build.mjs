@@ -33,10 +33,16 @@ const [renderWorker, cutPage, cutCss] = await Promise.all([
 ]);
 async function buildWorkspace(name, clips, field = false, first = "cut", sound = false, previous = null) {
   const local = !clips.length;
+  const find = name === "SpliceBack-Find.html";
+  const unordered = find ? await Promise.all(["0712","0741","0820","0867"].map(async n=>{
+    const file="MOV_"+n+".mp4";
+    return {name:file,data:(await readFile(".cache/find-demo/"+file)).toString("base64")};
+  })) : null;
   const wide = name === "SpliceBack-Wide.html";
   const clock = name === "SpliceBack-Clock.html";
   let credits = field ? await read("docs/camera-credits.txt") : mit;
-  if (wide) credits = await read("docs/wide-credits.txt");
+  if (wide || find) credits = await read("docs/wide-credits.txt");
+  if (find) credits = "Four silent 360p files derived from the landscape takes below.\n\n"+credits;
   if (clock) {
     const record = JSON.parse(await read("scripts/field/sources.json")).clock;
     if (record.license !== "CC0 1.0") throw new Error("Check clock license");
@@ -48,6 +54,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     "const VIEWER=" + JSON.stringify(viewer) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
+    "const FIND_SET=" + JSON.stringify(unordered) + ";",
     "const TRACKING=" + JSON.stringify(wide ?
       {name:"tracking.mp4", data:(await readFile(".cache/wide-demo/moving/tracking.mp4")).toString("base64")} : null) + ";",
     "const SOUND_DEMO=" + JSON.stringify(sound) + ";",
@@ -63,13 +70,18 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
-  const info = field || wide || clock ? credits + "\n" + notices : notices;
+  const info = field || wide || clock || find ? credits + "\n" + notices : notices;
   function prepare(source, styles) {
-    return source.replace("<!--VERSION-->", () => local ? version+" · Local" : wide ? version+" · Wide" : clock ? version+" + join preview" : version)
+    return source.replace("<!--VERSION-->", () => find ? version+" · Find" : local ? version+" · Local" : wide ? version+" · Wide" : clock ? version+" + join preview" : version)
       .replace("/*CSS*/", () => styles)
       .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
   }
-  const full = prepare(local ? template
+  const full = prepare(find ? template
+    .replace("SpliceBack · Recover a video timeline","Which file is the edit? · SpliceBack")
+    .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
+      "Four unlabeled videos. Find the finished movie and rebuild its timeline in your browser.")
+    .replace("SpliceBack-Local.html","SpliceBack-Find.html")
+    : local ? template
     .replace("SpliceBack · Recover a video timeline","SpliceBack · Open your footage")
     : wide ? template
     .replace("SpliceBack · Recover a video timeline","Recover a landscape cut from a vertical edit · SpliceBack")
@@ -111,6 +123,7 @@ await writeFile("dist/SpliceBack-Local.zip", zipSync({
   "README.txt": await readFile("docs/local.txt"),
   "LICENSE.txt": Buffer.from(notices),
 }, {...fixed, level: 6}));
+if (process.argv.includes("--find")) await buildWorkspace("SpliceBack-Find.html",[],false,"review");
 if (process.argv.includes("--local-only")) process.exit(0);
 
 // The demo travels with the app. Never include the ground-truth cut list.

@@ -24,6 +24,10 @@ edit. Its README includes the original file links and credits.
 The [comparison](docs/restore/)
 includes six decoded frames derived from three recordings by Tomtoom03,
 E1754 and Packer1028. [Credits and source links](docs/long-edit.md#inspect-the-restored-frames)
+The optional [four-file exercise](docs/discovery.md) uses shorter 360p
+derivatives of the three silent CC0 takes and a new cut made from them.
+It includes the credits in the app and the downloadable sample ZIP.
+
 The [interactive crop comparison](docs/reveal/) uses ten seconds of
 re-encoded silent footage and still frames from three CC0 recordings by
 Tomtoom03, Packer1028 and Taurus Media Technik.

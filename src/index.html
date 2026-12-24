@@ -271,6 +271,17 @@
   <div id="selection">
   <button class="resume" id="resume" data-zh="打开保存的项目…">Open a saved project…</button>
   <p id="filesHint" data-zh="请使用同一固定帧率、原速硬切的视频。支持浏览器能解码的 MP4、MOV 和 WebM。">Use hard cuts at normal speed and one constant frame rate. MP4, MOV and WebM support depends on your browser.</p>
+  <label id="setDrop" hidden>
+    <svg viewBox="0 0 42 34" aria-hidden="true"><rect x="3" y="3" width="27" height="19" rx="3"/><rect x="11" y="11" width="27" height="20" rx="3"/><path d="M22 16l7 5-7 5Z"/></svg>
+    <span><b data-zh="整组视频一起选">Open videos together</b>
+      <small data-zh="一起拖入，工具会尝试找出成片。已知哪份是成片时，也可以在下方分开选择。">Drop all your videos here to find the edit. If you know which file it is, you can also choose separately below.</small></span>
+    <strong data-zh="选择文件">Browse files</strong>
+    <input id="setFiles" type="file" multiple accept=".mp4,.mov,.webm">
+  </label>
+  <div id="setExample" hidden>
+    <button id="trySet" class="flat" data-zh="再试一次四个视频的示例">Try the four-file example again</button>
+    <a id="findExample" href="https://spikeyang1030-maker.github.io/spliceback/find/" target="_blank" rel="noreferrer" data-zh="先试试四个视频的示例 ↗">Try four sample videos ↗</a>
+  </div>
   <label class="drop" id="refDrop">
     <svg viewBox="0 0 64 46" aria-hidden="true"><rect x="6" y="4" width="52" height="36" rx="5"/><path d="M27 14l13 8-13 8z"/></svg>
     <b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm">
@@ -283,6 +294,10 @@
   <section id="fileReport" aria-labelledby="checkTitle" hidden>
     <h3 id="checkTitle" tabindex="-1"></h3>
     <div id="checkHint"></div>
+    <div id="wideOffer" hidden>
+      <span data-zh="竖屏成片配横屏原片。如果从原片保留全高裁成竖屏，试试找回横屏。也可以继续普通匹配。">Your edit is vertical and all the takes are wide. For full-height crops, try landscape recovery. You can also continue with ordinary matching.</span>
+      <button id="wideStart" class="accent" data-zh="找回横屏画面">Recover landscape</button>
+    </div>
     <ul id="fileDetails"></ul>
     <button id="exclude" class="accent" hidden></button>
   </section>
@@ -297,6 +312,29 @@
     <button id="inspect" hidden data-zh="检查素材">Check files</button>
     <button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button>
   </div>
+  </div>
+</dialog>
+<dialog id="chooseEdit" aria-labelledby="chooseTitle" aria-describedby="setTip">
+  <div class="bar"><h2 id="chooseTitle" data-zh="哪一份是成片？">Which video is the edit?</h2><button id="leaveSet" class="close" aria-label="Close">×</button></div>
+  <p id="setTip" role="status"></p>
+  <progress id="setProgress" max="1" value="0"></progress>
+  <div id="setColumns">
+    <div id="setList" role="radiogroup" aria-labelledby="chooseTitle"></div>
+    <div id="setMedia">
+      <video id="setPreview" controls muted playsinline preload="auto" disablepictureinpicture hidden></video>
+      <div id="setEmpty" data-zh="选中一个视频即可预览">Select a video to preview it</div>
+      <div id="setName" dir="auto"></div>
+      <small id="setEvidence"></small>
+      <div id="setCues"></div>
+    </div>
+  </div>
+  <label id="setOption" hidden><input id="setPortrait" type="checkbox">
+    <span data-zh="按全高裁切找回横屏画面">Recover landscape from a full-height crop</span>
+  </label>
+  <div class="buttons">
+    <span id="setAction" data-zh="其余视频将作为原片。">The other videos will be used as takes.</span>
+    <button id="getSet" class="flat" hidden data-zh="下载示例视频 ZIP ↓">Get the four videos ↓</button>
+    <button class="accent" id="useSet" disabled data-zh="重建时间线">Recover timeline</button>
   </div>
 </dialog>
 <dialog id="projectFile">

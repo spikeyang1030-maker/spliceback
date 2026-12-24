@@ -2,7 +2,10 @@ SpliceBack · Local
 
 1. Extract the ZIP. Open SpliceBack-Local.html in desktop Chrome or Edge.
    You can disconnect first. The editor includes no demos or recordings.
-2. Choose one finished video and its original takes. Start with short H.264
+2. Choose the edit and its takes separately, or use Open videos together.
+   Review the suggested edit or select it yourself. The other videos will
+   be treated as takes. A suggestion based on a unique portrait shape
+   still needs you to check the crop mode. Start with short H.264
    MP4s with unique filenames, straight cuts, normal speed and the same
    constant frame rate. For a full-height 9:16 crop from 16:9 recordings,
    check the landscape recovery option.
@@ -24,7 +27,9 @@ SpliceBack · 离线剪辑器
 
 1. 解压后，在桌面版 Chrome 或 Edge 中打开 SpliceBack-Local.html。
    可以先断网。这个版本不含示例和视频文件。
-2. 选择一条成片和对应的全部原片。建议先试短的 H.264 MP4，使用不同的文件名、
+2. 分开选择成片和原片，或点「整组视频一起选」，核对推荐的成片，也可手动改选。
+   其余文件会作为原片。若按唯一的竖屏尺寸推荐，请确认是否保留全高裁切。
+   建议先试短的 H.264 MP4，使用不同的文件名、
    相同的固定帧率、原速和硬切。若成片由 16:9 横屏原片保留全高裁成 9:16，
    请勾选找回横屏原片的选项。
    点「检查素材」查看帧率和尺寸。确认后可将问题原片从列表移除，

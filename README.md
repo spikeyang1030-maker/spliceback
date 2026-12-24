@@ -2,7 +2,7 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
+[**Reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Find the edit among four files](https://spikeyang1030-maker.github.io/spliceback/find/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
 
 **Bring back two seconds.** [Open a frame that was cut](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#en). The geese enter the edit at source frame 52. The link starts at frame 4. In desktop Chrome or Edge, click **Add 48 frames at the start**. The editor recovers the cuts from the footage. Click **Make silent MP4** to turn the 10-second edit into a 12-second movie.
 
@@ -82,9 +82,11 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 
 ## Recover your own cut
 
-[Open the editor](https://spikeyang1030-maker.github.io/spliceback/local/#en) in desktop Chrome or Edge. To work offline, [download the ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) (about 320 kB), extract it and open `SpliceBack-Local.html`. It includes no sample videos. You can disconnect before opening it.
+**Not sure which file is the finished movie?** [Try four unlabeled videos](https://spikeyang1030-maker.github.io/spliceback/find/#en). Click the suggested source names to preview matching sequences, then confirm the edit. For your own files, choose **Open videos together** in the Local preview. You can always override the suggestion. [What the picture search checks and when it abstains](docs/discovery.md)
 
-1. Drop in one finished video, then the original takes in any order. Use unique filenames. For a 9:16 crop from 16:9 takes, select **Recover landscape from a portrait edit**.
+[Open the editor](https://spikeyang1030-maker.github.io/spliceback/local/#en) in desktop Chrome or Edge. To work offline, [download the ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) (about 350 kB), extract it and open `SpliceBack-Local.html`. It includes no sample videos. You can disconnect before opening it.
+
+1. To skip file identification, drop in one finished video, then the original takes in any order. Use unique filenames. For a 9:16 crop from 16:9 takes, select **Recover landscape from a portrait edit**.
    Use **Check files** to see the displayed size and frame rate of each file before decoding. **Recover timeline** also checks a new selection automatically. If the export runs at 29.97 fps and two takes run at 25 and 30, both appear at the top. Remove them from the list, undo the removal, or try decoding as selected. Nothing on disk changes. A short clip can have several possible rates. The editor leaves conflicting choices to you.
 2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play, the left and right arrow keys to step, and Shift with those arrows to jump between shots.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.

@@ -1,3 +1,5 @@
+import { findEdit } from "./core/find-edit.ts";
+import { checkFootage, portraitInSet } from "./core/footage.ts";
 import { movingFrames } from "./read-motion.ts";
 import { inspectFootage } from "./read-footage.ts";
 import { landscapeViews } from "./read-wide.ts";
@@ -13,9 +15,14 @@ import { decode, inspectMix, reopen } from "./media.ts";
 
 function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
+type Request = File[] | {discover:true,files:File[]} | {inspect:File[]} |
+  {files:File[], portrait:true, scanRate?:number} |
+  {files:File[], edit:Edit, rescan?:boolean, motion?:boolean} |
+  {probe:{file:File,clip:Clip}[]};
+
 // A separate instance checks only the takes used by the current recut.
 // A slow or missing soundtrack must never hold up picture recovery.
-self.onmessage = async (event: MessageEvent<File[] | {inspect:File[]} | {files:File[], portrait:true, scanRate?:number} | {files:File[], edit:Edit, rescan?:boolean, motion?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
+self.onmessage = async (event: MessageEvent<Request>) => {
   if ("inspect" in event.data) {
     const results = await inspectFootage(event.data.inspect, index => self.postMessage({type:"inspecting",index}));
     self.postMessage({type:"inspected",results});
@@ -39,8 +46,8 @@ self.onmessage = async (event: MessageEvent<File[] | {inspect:File[]} | {files:F
     const tracks: Track[] = [];
     const groups: number[][] = [];
     const stills: Still[] = [];
-    async function done(edit: Edit, joins: Join[] | null) {
-      const mix = await inspectMix(files[0], edit.reference);
+    async function done(edit: Edit, joins: Join[] | null, file=files[0]) {
+      const mix = await inspectMix(file, edit.reference);
       self.postMessage({ type: "done", edit, stills, mix, joins });
     }
     if ("portrait" in event.data) {
@@ -73,7 +80,7 @@ self.onmessage = async (event: MessageEvent<File[] | {inspect:File[]} | {files:F
       else await done(edit,[]);
       return;
     }
-    if (!Array.isArray(event.data)) {
+    if ("edit" in event.data) {
       const {edit} = event.data;
       validateEdit(edit);
       if (event.data.motion) {
@@ -114,11 +121,28 @@ self.onmessage = async (event: MessageEvent<File[] | {inspect:File[]} | {files:F
       await done(edit,pending.length ? null : []);
       return;
     }
+    async function finish(ordered: Track[], reference: File) {
+      const [ref, ...sources] = ordered;
+      self.postMessage({ type: "match", p: 0 });
+      const segments = matchTimeline(ref, sources, p => self.postMessage({ type: "match", p }));
+      const edit: Edit = { reference: clip(ref), sources: sources.map(clip), segments };
+      validateEdit(edit);
+      self.postMessage({type:"checking"});
+      await done(edit,findJoins(segments,ref,sources),reference);
+    }
+    const discover = "discover" in event.data;
+    if (discover) {
+      const info = await inspectFootage(files,index => self.postMessage({type:"inspecting",index}));
+      const vertical = portraitInSet(info);
+      const scan = vertical<0 && files.length>=3 && !checkFootage(info,false).warning;
+      self.postMessage({type:"setInfo",info,vertical,scan});
+      if (!scan) return;
+    }
     for (const [index, file] of files.entries()) {
       current = file.name;
       const progress = (p: number) => self.postMessage({ type: "decode", index, p });
       progress(0);
-      const { rates, ...track } = await decode(file, index ? "s" + index : "reference", budget, progress, index ? undefined : stills);
+      const { rates, ...track } = await decode(file, index ? "s" + index : "reference", budget, progress, index || discover ? undefined : stills);
       groups.push(rates);
       sharedRate(groups);
       budget -= track.frameCount;
@@ -127,13 +151,27 @@ self.onmessage = async (event: MessageEvent<File[] | {inspect:File[]} | {files:F
     current = "";
     const fps = sharedRate(groups);
     for (const track of tracks) track.fps = fps;
-    const [ref, ...sources] = tracks;
-    self.postMessage({ type: "match", p: 0 });
-    const segments = matchTimeline(ref, sources, (p) => self.postMessage({ type: "match", p }));
-    const edit: Edit = { reference: clip(ref), sources: sources.map(clip), segments };
-    validateEdit(edit);
-    self.postMessage({type:"checking"});
-    await done(edit,findJoins(segments,ref,sources));
+    if (!discover) { await finish(tracks,files[0]); return; }
+
+    const hint = findEdit(tracks,p=>self.postMessage({type:"comparing",p}));
+    // Only this worker has the signatures and the corresponding File objects.
+    // Accept one chosen index, never substitute a fresh set of media.
+    self.onmessage = async ({data:{chosen}}:MessageEvent<{chosen:number}>)=>{
+      self.onmessage = null;
+      try {
+        if (!Number.isInteger(chosen) || !tracks[chosen]) throw new Error("DATA");
+        const ref = tracks[chosen];
+        const rest = tracks.filter((_,i)=>i!==chosen);
+        ref.id = "reference";
+        rest.forEach((track,i)=>{ track.id = "s"+(i+1); });
+        self.postMessage({type:"checking"});
+        await reopen(files[chosen],ref,stills);
+        await finish([ref,...rest],files[chosen]);
+      } catch (error) {
+        self.postMessage({type:"error",message:error instanceof Error ? error.message : String(error)});
+      }
+    };
+    self.postMessage({type:"discovered",hint});
   } catch (error) {
     self.postMessage({ type: "error", file: current, message: error instanceof Error ? error.message : String(error) });
   }

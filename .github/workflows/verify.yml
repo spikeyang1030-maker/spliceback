@@ -73,7 +73,9 @@ jobs:
       - name: Extend both ends of a shot, relink the bundle and check the two MP4s
         run: |
           python scripts/field/wide_demo.py
-          npm run build -- --wide
+          python scripts/field/find_demo.py
+          npm run build -- --wide --find
+          node scripts/verify_discovery.mjs --wide --find
           node scripts/verify_wide.mjs --pack
           node scripts/verify_extension.mjs
           python scripts/field/check_extension.py --melt melt
@@ -111,6 +113,7 @@ jobs:
       - run: python demo/location_sound.py
       - run: npm run build -- --sound
       - run: node scripts/verify_local.mjs
+      - run: node scripts/verify_discovery.mjs
       - run: node scripts/verify_presentation.mjs
       - run: python scripts/verify_color.py
       - run: python scripts/verify_browser_sound.py --require-aac

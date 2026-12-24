@@ -59,7 +59,8 @@ function build(ids: Uint32Array, data: Uint8Array, dimensions: number): Tree {
   };
 }
 
-function probe(root: Tree, data: Uint8Array, query: Uint8Array, dimensions: number, hits: Set<number>) {
+function probe(root: Tree, data: Uint8Array, query: Uint8Array, dimensions: number, hits: Set<number>,
+               skipStart: number, skipEnd: number) {
   // Best-bin-first search with a fixed budget, including on degenerate trees.
   const queue = [{ tree: root, bound: 0 }];
   const nearest: { id: number; distance: number }[] = [];
@@ -75,6 +76,9 @@ function probe(root: Tree, data: Uint8Array, query: Uint8Array, dimensions: numb
       tree = delta <= 0 ? tree.left : tree.right;
     }
     for (const id of tree) {
+      // Discovery indexes the query file too. Exclude it before truncating
+      // to the nearest few frames, including on repeated shots.
+      if (id>=skipStart && id<skipEnd) continue;
       let distance = 0;
       const base = id * DIMENSIONS;
       for (let j = 0; j < dimensions; j++) distance += Math.min(24, Math.abs(query[j] - data[base + j]));
@@ -128,12 +132,14 @@ export function indexFrames(sources: Track[], progress: (fraction: number) => vo
   const upper = build(order, data, DIMENSIONS * 2 / 3);
   progress(1);
   const query = new Uint8Array(DIMENSIONS);
-  return (reference: Pick<Track,"pixels">, frame: number) => {
+  return (reference: Pick<Track,"pixels">, frame: number, skip?:number) => {
+    const start = skip===undefined ? count : starts[skip];
+    const end = skip===undefined ? count : start+sources[skip].frameCount;
     describe(reference, frame, query, 0);
     const hits = new Set<number>();
-    const fullOverflow = probe(full, data, query, DIMENSIONS, hits);
+    const fullOverflow = probe(full, data, query, DIMENSIONS, hits, start, end);
     const fullCount = hits.size;
-    const upperOverflow = probe(upper, data, query, DIMENSIONS * 2 / 3, hits);
+    const upperOverflow = probe(upper, data, query, DIMENSIONS * 2 / 3, hits, start, end);
     // The first fullCount entries have full-image support, even if the
     // upper two thirds are static and exhaust the second tree's budget.
     return Array.from(hits, (id, i) => ({

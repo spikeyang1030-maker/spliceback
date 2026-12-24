@@ -1,3 +1,4 @@
+import { chooseEdit, type Prepared } from "./choose-edit.ts";
 import { demoExtension } from "./core/demo-extension.ts";
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
@@ -7,7 +8,7 @@ import { showRoughCut } from "./rough-cut.ts";
 import { hasSample, sampleMedia, wideExercise } from "./sample.ts";
 import { nameKey, validName } from "./core/session.ts";
 import { MAX_SOURCES } from "./core/timing.ts";
-import { checkFootage, type FileInfo } from "./core/footage.ts";
+import { checkFootage, portraitInSet, type FileInfo } from "./core/footage.ts";
 import { showFootage } from "./footage.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
@@ -20,6 +21,7 @@ import { button, dialog, el, explain, input, save, show, t, translate, video, wr
 
 declare const WORKER_SOURCE: string;
 declare const MEDIA_LICENSE: string;
+declare const FIND_SET: {name:string,data:string}[] | null;
 
 const movingDemo = wideExercise() && new URLSearchParams(location.search).get("track")==="1";
 const findGeese = !movingDemo && wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
@@ -92,6 +94,11 @@ function state() {
     const first = !loaded && !busy;
     document.body.classList.toggle("starting", first);
     show("launch", first);
+    show("setDrop", first);
+    show("setExample", first && (!!FIND_SET || location.hostname==="spikeyang1030-maker.github.io"));
+    show("trySet",!!FIND_SET);
+    show("findExample",!FIND_SET);
+    el<HTMLAnchorElement>("findExample").hash = t("en","zh");
     const container = el(first ? "launch" : "input");
     if (!container.contains(el("selection"))) container.append(el("selection"));
     if (first) {
@@ -115,7 +122,8 @@ function state() {
   document.body.dataset.state = failure ? "error" : busy ? "loading" : ready ? "ready" : checkWarning ? "error" : "empty";
 }
 function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">,
-                 {confirmed = false, rescan = false, checkOnly = false} = {}) {
+                 {confirmed = false, rescan = false, checkOnly = false, prepared}:
+                   {confirmed?:boolean, rescan?:boolean, checkOnly?:boolean, prepared?:Prepared} = {}) {
   function fail(code:string,file="") {
     stop();
     if (rescan) {
@@ -150,8 +158,8 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
   bar.value = 0;
   write("phase", sample ? t("Recovering the sample edit…","正在重建示例时间线…") : t("Reading footage…","正在读取素材…"));
   try {
-    workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], {type:"text/javascript"}));
-    const worker = task = new Worker(workerUrl);
+    workerUrl = prepared?.url ?? URL.createObjectURL(new Blob([WORKER_SOURCE], {type:"text/javascript"}));
+    const worker = task = prepared?.worker ?? new Worker(workerUrl);
     const read = () => worker.postMessage(session ? {files,edit:session.edit,rescan} : portrait ? {files,portrait} : files);
     worker.onerror = () => { if (task === worker) fail("BROWSER"); };
     worker.onmessage = ({data}) => {
@@ -164,7 +172,8 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
         case "inspected":
           inspecting = false;
           files.forEach((f,i) => checked.set(f,data.results[i]));
-          if (checkOnly || checkFootage(data.results,portrait).warning) {
+          if (checkOnly || checkFootage(data.results,portrait).warning ||
+              (!portrait && portraitInSet(data.results)===0)) {
             stop();
             state();
             if (loaded) openFiles();
@@ -224,7 +233,8 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
     // Check new personal footage before spending time decoding pictures.
     // A second attempt on a flagged selection still runs every decoder check.
     inspecting = local && !session && !sample && !files.every(f=>checked.has(f));
-    if (inspecting) worker.postMessage({inspect:files});
+    if (prepared) worker.postMessage({chosen:prepared.chosen});
+    else if (inspecting) worker.postMessage({inspect:files});
     else read();
     state();
   } catch { fail("BROWSER"); }
@@ -236,10 +246,10 @@ button("cancel").onclick = () => {
   if (restore || (!local && !currentEdit())) openFiles();
 };
 button("keep").onclick = () => dialog("discard").close();
-function fileProblem() {
-  if (sources.length > MAX_SOURCES) return explain("COUNT");
+function fileProblem(files: File[], count:number) {
+  if (count > MAX_SOURCES) return explain("COUNT");
   const names = new Set<string>();
-  for (const f of reference ? [reference,...sources] : sources) {
+  for (const f of files) {
     if (!validName(f.name)) return explain("NAME");
     if (!f.size) return t("Empty file · ","文件为空 · ") + f.name;
     const key = nameKey(f.name);
@@ -262,7 +272,7 @@ function fileLabels() {
     b.onclick = () => { previousTakes = undefined; sources.splice(i,1); selectionChanged(); };
     list.append(b);
   });
-  const problem = local ? fileProblem() : "";
+  const problem = local ? fileProblem(reference ? [reference,...sources] : sources,sources.length) : "";
   show("fileWarning", !!problem);
   write("fileWarning", problem);
   button("start").disabled = !!problem || !reference || !sources.length;
@@ -274,10 +284,14 @@ function fileLabels() {
     show("fileList",!report);
     show("inspect",ready && !report);
     show("restoreTakes",!!previousTakes);
-    checkWarning = report && showFootage(files,files.map(f=>checked.get(f)!),input("portrait").checked,
+    const info = report ? files.map(f=>checked.get(f)!) : [];
+    const portrait = input("portrait").checked;
+    checkWarning = report && showFootage(files,info,portrait,
       i=>changeTakes(sources.filter((_,n)=>n!==i)), changeTakes);
-    button("start").classList.toggle("accent",!checkWarning);
-    write("start",checkWarning ? t("Try recovery anyway","仍然尝试重建") : t("Recover timeline","重建时间线"));
+    const offer = report && !checkWarning && !portrait && portraitInSet(info)===0;
+    show("wideOffer",offer);
+    button("start").classList.toggle("accent",!checkWarning && !offer);
+    write("start",offer ? t("Use ordinary matching","普通匹配") : checkWarning ? t("Try recovery anyway","仍然尝试重建") : t("Recover timeline","重建时间线"));
     write("fileLimit", loaded ? t("A new timeline will replace the current project.", "新时间线会替换当前项目。") : t("Up to 128 takes and 120,000 frames in total. Give each file a different name.",
       "最多 128 份原片，所有视频合计不超过 12 万帧。文件名须各不相同。"));
   }
@@ -318,6 +332,57 @@ function selectionChanged() {
   else fileLabels();
 }
 input("portrait").onchange = selectionChanged;
+button("wideStart").onclick = ()=>{
+  input("portrait").checked = true;
+  fileLabels();
+  recover([reference!,...sources],false);
+};
+function openSet(files:File[],download?:()=>void) {
+  if (!local || loaded || task || dialog("chooseEdit").open) return;
+  const issue = files.length<2 ? explain("COUNT") : fileProblem(files,files.length-1);
+  if (issue) {
+    write("fileWarning",issue);
+    show("fileWarning",true);
+    return;
+  }
+  fileLabels();
+  chooseEdit(files,choice=>{
+    clearCheck();
+    [reference,...sources] = choice.files;
+    input("portrait").checked = choice.portrait;
+    choice.info?.forEach((info,i)=>checked.set(choice.files[i],info));
+    selectionChanged();
+    if (checkWarning) focusReport();
+    else recover(choice.files,false,undefined,{prepared:choice.prepared});
+  },download);
+}
+
+// The standalone Find exercise contains the same four public clips offered
+// in the ZIP. Personal files never enter this download or the example data.
+function findExample() {
+  if (!FIND_SET) return;
+  const files = FIND_SET.map(({name,data})=>new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name,{type:"video/mp4"}));
+  openSet(files,async ()=>{
+    const zip = await Promise.all(files.map(async f=>[f.name,new Uint8Array(await f.arrayBuffer())] as const));
+    save("SpliceBack-four-files.zip",new Uint8Array(zipSync({...Object.fromEntries(zip),
+      "LICENSE.txt":strToU8(MEDIA_LICENSE)},{level:0,mtime:new Date(2026,0,1)})),"application/zip");
+  });
+}
+button("trySet").onclick = findExample;
+input("setFiles").onchange = ()=>{
+  const picker = input("setFiles");
+  const files = Array.from(picker.files ?? []);
+  picker.value = "";
+  if (files.length) openSet(files);
+};
+const setDrop = el("setDrop");
+setDrop.ondragover = e=>{ e.preventDefault(); setDrop.classList.add("over"); };
+setDrop.ondragleave = ()=>setDrop.classList.remove("over");
+setDrop.ondrop = e=>{
+  e.preventDefault();
+  setDrop.classList.remove("over");
+  if (e.dataTransfer?.files.length) openSet(Array.from(e.dataTransfer.files));
+};
 function openFiles() {
   video("ref").pause();
   fileLabels();
@@ -336,7 +401,14 @@ for (const [id,field] of [["refDrop","refFile"],["srcDrop","srcFiles"]]) {
   picker.onchange = () => add(picker.files);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer?.files ?? null); };
+  drop.ondrop = e => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    const files = e.dataTransfer?.files;
+    if (local && !loaded && files && files.length>1 && field==="refFile") {
+      openSet(Array.from(files));
+    } else add(files ?? null);
+  };
 }
 for (const event of ["dragover","drop"]) window.addEventListener(event, e=>e.preventDefault());
 button("open").onclick = openFiles;
@@ -551,6 +623,7 @@ export function startReview() {
       show("offline", true);
     }
     state();
+    if (FIND_SET) findExample();
     return;
   }
   recover(sampleMedia(undefined,findGeese,movingDemo),true);

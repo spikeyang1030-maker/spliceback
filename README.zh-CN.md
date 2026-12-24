@@ -2,7 +2,7 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
+[**拖出竖屏外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [四个视频中找成片](https://spikeyang1030-maker.github.io/spliceback/find/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
 
 **试着找回两秒钟。** [打开被剪掉的这一帧](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#zh)。雁群镜头从原片第 52 帧开始，链接停在第 4 帧。用桌面版 Chrome 或 Edge 点「在开头加回 48 帧」，编辑器会从原片重新找回剪点。再点「生成静音 MP4」，10 秒的短片就变成了 12 秒。
 
@@ -86,9 +86,11 @@
 
 ## 用自己的视频
 
-用桌面版 Chrome 或 Edge [打开剪辑器](https://spikeyang1030-maker.github.io/spliceback/local/#zh)。离线使用可[下载压缩包](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip)（约 320 kB），解压后双击 `SpliceBack-Local.html`。里面没有样片，打开前就可以断网。
+**文件名都是编号，哪一份才是成片？** [用四个视频试一下](https://spikeyang1030-maker.github.io/spliceback/find/#zh)。点击预览下的文件名，检查成片里的对应画面。核对后点「重建时间线」。用自己的素材时，在当前预览版点「整组视频一起选」。可以手动改选，证据不足时由你指定。若只有一份竖屏视频，其余都是 16:9 原片，工具会先按尺寸推荐并提供横屏恢复选项。[测试结果与适用范围](docs/discovery.md)
 
-1. 放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。若成片由 16:9 原片裁成 9:16，勾选「从竖屏成片找回横屏画面」。
+用桌面版 Chrome 或 Edge [打开剪辑器](https://spikeyang1030-maker.github.io/spliceback/local/#zh)。离线使用可[下载压缩包](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip)（约 350 kB），解压后双击 `SpliceBack-Local.html`。里面没有样片，打开前就可以断网。
+
+1. 已知哪份是成片时，可以跳过识别，分别放入成片和原素材。素材顺序随意，文件名需要互不相同。若成片由 16:9 原片裁成 9:16，勾选「从竖屏成片找回横屏画面」。
    点「检查素材」可以在解码前查看每个文件的显示尺寸和帧率。直接点「重建时间线」也会先检查新选的文件。比如成片是 29.97 帧，混进来的 25 帧和 30 帧原片都会排到前面。可以从列表移除、撤销移除，也可以保留选择继续尝试。磁盘上的文件不变。短片可能符合多种帧率，选项有冲突时由你决定保留哪些。
 2. 点击「重建时间线」，选择镜头对比两侧画面。空格播放，左右方向键逐帧移动，按住 Shift 加左右方向键切换镜头。右侧滑块能独立查看原素材。
 3. 点「下一处待确认」或「复核」。拖动滑块同步对比两段画面，点「画面差异」查看不同之处。可以手动指定原素材和入点，在播放头处切开镜头，并撤销最近 50 次改动。
