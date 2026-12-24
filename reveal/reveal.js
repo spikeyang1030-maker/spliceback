@@ -2,10 +2,10 @@
 // The recovered demo session lists half-open cuts and crop positions in
 // 1280x720 source pixels. This page plays its output without running a search.
 const cuts = [
-  {start:0,   name:"skyline.mp4", first:8,   x:94,  label:["Shanghai skyline","上海夜景"]},
-  {start:55,  name:"geese.mp4",   first:52,  x:317, label:["Geese crossing","雁群过马路"]},
-  {start:118, name:"station.mp4", first:9,   x:584, label:["Station","车站"]},
-  {start:185, name:"skyline.mp4", first:127, x:796, label:["Skyline revisited","夜景的另一侧"]},
+  {start:0,   name:"skyline.mp4", total:193, first:8,   x:94,  label:["Shanghai skyline","上海夜景"]},
+  {start:55,  name:"geese.mp4", total:200,   first:52,  x:317, label:["Geese crossing","雁群过马路"]},
+  {start:118, name:"station.mp4", total:300, first:9,   x:584, label:["Station","车站"]},
+  {start:185, name:"skyline.mp4", total:193, first:127, x:796, label:["Skyline revisited","夜景的另一侧"]},
 ];
 const rate = 24, last = 239;
 const $ = id => document.getElementById(id);
@@ -29,6 +29,17 @@ let frame = 55, index = 1, available = false, playable = false;
 let fault = "", slowTimer, toastTimer;
 const t = (en,cn) => zh ? cn : en;
 
+const inspector = takeInspector(t,rate,jump);
+const lengthOf = i=>(cuts[i+1]?.start ?? last+1)-cuts[i].start;
+function inspect(n) {
+  if (!playable || film.seeking || target!==null) return;
+  film.pause();
+  clearShare();
+  inspector.open(cuts[index],lengthOf(index),n);
+}
+$("explore").onclick = ()=>inspect();
+let linkedSource = initial("source",299,null);
+
 let shareId = 0;
 function clearShare() {
   shareId++;
@@ -38,6 +49,7 @@ function clearShare() {
 function status(reason) {
   play.disabled = reason === "error";
   seek.disabled = play.disabled || !playable;
+  $("explore").disabled = seek.disabled || target!==null;
   for (const button of shots) button.disabled = seek.disabled;
   if (seek.disabled) seek.value = frame;
   fault = reason;
@@ -58,6 +70,9 @@ function labels() {
   $("source").textContent = cut.name;
   $("counter").textContent = t("Edit "+frame+" → Take "+source,
     "成片 "+frame+" → 原片 "+source);
+  const count = lengthOf(index);
+  $("interval").textContent = t("Source frames ","原片帧 ")+cut.first+"–"+(cut.first+count-1)+
+    " · "+count+t(" frames"," 帧");
   const name = t(...cut.label);
   picture.setAttribute("aria-label",name+t(", vertical crop at ","，竖屏取景左边距 ")+cut.x+" px");
   $("position").textContent = "0:0"+Math.floor(frame/rate);
@@ -66,7 +81,7 @@ function labels() {
 function translate() {
   clearShare();
   document.documentElement.lang = t("en","zh-CN");
-  document.title = t("Outside the crop · SpliceBack","竖屏之外，还有什么？ · SpliceBack");
+  document.title = t("Recover a lost video edit · SpliceBack","找回剪辑时间线 · SpliceBack");
   $("language").textContent = t("中文","EN");
   for (const item of document.querySelectorAll("[data-zh]")) {
     item.dataset.en ??= item.textContent;
@@ -84,7 +99,8 @@ function translate() {
     button.title = (i+1)+" · "+t(...cuts[i].label);
     button.setAttribute("aria-label",button.title);
   });
-  for (const id of ["keyframes","track","link","own"]) $(id).hash = t("en","zh");
+  for (const id of ["keyframes","track","link","own","reframe","proof"]) $(id).hash = t("en","zh");
+  inspector.language();
   identifyPlay();
   status(fault);
   labels();
@@ -170,6 +186,7 @@ picture.onpointerup = e => {
 picture.onlostpointercapture = picture.onpointercancel = () => { pointer = undefined; };
 
 function seekTo(n) {
+  $("explore").disabled = true;
   target = n;
   if (film.readyState >= 1) film.currentTime = (target+.25)/rate;
 }
@@ -208,6 +225,12 @@ function pausedFrame(event) {
   playable = true;
   status("");
   show(film,n);
+  if (linkedSource!==null) {
+    const source = linkedSource;
+    linkedSource = null;
+    if (query.getAll("source").length===1 && query.getAll("f").length===1 &&
+        initial("f",last,null)===frame && source<cuts[index].total) inspect(source);
+  }
 }
 function jump(n) {
   film.pause();

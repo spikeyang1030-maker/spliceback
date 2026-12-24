@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Outside the crop · SpliceBack</title>
-<meta name="description" content="Reveal the original footage beyond a vertical edit. Scrub a ten-second video and see how the crop changes with each cut.">
+<title>Recover a lost video edit · SpliceBack</title>
+<meta name="description" content="Find the source recordings behind a vertical edit, see what came before each cut and recover the timeline. Try the sample or run locally on your own footage.">
 <meta property="og:title" content="What's outside the vertical crop? · SpliceBack">
 <meta property="og:description" content="Move the slider to bring back the sides of a real video from its original recordings.">
 <meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/wide/preview.jpg">
@@ -14,6 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='6' fill='%23131719'/%3E%3Cpath d='M3 6h26L17 14H3ZM29 18H15L3 26h26Z' fill='%23c2fa86'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="reveal.css">
 <link rel="preload" href="poster.jpg" as="image">
+<script src="take.js" defer></script>
 <script src="reveal.js" defer></script>
 </head>
 <body>
@@ -25,8 +26,8 @@
 <main>
   <div class="intro">
     <div class="eyebrow"><i></i><span data-zh="互动样片">Interactive demo</span><span>10 s</span></div>
-    <h1><span data-zh="竖屏之外，">What’s outside</span> <em data-zh="还有什么？">the frame?</em></h1>
-    <p data-zh="拖动绿色滑块，看看竖屏成片裁掉的画面。绿色框标出原来的取景范围。">Move the green slider to reveal the full shot. The green outline follows the original vertical crop.</p>
+    <h1><span data-zh="剪辑工程丢了？">Lost the project?</span> <em data-zh="找回时间线。">Recover the cut.</em></h1>
+    <p data-zh="用成片和原片重建剪辑。拖动绿色滑块展开横屏。选好镜头后，点「找回剪掉的画面」。">Rebuild an edit from the finished video and the original takes. Drag the slider to reveal the full shot. Pick a shot and tap “See what was cut”.</p>
   </div>
 
   <section id="viewer" aria-label="Video comparison">
@@ -51,31 +52,71 @@
     <output id="message" role="status" hidden></output>
     <input id="copy" type="text" readonly hidden aria-label="Frame link">
     <div id="status" role="status" hidden><span></span><button id="retry" data-zh="重新加载">Retry</button></div>
+    <div id="placement">
+      <div>
+        <div id="readout"><strong id="source">geese.mp4</strong><span id="counter"></span></div>
+        <div id="interval"></div>
+      </div>
+      <button id="explore" aria-haspopup="dialog" disabled><span data-zh="找回剪掉的画面">See what was cut</span> →</button>
+    </div>
+    <div class="railHeading"><strong data-zh="找回的时间线">Recovered timeline</strong><span data-zh="3 份原片 · 4 个镜头">3 takes · 4 shots</span></div>
     <div id="shots" role="group" aria-label="Jump to shot">
       <button><span>01</span></button>
       <button aria-pressed="true"><span>02</span></button>
       <button><span>03</span></button>
       <button><span>04</span></button>
     </div>
-    <div id="readout">
-      <strong id="source">geese.mp4</strong>
-      <span id="counter"></span>
-    </div>
-    <a class="next" id="keyframes" href="https://spikeyang1030-maker.github.io/spliceback/keyframes/#en"><span data-zh="改一个关键帧，哪些画面会变？">Which frames change when you move a keyframe?</span><span aria-hidden="true">→</span></a>
     <noscript>Enable JavaScript to compare frames. <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/landscape.md">See how it works</a>.</noscript>
   </section>
 
   <section class="about">
-    <h2 data-zh="两侧的画面从哪来？">Where do the sides come from?</h2>
-    <p data-zh="SpliceBack 用竖屏成片找到了对应的原片、入点和取景位置，再用三份横屏录像剪出这段样片。两侧的画面来自原片。">This sample was recut from three original recordings. SpliceBack matched the vertical edit to each file, frame and crop position. You need the original footage.</p>
-    <a class="launch" id="track" href="https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en"><span data-zh="在编辑器里找回移动取景">Recover a moving crop</span><span aria-hidden="true">↗</span></a>
+    <h2 data-zh="换另一只雁当主角">Put the other goose in the shot</h2>
+    <p data-zh="绿框标出竖屏成片的取景。框外的另一只雁来自横屏录像。你可以移动取景框，重新导出竖屏短片。">The green box marks the vertical edit. The second goose was in the original recording. Move the crop and export a new vertical video.</p>
+    <a class="launch" id="reframe" href="https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#en"><span data-zh="换个取景试试">Try a new crop</span><span aria-hidden="true">↗</span></a>
     <div class="examples">
-      <a id="link" href="https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en" data-zh="补回雁群镜头">Link a missing shot</a>
       <a id="own" href="https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en" data-zh="用自己的视频">Use my footage</a>
+      <a id="proof" href="https://spikeyang1030-maker.github.io/spliceback/wide/uhd/#en" data-zh="900 帧实测">900-frame test</a>
     </div>
-    <small data-zh="编辑器适用于桌面版 Chrome 和 Edge">Editor for desktop Chrome and Edge</small>
+    <small data-zh="桌面版 Chrome / Edge · 素材留在本机">Edit locally in desktop Chrome or Edge. Files stay on your device.</small>
+    <a class="next" id="bundle" href="https://spikeyang1030-maker.github.io/spliceback/reveal/SpliceBack-timeline.zip" download>
+      <span data-zh="下载这条时间线和原片">Download timeline and takes</span><span aria-hidden="true">↓</span>
+    </a>
+    <p class="note" data-zh="7.1 MiB · 含横竖屏 Shotcut 工程、3 份横屏原片和竖屏成片。解压后打开 portrait.mlt 或 wide.mlt。">7.1 MiB · Unzip and open portrait.mlt or wide.mlt in Shotcut. Includes all three recordings and the vertical edit.</p>
   </section>
 </main>
+<dialog id="takePanel" aria-labelledby="takeTitle">
+  <div class="takeHeading"><h2 id="takeTitle"></h2><button id="back" data-zh="返回成片">Back to edit</button></div>
+  <div id="takeScreen">
+    <video muted playsinline id="original" preload="auto" disablepictureinpicture></video>
+    <div id="takeLoading" role="status"></div>
+  </div>
+  <div id="takeMeta"><strong id="takeFrame"></strong><span id="part"></span></div>
+  <div id="bar"><input id="takeSeek" type="range" min="0" max="199" step="1" value="4" aria-label="Source frame"></div>
+  <div id="takeControls">
+    <button id="takePlay" disabled></button>
+    <button id="takePrev" disabled>−1</button>
+    <button id="takeNext" disabled>+1</button>
+    <button id="head" data-zh="剪点前">Before</button>
+    <button id="tail" data-zh="剪点后">After</button>
+  </div>
+  <p id="takeHint"></p>
+  <div class="takeAction">
+    <span id="waitAction"></span>
+    <a id="extend" class="launch" hidden></a>
+    <button id="locate" hidden data-zh="在成片中定位这一帧 →">Show this frame in the edit →</button>
+  </div>
+  <div class="takeFooter">
+    <small data-zh="改剪在桌面编辑器中打开">Trim in the desktop editor</small>
+    <button id="copyTake" data-zh="复制原片帧链接">Copy source link</button>
+  </div>
+  <output id="takeMessage" role="status" hidden></output>
+  <input type="text" readonly id="takeLink" aria-label="Source link" hidden>
+</dialog>
+<div id="more">
+  <a id="track" href="https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en" data-zh="找回移动取景">Recover moving crops</a>
+  <a id="link" href="https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en" data-zh="补回雁群镜头">Link a missing shot</a>
+  <a id="keyframes" href="https://spikeyang1030-maker.github.io/spliceback/keyframes/#en" data-zh="改一个关键帧，哪些画面会变？">Which frames change when you move a keyframe?</a>
+</div>
 <footer>
   <span data-zh="预先导出的静音样片 · 24 帧/秒">Pre-rendered sample · Silent · 24 fps</span>
   <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/landscape.md" data-zh="原理与实测">Method &amp; tests</a>

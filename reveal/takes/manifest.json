@@ -1,0 +1,9 @@
+{
+  "fps": 24,
+  "sourceFrames": {
+    "geese.mp4": 200,
+    "skyline.mp4": 193,
+    "station.mp4": 300
+  },
+  "crf": 28
+}
