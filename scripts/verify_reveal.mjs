@@ -82,6 +82,18 @@ async function check(context, width, lang) {
   await page.goto(origin + "/#" + lang);
   await page.waitForSelector('#picture[data-frame="55"]');
   assert.equal((await page.locator("html").getAttribute("lang"))?.split("-")[0], lang);
+  if (width === 1280) {
+    for (const w of [921,1024,1366,1440,1280]) {
+      await page.setViewportSize({width:w,height:768});
+      const [lines, bottom, overflow] = await page.evaluate(()=>{
+        const heading = document.querySelector("h1");
+        return [Math.round(heading.offsetHeight / parseFloat(getComputedStyle(heading).lineHeight)),
+          document.querySelector("#explore").getBoundingClientRect().bottom, document.body.scrollWidth-innerWidth];
+      });
+      assert.equal(lines,2,lang+" title at "+w);
+      assert.ok(bottom<=768 && overflow<=0,lang+" shot explorer at "+w);
+    }
+  }
   for (const [id,path] of [["keyframes","keyframes/"],["track","wide/?track=1"],
       ["link","wide/?find=geese"],["own","local/?portrait=1"]]) {
     const target = page.locator("#"+id);
