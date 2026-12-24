@@ -64,6 +64,8 @@ jobs:
         run: python scripts/verify_browser_sound.py
       - name: Recover a different horizontal crop on each shot in offline Chrome
         run: python scripts/field/check_portrait.py
+      - name: Track moving crops and reopen the project in offline Chrome
+        run: python scripts/field/check_motion.py
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size
@@ -98,3 +100,5 @@ jobs:
       - run: python demo/location_sound.py
       - run: npm run build -- --sound
       - run: python scripts/verify_browser_sound.py --require-aac
+      - name: Check moving crops with the Windows video decoder
+        run: python scripts/field/check_motion.py

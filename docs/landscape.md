@@ -157,6 +157,8 @@ python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache
 
 For a quick check without downloading footage, run `npm run build` and `python scripts/field/check_portrait.py` after installing the dependencies. This uses the five-shot road trip in the repository and checks crops, frame placements and both sides of every cut in the downloaded OTIO.
 
+For the moving case, run `python scripts/field/check_motion.py` after the same build. This creates two 48-frame shots from the bundled road-trip clips. Each shot pans in a different direction. The browser gets only the videos. The test checks the source and in point, every left-edge estimate within two pixels, the unchecked initial state, undo, and reopening the saved project with the files supplied in a different order.
+
 To check just the public app offline, download [the preview HTML](https://spikeyang1030-maker.github.io/spliceback/wide/) and pass its path to `node scripts/verify_wide.mjs` after installing the npm dependencies. The independent movie comparison additionally needs the regenerated sources and edit manifest.
 
 With MLT and its H.264 encoder installed, render the downloaded project beside the original takes.

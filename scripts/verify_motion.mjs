@@ -1,0 +1,95 @@
+// Run from check_motion.py. Only the videos are passed to the matcher.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
+
+const file = name => resolve(process.argv[2], name);
+const json = async path => JSON.parse(await readFile(path, "utf8"));
+const cuts = await json(file("cuts.json"));
+const sources = cuts.map(c => file(c.source)).reverse();
+const reference = file("moving.mp4");
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({ offline:true, locale:"en-US" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("request", r => { if (/^https?:/i.test(r.url())) errors.push(r.url()); });
+
+  async function save(name) {
+    await page.click("#saveSession");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#saveProgress")]);
+    await download.saveAs(file(name));
+    return json(file(name));
+  }
+
+  await page.goto(pathToFileURL(resolve("dist/SpliceBack.html")).href);
+  await page.waitForSelector('body[data-state="ready"]');
+  await page.click("#open");
+  await page.setInputFiles("#refFile", reference);
+  await page.setInputFiles("#srcFiles", sources);
+  await page.check("#portrait");
+  await page.click("#start");
+  await page.waitForSelector('body:is([data-state="ready"],[data-state="error"])');
+  assert.equal(await page.getAttribute("body","data-state"), "ready", await page.textContent("#error"));
+  const before = await save("before.json");
+  assert.equal(before.edit.reference.frameCount, cuts.at(-1).end);
+  assert.ok(before.edit.segments.length && before.edit.segments.every(s => s.match === null));
+
+  await page.click("#findMotion");
+  await page.waitForFunction(() => document.getElementById("fillBar").hidden);
+  assert.equal(await page.textContent("#fillError"), "");
+  const choices = page.locator("#fillList input");
+  assert.equal(await choices.count(), cuts.length, await page.textContent("#fillNote"));
+  assert.equal(await page.locator("#fillList input:checked").count(), 0);
+  assert.ok(await page.isDisabled("#fillApply"));
+  const preview = [];
+  for (let i=0; i<cuts.length; i++) {
+    await choices.nth(i).check();
+    const first = await page.innerText("#motionX");
+    await page.click("#motionLast");
+    await page.waitForSelector("#fillProbe:focus");
+    preview.push([first, await page.innerText("#motionX")]);
+  }
+  await page.click("#fillApply");
+  await page.waitForSelector("#playhead:focus");
+  await page.keyboard.press("Space");
+
+  const saved = await save("moving.spliceback.json");
+  assert.equal(saved.version, 4);
+  const {edit} = saved;
+  assert.equal(edit.segments.length, cuts.length);
+  let maxDx = 0;
+  for (const [i, {source, start, end, sourceStart, x, dx}] of cuts.entries()) {
+    const s = edit.segments[i];
+    assert.deepEqual([s.start,s.end,s.status], [start,end,"matched"]);
+    const m = s.match;
+    assert.equal(m.manual, true);
+    assert.equal(edit.sources.find(c => c.id === m.sourceId).name, source);
+    assert.equal(m.sourceStart, sourceStart);
+    assert.equal(m.cropPath.length, end-start);
+    assert.deepEqual(preview[i], [m.cropPath[0]+" px",m.cropPath.at(-1)+" px"]);
+    for (const [j,actual] of m.cropPath.entries()) {
+      const error = Math.abs(actual - (x + dx*j));
+      assert.ok(Number.isInteger(actual) && error <= 2, "Bad crop at frame "+(start+j)+": "+actual);
+      maxDx = Math.max(maxDx,error);
+    }
+  }
+  await page.click("#undo");
+  assert.deepEqual((await save("undo.json")).edit, before.edit);
+
+  await page.reload();
+  await page.waitForSelector('body[data-state="ready"]');
+  await page.click("#open");
+  await page.click("#resume");
+  await page.setInputFiles("#sessionFile", file("moving.spliceback.json"));
+  await page.waitForSelector("#mediaDrop");
+  await page.setInputFiles("#relinkMedia", [...sources, reference].reverse());
+  await page.click("#restore");
+  await page.waitForSelector("#projectFile", {state:"hidden"});
+  assert.deepEqual((await save("reopened.json")).edit, edit);
+  assert.deepEqual(errors, []);
+  console.log("Chrome", browser.version(), "verified", cuts.length, "moving shots,",
+    edit.reference.frameCount, "frames, max |dx|", maxDx, "px, undo and v4 reload.");
+} finally { await browser.close(); }
