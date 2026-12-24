@@ -108,8 +108,8 @@ def check_rotated(originals):
     check_export(output, CUTS, long_edit.SOURCE, 24, originals)
 
 
-def check(output, cuts, source, fps, count, offsets, widths):
-    # Retime consecutive demo frames for the 30 fps case. No interpolation or repeats.
+def check(output, cuts, source, fps, count, offsets, widths, *, local=False):
+    # Retime consecutive demo frames. No interpolation or repeats.
     for cut, offset in zip(cuts, offsets, strict=True):
         name = cut["source"]
         with av.open(ROOT / "demo" / name) as src:
@@ -120,9 +120,11 @@ def check(output, cuts, source, fps, count, offsets, widths):
         profile = (width, width * 16 // 9, portrait.PROFILE[2])
         frames = moving(output, cuts, source[1], fps)
         long_edit.encode(output / "moving.mp4", frames, profile, cuts[-1]["end"], fps=fps)
-        subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output, str(width)],
-                       check=True, cwd=ROOT, timeout=120)
-        if width == 1080:
+        command = ["node", ROOT / "scripts" / "verify_motion.mjs", output, str(width), f"--rate={fps}"]
+        if local:
+            command.extend(["--local", "--render"])
+        subprocess.run(command, check=True, cwd=ROOT, timeout=120)
+        if local or width == 1080:
             check_export(output, cuts, source, fps)
 
 
@@ -143,3 +145,6 @@ if __name__ == "__main__":
         else:
             check_rotated(Path(tmp))
             check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))
+            for fps in (Fraction(24000, 1001), 25, Fraction(30000, 1001)):
+                with TemporaryDirectory() as case:
+                    check(Path(case), CUTS, long_edit.SOURCE, fps, 144, (0, 0), (360,), local=True)

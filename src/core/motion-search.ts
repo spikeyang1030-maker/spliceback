@@ -11,6 +11,8 @@ export interface MotionPick {
 }
 
 const MAX_BYTES = 48 * 1024 * 1024;
+// Compare the shared presentation grid, never a rounded display rate.
+const MOTION_RATES = [24000/1001, 24, 25, 30000/1001, 30];
 export const MIN_RUN = 16;
 
 // A sharp jump can hide a cut between two recordings with the same
@@ -24,7 +26,7 @@ export function motionIssue(edit: Edit): "MOTION_LIMIT" | "MOTION_FORMAT" | null
   const {reference, sources} = edit;
   const {width, height, fps} = reference;
   if (!edit.portrait || !isPortrait(width, height) || ![360, 720, 1080].includes(width) ||
-      (fps !== 24 && fps !== 30) || !sources.length ||
+      !MOTION_RATES.includes(fps) || !sources.length ||
       sources.some(s => !isWide(s.width, s.height) || ![1280, 1920].includes(s.width) ||
         s.width !== sources[0].width || s.fps !== fps)) return "MOTION_FORMAT";
   const frames = sources.reduce((sum, s) => sum + s.frameCount, 0);

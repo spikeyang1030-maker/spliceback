@@ -10,7 +10,9 @@ const width = Number(process.argv[3] ?? 360);
 assert.ok([360,720,1080].includes(width));
 const local = process.argv.includes("--local");
 const hd = width !== 360;
-const fps = hd ? 30 : 24;
+const rate = process.argv.find(arg => arg.startsWith("--rate="))?.slice(7);
+const [num, den = 1] = rate ? rate.split("/").map(Number) : [hd ? 30 : 24];
+const fps = num / den;
 const json = async path => JSON.parse(await readFile(path, "utf8"));
 const cuts = await json(file("cuts.json"));
 const sources = cuts.map(c => file(c.source)).reverse();
@@ -47,7 +49,7 @@ try {
   assert.deepEqual(format(before.edit.reference), [width,width*16/9,fps,cuts.at(-1).end]);
   assert.equal(before.edit.sources.length, sources.length);
   for (const source of before.edit.sources) {
-    assert.deepEqual(format(source), hd ? [1920,1080,30,78] : [1280,720,24,144]);
+    assert.deepEqual(format(source), hd ? [1920,1080,fps,78] : [1280,720,fps,144]);
   }
   assert.ok(before.edit.segments.length && before.edit.segments.every(s => s.match === null));
 
@@ -109,6 +111,8 @@ try {
     await page.setInputFiles("#relinkMedia", [...sources, reference].reverse());
     await page.click("#restore");
     await page.waitForSelector("#projectFile", {state:"hidden"});
+    // Relinking closes the dialog before the worker has decoded the media.
+    await page.waitForSelector('body[data-state="ready"] #workspace');
   }
   await reopen("moving.spliceback.json");
   assert.deepEqual((await save("reopened.json")).edit, edit);
@@ -124,6 +128,7 @@ try {
   assert.equal(mlt.suggestedFilename(), "moving-portrait.mlt");
   await mlt.saveAs(file("portrait.mlt"));
   const project = await readFile(file("portrait.mlt"), "utf8");
+  assert.ok(project.includes(`frame_rate_num="${num}" frame_rate_den="${den}"`));
   assert.equal(project.match(/affineSizePosition/g)?.length, 1);
   assert.ok(!project.includes("moving.mp4"));
   if (width === 1080 || process.argv.includes("--render")) {

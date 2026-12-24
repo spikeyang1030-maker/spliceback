@@ -215,9 +215,19 @@ test("a 30 fps edit has 900 frames in 30 seconds and uses the same summary budge
   assert.equal(motionIssue({...hdEdit, reference: {...hdRef, frameCount: 901}}), "MOTION_LIMIT");
   assert.equal(motionIssue({...hdEdit, sources: [hdTake, {...source, id: "B", fps: 30}]}), "MOTION_FORMAT");
   assert.equal(motionIssue({...hdEdit, sources: [{...hdTake, fps: 24}]}), "MOTION_FORMAT");
-  for (const fps of [25, 30000 / 1001]) {
-    assert.equal(motionIssue({...hdEdit, reference: {...hdRef, fps}, sources: [{...hdTake, fps}]}), "MOTION_FORMAT");
+});
+
+test("moving crops keep the exact shared rate and stop at 30 seconds", () => {
+  const check = (fps:number, frameCount:number, takeRate = fps) => motionIssue({...hdEdit,
+    reference: {...hdRef, fps, frameCount}, sources: [{...hdTake, fps:takeRate, frameCount}]});
+  for (const [fps, count] of [[24000/1001,719], [24,720], [25,750], [30000/1001,899], [30,900]]) {
+    assert.equal(check(fps,count), null);
+    assert.equal(check(fps,count+1), "MOTION_LIMIT");
   }
+  assert.equal(check(24000/1001,96,24), "MOTION_FORMAT");
+  assert.equal(check(30,96,30000/1001), "MOTION_FORMAT");
+  for (const fps of [23.976, 29.97, 50, 60000/1001, 60])
+    assert.equal(check(fps,96), "MOTION_FORMAT");
 });
 
 test("the reader rejects mismatched file order, damaged edits and unsupported media", async () => {

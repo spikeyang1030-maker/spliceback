@@ -92,7 +92,7 @@ def encode(path, sequence, profile, expected, *, fps=FPS):
         stream.cctx.width, stream.cctx.height = width, height
         stream.cctx.pix_fmt = "yuv420p"
         stream.cctx.options = {
-            "crf": str(crf), "preset": "veryfast", "g": str(fps), "threads": "2",
+            "crf": str(crf), "preset": "veryfast", "g": str(round(fps)), "threads": "2",
         }
         count = 0
         for frame in sequence:

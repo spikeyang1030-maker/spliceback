@@ -47,8 +47,10 @@ For your own recordings, run the ordinary portrait search first. When unresolved
 | --- | --- |
 | Finished edit | 360 × 640, 720 × 1280 or 1080 × 1920, up to 30 seconds |
 | Original takes | All 1280 × 720 or all 1920 × 1080 |
-| Timing | One constant rate across every file, either 24 or 30 fps |
+| Timing | One constant rate across every file, 23.976 (24000/1001), 24, 25, 29.97 (30000/1001) or 30 fps |
 | Media | MP4, decoded as 8-bit I420 or NV12, square pixels, no mirroring |
+
+Keep the exact time base when exporting from a camera or editor. A 29.97 fps recording and a 30 fps export have different frame grids. At 30000/1001 fps, 899 frames fit in 30 seconds and 900 run slightly over. At 24000/1001 fps, the limit is 719 frames.
 
 **Shot on a phone?** Use the dimensions you see during playback. For example, a file stored as 640 × 360 with a 90° display rotation counts as 360 × 640. The edit and the takes may have different 0°, 90°, 180° or 270° display rotations. The tracker reads the original brightness plane in display order. The green box and saved crop positions use the displayed left edge. The files still need a constant frame rate.
 
