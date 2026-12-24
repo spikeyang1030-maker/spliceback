@@ -1,0 +1,55 @@
+/* Styles for the public example only. Keep the player and its controls intact. */
+html:lang(en) .cn, html:lang(zh) .en { display: none }
+body { padding: 0 clamp(14px, 4vw, 56px) }
+.sample {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(460px, 2.1fr);
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: clamp(32px, 5vw, 80px);
+  width: min(100%, 1280px);
+  min-width: 0;
+}
+.mast, .brand, .save, footer { display: flex; align-items: center }
+.mast, footer { grid-column: 1/-1; justify-content: space-between }
+.mast { min-height: 68px; border-bottom: 1px solid var(--line); margin-bottom: 28px }
+.sample a { color: inherit; text-decoration: none }
+.sample a:hover { text-decoration: underline; text-underline-offset: 4px }
+.brand { gap: 8px; font-size: 19px; font-weight: 720; letter-spacing: -.035em }
+.brand svg { width: 26px; fill: var(--lime); stroke: none }
+.code, footer a { padding: 12px 0; font-size: 14px }
+.intro, .actions { grid-column: 1; min-width: 0 }
+.intro h2 {
+  font: 700 clamp(32px, 3.5vw, 48px)/1.08 system-ui, "Microsoft YaHei", sans-serif;
+  letter-spacing: -.045em;
+  margin: 10px 0 16px;
+  text-wrap: balance;
+}
+.intro em { font-style: normal; color: var(--lime) }
+.sample p { color: #c4ccd1; margin: 0; line-height: 1.6 }
+.sample #app { grid-column: 2; grid-row: 2/4; width: 100%; align-self: center }
+.sample .save {
+  background: var(--lime);
+  color: #141d11;
+  justify-content: center;
+  padding: 14px;
+  gap: 18px;
+  border-radius: 9px;
+  margin: 22px 0 10px;
+  font-weight: 680;
+}
+.actions p { font-size: 14px; color: var(--muted) }
+.next { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 20px }
+.next strong { display: block; margin-bottom: 6px; font-size: 17px }
+.next a { display: inline-block; color: var(--lime); font-weight: 600; padding: 13px 16px 13px 0 }
+.next a:last-child { padding-right: 0 }
+footer { margin-top: 24px; border-top: 1px solid var(--line); color: var(--muted) }
+@media (max-width: 909px) {
+  .sample { display: block; max-width: 660px }
+  .mast { min-height: 52px; margin-bottom: 18px }
+  .intro h2 { font-size: clamp(24px, 6.6vw, 34px); margin: 0 0 8px }
+  .intro p { font-size: 14px }
+  .sample #app { margin-top: 12px }
+  .sample .save { margin-top: 15px }
+  .next { margin-top: 16px; padding-top: 15px }
+  footer { margin-top: 12px }
+}

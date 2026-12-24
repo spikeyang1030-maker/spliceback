@@ -12,7 +12,7 @@
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
-**[打开编辑器实际导出的互动对照 →](https://spikeyang1030-maker.github.io/spliceback/compare/#zh)** 拖动画面或跳到第 02 段。用自己的素材时，在当前网页版复核镜头，点「导出互动对照」→「生成本机预览」。离线 HTML 含裁掉的画面，分享前请检查完整横屏。此功能在 0.6.0 之后加入。[查看限制与复现步骤](docs/landscape.md#make-your-own-interactive-comparison)
+**[打开编辑器实际导出的互动对照 →](https://spikeyang1030-maker.github.io/spliceback/compare/#zh)** 从第 02 段开始拖动画面，也可以下载这份 HTML，断网逐帧对照。用自己的素材时，在当前网页版复核镜头，点「导出互动对照」→「生成本机预览」。离线 HTML 含裁掉的画面，分享前请检查完整横屏。此功能在 0.6.0 之后加入。[查看限制与复现步骤](docs/landscape.md#make-your-own-interactive-comparison)
 
 也可以[直接找回自己的横屏画面](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#zh)，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 

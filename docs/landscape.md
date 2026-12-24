@@ -36,9 +36,13 @@ To reproduce the [moving example](https://spikeyang1030-maker.github.io/spliceba
 node scripts/verify_comparison.mjs
 python scripts/verify_comparison.py .cache/wide-demo .cache/comparison/shot.html --shot 1
 python scripts/verify_comparison.py .cache/wide-demo .cache/comparison/edit.html
+node scripts/comparison_page.mjs
+node scripts/verify_comparison_page.mjs
 ```
 
 The browser downloads the second shot and the entire edit, checks cancellation, then reopens both files offline. The decoder checks all 63 and 240 frames against both source videos and their neighbors, along with the timing table and the single silent video track. For each shot it compares the portrait view to a fresh crop of the original as a negative control. This test uses one controlled edit.
+
+The last two commands build the [public example](https://spikeyang1030-maker.github.io/spliceback/compare/#en) in `dist/compare/` and test it on a loopback server. The web page opens on the second shot at frame 55. Its download is the [standalone file](https://spikeyang1030-maker.github.io/spliceback/compare/SpliceBack-comparison.html), unchanged from the editor. It starts on frame zero and includes no links to this site. Only use a trusted, reviewed demo export for the public page. The editor has no publish step.
 
 ## Try it in a minute
 
