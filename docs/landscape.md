@@ -46,7 +46,9 @@ For your own recordings, run the ordinary portrait search first. When unresolved
 | Finished edit | 360 × 640, 720 × 1280 or 1080 × 1920, up to 30 seconds |
 | Original takes | All 1280 × 720 or all 1920 × 1080 |
 | Timing | One constant rate across every file, either 24 or 30 fps |
-| Media | MP4, decoded as 8-bit I420 or NV12 without rotation or mirroring |
+| Media | MP4, decoded as 8-bit I420 or NV12, square pixels, no mirroring |
+
+**Shot on a phone?** Use the dimensions you see during playback. For example, a file stored as 640 × 360 with a 90° display rotation counts as 360 × 640. The edit and the takes may have different 0°, 90°, 180° or 270° display rotations. The tracker reads the original brightness plane in display order. The green box and saved crop positions use the displayed left edge. The files still need a constant frame rate.
 
 **What if the first pass found no useful timecodes?** [The tracker](../src/core/motion-search.ts) can start with 16 frames of hints for one recording and time offset. It can also [search the pictures directly](../src/core/motion-probes.ts). It compares every fourth frame of the edit with every source frame, allowing the crop to move. Two overlapping windows of six samples must agree on the same unique recording and offset. This second route needs at least 25 frames of evidence, up to 28 depending on alignment.
 
@@ -200,7 +202,7 @@ python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache
 
 For a quick check without downloading footage, run `npm run build` and `python scripts/field/check_portrait.py` after installing the dependencies. This uses the five-shot road trip in the repository and checks crops, frame placements and both sides of every cut in the downloaded OTIO.
 
-For the moving case, run `python scripts/field/check_motion.py` after the same build. This turns the bundled road-trip clips into two 48-frame shots moving in opposite directions. The 24 fps case uses a 360 × 640 edit. For the 30 fps cases the test enlarges and retimes consecutive source frames, then makes 720 × 1280 and 1080 × 1920 edits. The browser gets only the videos. The test checks the source, in point, left edge within two pixels, unchecked initial state, undo and reopening with the files supplied in a different order. For the largest edit it also decodes the full-width export and compares a grid of brightness values with the originals on every frame.
+For the moving case, run `python scripts/field/check_motion.py` after the same build. This turns the bundled road-trip clips into two 48-frame shots moving in opposite directions. The 24 fps case uses a 360 × 640 edit. For the 30 fps cases the test enlarges and retimes consecutive source frames, then makes 720 × 1280 and 1080 × 1920 edits. The browser gets only the videos. The test checks the source, in point, left edge within two pixels, unchecked initial state, undo and reopening with the files supplied in a different order. A second 24 fps run stores the edit and one take sideways with opposite display rotations. For this run and the largest edit, the test decodes every frame of the full-width MP4 and compares a grid of brightness values with the upright originals. This also tests the cut from a rotated take to an upright one.
 
 To repeat the [five-shot experiment](#a-harder-1080p-test), run `python scripts/field/measure_tracking.py` after the recordings from `long_edit.py` are cached. It uses the full-resolution forest, ocean and takeoff recordings. Chrome runs offline with all three takes, with the ocean file missing and with a second version of the forest recording. Look in the printed output directory for the input videos, the expected path in `truth.json` and one `*-scores.json` per run with a result for each frame.
 

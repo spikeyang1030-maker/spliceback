@@ -1,14 +1,26 @@
-import { BlobSource, Input, MP4, VideoSampleSink } from "mediabunny";
+import { BlobSource, Input, MP4, VideoSampleSink, type Rotation } from "mediabunny";
 import { motionGrid, type MotionGrid } from "./core/motion-grid.ts";
 import { motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
 import { nameKey, validName } from "./core/session.ts";
 import { frameRates, MAX_SOURCES, validateEdit } from "./core/timing.ts";
 import type { Clip, Edit } from "./core/types.ts";
 
+// Coordinates in the editor always refer to the picture as displayed.
+// Walk the coded Y plane in display order without allocating a rotated copy.
+function displayPlane({offset,stride}: PlaneLayout, width: number, height: number, rotation: Rotation) {
+  const right = width - 1, bottom = (height - 1) * stride;
+  switch (rotation) {
+    case 0: return {origin:offset, dx:1, dy:stride};
+    case 90: return {origin:offset + bottom, dx:-stride, dy:1};
+    case 180: return {origin:offset + bottom + right, dx:-1, dy:-stride};
+    case 270: return {origin:offset + right, dx:stride, dy:-1};
+  }
+}
+
 /** Integrate the Y plane into equal-height bands. Measure overlaps in
  * fractions of a pixel to avoid rounding rows at band boundaries.
  * Interpolate pixel centres horizontally onto the common search grid. */
-function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, columns: number, grid: MotionGrid,
+function summarize(bytes: Uint8Array, plane: ReturnType<typeof displayPlane>, height: number, columns: number, grid: MotionGrid,
                    fullRange: boolean, sums: Int32Array) {
   const {rows,bands} = grid;
   const width = sums.length, out = new Uint8Array(rows * columns);
@@ -22,8 +34,8 @@ function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, column
     sums.fill(0);
     for (let y = Math.floor(top / units); y * units < bottom; y++) {
       const weight = Math.min(bottom, (y+1) * units) - Math.max(top, y * units);
-      const start = plane.offset + plane.stride * y;
-      for (let x = 0; x < width; x++) sums[x] += weight * bytes[start+x];
+      const start = plane.origin + plane.dy * y;
+      for (let x = 0; x < width; x++) sums[x] += weight * bytes[start + plane.dx*x];
     }
     for (let x = 0; x < columns; x++) {
       let value: number;
@@ -56,17 +68,20 @@ async function read(file: File, clip: Clip, columns: number, grid: MotionGrid, p
         // Never allocate a summary beyond this clip's share of the budget.
         if (frames.length >= frameCount) throw new Error("DATA");
         const rect = sample.visibleRect;
-        if (sample.rotation || sample.flip || sample.displayWidth !== width || sample.displayHeight !== height ||
-            sample.codedWidth !== width || sample.codedHeight !== height ||
-            rect.left || rect.top || rect.width !== width || rect.height !== height ||
+        const {rotation, codedWidth, codedHeight} = sample;
+        const sideways = rotation === 90 || rotation === 270;
+        if (sample.flip || sample.displayWidth !== width || sample.displayHeight !== height ||
+            codedWidth !== (sideways ? height : width) || codedHeight !== (sideways ? width : height) ||
+            rect.left || rect.top || rect.width !== codedWidth || rect.height !== codedHeight ||
             (sample.format !== "I420" && sample.format !== "NV12")) throw new Error("MOTION_FORMAT");
         const size = sample.allocationSize();
         if (size > 2 * width * height) throw new Error("MOTION_FORMAT");
         if (size > bytes.length) bytes = new Uint8Array(size);
         const [plane] = await sample.copyTo(bytes);
-        if (!plane || plane.stride < width || plane.offset < 0 ||
-            plane.offset + plane.stride * (height - 1) + width > size) throw new Error("MOTION_FORMAT");
-        frames.push(summarize(bytes, plane, height, columns, grid, !!sample.colorSpace.fullRange, sums));
+        if (!plane || plane.stride < codedWidth || plane.offset < 0 ||
+            plane.offset + plane.stride * (codedHeight - 1) + codedWidth > size) throw new Error("MOTION_FORMAT");
+        const layout = displayPlane(plane, codedWidth, codedHeight, rotation);
+        frames.push(summarize(bytes, layout, height, columns, grid, !!sample.colorSpace.fullRange, sums));
         times.push(sample.timestamp);
         if (frames.length % 24 === 0) progress(frames.length);
       } finally { sample.close(); }

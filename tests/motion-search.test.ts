@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BufferTarget, CustomVideoDecoder, EncodedPacket, EncodedVideoPacketSource,
-  Mp4OutputFormat, Output, registerDecoder, VideoSample,
+  Mp4OutputFormat, Output, registerDecoder, VideoSample, type Rotation,
 } from "mediabunny";
 import { motionIssue, searchMotion } from "../src/core/motion-search.ts";
 import type { Clip, Edit, Segment } from "../src/core/types.ts";
@@ -239,7 +239,9 @@ class TestDecoder extends CustomVideoDecoder {
   close() {}
   flush() {}
   decode(packet: EncodedPacket) {
-    const width = this.config.codedWidth!, height = this.config.codedHeight!;
+    const codedWidth = this.config.codedWidth!, codedHeight = this.config.codedHeight!;
+    const turns = packet.data[7];
+    const width = turns % 2 ? codedHeight : codedWidth, height = turns % 2 ? codedWidth : codedHeight;
     const portrait = width < height, i = packet.data[4], bad = !!packet.data[5];
     const bytes = new Uint8Array(width * height * (bad ? 4 : 1.5));
     const rows = portrait ? (width === 360 ? ref[i] : edge[i]) : frames[i];
@@ -256,23 +258,34 @@ class TestDecoder extends CustomVideoDecoder {
       const stop = Math.round((row+1) * height / 18);
       for (let y = Math.round(row * height / 18); y < stop; y++) bytes.set(scan, y * width);
     }
-    this.onSample(new VideoSample(bytes, {
-      codedWidth: width, codedHeight: height, format: bad ? "RGBA" : portrait ? "I420" : "NV12",
+    // Store the upright fixture sideways. The MP4 track carries the
+    // corresponding clockwise display rotation.
+    let coded = bytes;
+    for (let turn = 0, w = width, h = height; turn < turns; turn++, [w,h] = [h,w]) {
+      const next = new Uint8Array(coded.length);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) next[(w-1-x)*h+y] = coded[y*w+x];
+      }
+      coded = next;
+    }
+    this.onSample(new VideoSample(coded, {
+      codedWidth, codedHeight, format: bad ? "RGBA" : portrait ? "I420" : "NV12",
       colorSpace: {fullRange: !portrait}, timestamp: packet.timestamp, duration: packet.duration,
     }));
   }
 }
 registerDecoder(TestDecoder);
 
-async function movie({width, height, frameCount, fps, name}: Clip, bad = false, native = false) {
+async function movie({width, height, frameCount, fps, name}: Clip, bad = false, native = false, rotation:Rotation = 0) {
   const target = new BufferTarget();
   const output = new Output({format: new Mp4OutputFormat(), target});
   const track = new EncodedVideoPacketSource("vp9");
-  output.addVideoTrack(track);
+  output.addVideoTrack(track, {rotation});
   await output.start();
+  if (rotation % 180) [width, height] = [height, width];
   const decoderConfig = {codec: "vp09.00.31.08", codedWidth: width, codedHeight: height};
   for (let i = 0; i < frameCount; i++) {
-    const data = Uint8Array.of(0x82, 0x49, 0x83, 0x42, i, Number(bad), Number(native));
+    const data = Uint8Array.of(0x82, 0x49, 0x83, 0x42, i, Number(bad), Number(native), rotation/90);
     await track.add(new EncodedPacket(data, "key", i / fps, 1 / fps), {decoderConfig});
   }
   await output.finalize();
@@ -286,6 +299,17 @@ test("read both YUV layouts, normalize luma and verify the actual MP4 time grid 
   await assert.rejects(read(await movie({...reference, fps: 30})), /^Error: MOTION_FORMAT$/);
   await assert.rejects(read(await movie({...reference, frameCount: length - 1})), /^Error: DATA$/);
   await assert.rejects(read(await movie(reference, true)), /^Error: MOTION_FORMAT$/);
+});
+
+test("quarter turns in MP4 metadata preserve the displayed crop and frame numbers", async () => {
+  const upright = await movie(source);
+  for (const angle of [90, 180, 270] as const) {
+    const file = await movie(reference, false, false, angle);
+    assert.deepEqual(await movingFrames(edit, file, [upright], () => {}), expected);
+  }
+  const original = await movie(source, false, false, 90);
+  const cut = await movie(reference, false, false, 270);
+  assert.deepEqual(await movingFrames(edit, cut, [original], () => {}), expected);
 });
 
 const edge = crop(frames, i => 876 - 3*i);

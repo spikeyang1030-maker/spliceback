@@ -15,7 +15,7 @@ interface Shot {
   file: File;
   sourceStart: number;
   length: number;
-  roughSize?: {width: number; height: number};
+  wideSize?: {width: number; height: number};
 }
 
 function plan(edit: Edit, files: readonly File[], rough: boolean) {
@@ -44,8 +44,11 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
     if (previous?.clip.id === sourceId && previous.sourceStart + previous.length === sourceStart) {
       previous.length += end - start; // No new seek for adjacent pieces of one take.
     } else {
-      shots.push({...byId.get(sourceId)!, sourceStart, length:end - start,
-        roughSize: wide ?? undefined});
+      const input = byId.get(sourceId)!;
+      // A rotated take can decode through RGB. Give every landscape shot
+      // the same output range, even after the final gap has been linked.
+      shots.push({...input, sourceStart, length:end - start,
+        wideSize: wide ?? (edit.portrait ? input.clip : undefined)});
     }
   }
   const {fps, frameCount} = reference;
@@ -56,7 +59,7 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
 class SourceError extends Error {}
 
 /** The caller borrows one frame until it asks for the next, or closes the iterator. */
-async function* decodeRange({clip, file, sourceStart, length, roughSize}: Shot, signal: AbortSignal, retry = false) {
+async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, signal: AbortSignal, retry = false) {
   signal.throwIfAborted();
   const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
   const dispose = () => input.dispose();
@@ -91,9 +94,9 @@ async function* decodeRange({clip, file, sourceStart, length, roughSize}: Shot, 
           throw new SourceError("RENDER_SIZE");
         }
         const transform = sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height;
-        if (roughSize && (clip.width!==roughSize.width || clip.height!==roughSize.height ||
+        if (wideSize && (clip.width!==wideSize.width || clip.height!==wideSize.height ||
             transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709")) {
-          const {width,height}=roughSize;
+          const {width,height}=wideSize;
           const drawWidth = clip.height===height && clip.width===width ? width :
             Math.max(4,4*Math.round(height*clip.width/clip.height/4));
           if (!context) {

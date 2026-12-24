@@ -119,14 +119,16 @@ try {
   const project = await readFile(file("portrait.mlt"), "utf8");
   assert.equal(project.match(/affineSizePosition/g)?.length, 1);
   assert.ok(!project.includes("moving.mp4"));
-  if (width === 1080) {
+  if (width === 1080 || process.argv.includes("--render")) {
     await page.click("#goCut");
     await page.click("#render");
     await page.waitForSelector("#download:visible, #limit:visible", {timeout:60000});
     assert.ok(await page.isVisible("#download"), await page.textContent("#limit"));
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
     await download.saveAs(file("wide.mp4"));
+  }
 
+  if (width === 1080) {
     // A v3 project can have all the right links but a single position per shot.
     // Upgrade one overlay, check Undo restores v3, then reopen the upgrade.
     const fixed = structuredClone(saved);

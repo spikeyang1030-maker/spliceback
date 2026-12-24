@@ -1,5 +1,6 @@
 """Exercise moving crops in offline Chrome using two silent road-trip clips."""
 import argparse
+from fractions import Fraction
 from itertools import islice
 from pathlib import Path
 import shutil
@@ -43,7 +44,7 @@ def moving(output, cuts, height, fps):
             yield graph.pull()
 
 
-def check_export(output, cuts, profile, fps):
+def check_export(output, cuts, profile, fps, originals=None):
     # Check the re-opened project's MP4 against the full-width originals,
     # including pixels outside the portrait crop, on a sparse luma grid.
     movie = output / "wide.mp4"
@@ -54,13 +55,57 @@ def check_export(output, cuts, profile, fps):
         y = np.frombuffer(plane, dtype=np.uint8).reshape(-1, plane.line_size)
         return y[:frame.height:8, :frame.width:8].astype(np.int16)
 
-    expected = long_edit.assemble(output, cuts, fps=fps)
+    expected = long_edit.assemble(originals or output, cuts, fps=fps)
     with av.open(movie) as src:
         errors = [float(np.abs(grid(a) - grid(b)).mean())
                   for a, b in zip(expected, src.decode(video=0), strict=True)]
     if max(errors) > 12:
         raise ValueError(f"Unexpected landscape content at frame {np.argmax(errors)}")
     print(f"{len(errors)} exported frames, worst mean luminance error {max(errors):.2f} / 255")
+
+
+def turn_video(source, destination, clockwise):
+    """Store a sideways copy with a display matrix that restores the original view."""
+    with av.open(source) as src, av.open(destination, "w") as dst:
+        track = src.streams.video[0]
+        fps = track.average_rate
+        stream = dst.add_stream("libx264", rate=fps)
+        stream.cctx.width, stream.cctx.height = track.cctx.height, track.cctx.width
+        stream.cctx.pix_fmt = "yuv420p"
+        stream.cctx.options = {"crf": "17", "preset": "veryfast", "threads": "2"}
+        # FFmpeg's display angle is counterclockwise.
+        stream.set_display_rotation(90 if clockwise else -90)
+        graph = av.filter.Graph()
+        for i, frame in enumerate(src.decode(track)):
+            if i == 0:
+                graph.link_nodes(graph.add_buffer(template=frame),
+                                 graph.add("transpose", "clock" if clockwise else "cclock"),
+                                 graph.add("buffersink"))
+                graph.configure()
+            graph.push(frame)
+            turned = graph.pull()
+            turned.pts, turned.time_base = i, Fraction(1, fps)
+            dst.mux(stream.encode(turned))
+        dst.mux(stream.encode())
+    with av.open(destination) as src:
+        if next(src.decode(video=0)).rotation != (90 if clockwise else -90):
+            raise ValueError("Missing display rotation")
+
+
+def check_rotated(originals):
+    # The edit and one take are physically stored in opposite orientations.
+    # Keep the upright originals to score the exported MP4 independently.
+    output = originals / "rotated"
+    output.mkdir()
+    first, second = (cut["source"] for cut in CUTS)
+    for name in ["cuts.json", second]:
+        shutil.copyfile(originals / name, output / name)
+    turn_video(originals / "moving.mp4", output / "moving.mp4", clockwise=True)
+    turn_video(originals / first, output / first, clockwise=False)
+    print("Testing rotated MP4 tracks", flush=True)
+    subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output, "360", "--render"],
+                   check=True, cwd=ROOT, timeout=120)
+    check_export(output, CUTS, long_edit.SOURCE, 24, originals)
 
 
 def check(output, cuts, source, fps, count, offsets, widths):
@@ -96,4 +141,5 @@ if __name__ == "__main__":
                 for name in ("portrait.mlt", "mesa.mp4", "alpine.mp4"):
                     archive.write(Path(tmp) / name, name)
         else:
+            check_rotated(Path(tmp))
             check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))
