@@ -9,7 +9,7 @@ import { takePcm } from "./take-pcm.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { comparisonPlan } from "./core/comparison.ts";
-import { cropWidth } from "./core/portrait-geometry.ts";
+import { cropWidth, isUhd } from "./core/portrait-geometry.ts";
 import { validateEdit } from "./core/timing.ts";
 import type { Clip, Edit, Segment } from "./core/types.ts";
 
@@ -98,7 +98,7 @@ async function planColor(shots: Shot[], signal: AbortSignal, composition?: Compo
       input.dispose();
     }
   }
-  if (composition && profiles.has(null)) throw new SourceError("RENDER_COLOR");
+  if ((composition || inputs.some(s => isUhd(s.clip))) && profiles.has(null)) throw new SourceError("RENDER_COLOR");
   const normalize = !profiles.has(null) && (profiles.size > 1 || transform);
   for (const shot of inputs) {
     shot.assume601 = untagged.has(shot.file);

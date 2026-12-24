@@ -1,3 +1,4 @@
+import { isUhd } from "../core/portrait-geometry.ts";
 import { originalSizePlan } from "../core/export.ts";
 import { hasSample, wideExercise, clockExercise, reopenSample, sampleMedia } from "../sample.ts";
 import { bindSave } from "../save-project.ts";
@@ -100,7 +101,11 @@ function draw(edge:"in"|"out"="in") {
   else if (!SOUND_DEMO) write("headline",t("Lost the project? Extend the shot.","工程丢了，镜头还能加长吗？"));
   // The second horn and its reflection must still be inside the shot.
   const hearAgain=sample && SOUND_DEMO && source.name==="moonrise.mp4" && start===14 && end>=51;
-  write("tagline",fallback ? portraitWarning() : original.portrait && mp4Limit(edit) ?
+  const limit=mp4Limit(edit);
+  write("tagline",fallback ? portraitWarning() :
+    !limit && isUhd(source) ? t("4K MP4 · 3840 × 2160. Up to 30 seconds at 30 fps. If encoding fails, choose Get project.",
+      "4K 横屏 MP4 · 3840 × 2160，最长 30 秒，最高 30 fps。若浏览器无法编码，可点「导出剪辑工程」。") :
+    original.portrait && limit ?
     t("Choose Get project to keep editing at the original size in Shotcut.","点「导出剪辑工程」，按原片尺寸在 Shotcut 中继续剪辑。") :
     original.portrait ? t("Check the wide shots, then render an MP4. Trimming is optional.",
     "核对每个横屏镜头后，可以直接生成 MP4，也可以先调整镜头时长。") : hearAgain?t("Replay with the speaker on. Choose MP4 with take audio to keep both honks.",

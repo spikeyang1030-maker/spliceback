@@ -10,7 +10,9 @@ const file = name => resolve(process.argv[2], name);
 const width = Number(process.argv[3] ?? 360);
 assert.ok([360,720,1080].includes(width));
 const local = process.argv.includes("--local");
-const hd = width !== 360;
+const uhd = process.argv.includes("--uhd");
+const hd = width !== 360 || uhd;
+const sourceWidth = uhd ? 3840 : hd ? 1920 : 1280;
 const rate = process.argv.find(arg => arg.startsWith("--rate="))?.slice(7);
 const [num, den = 1] = rate ? rate.split("/").map(Number) : [hd ? 30 : 24];
 const fps = num / den;
@@ -18,7 +20,7 @@ const json = async path => JSON.parse(await readFile(path, "utf8"));
 const cuts = await json(file("cuts.json"));
 const sources = cuts.map(c => file(c.source)).reverse();
 const reference = file("moving.mp4");
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: process.env.TEST_BROWSER || "chrome" });
 try {
   const page = await browser.newPage({ offline:true, locale:"en-US" });
   const errors = [];
@@ -50,7 +52,7 @@ try {
   assert.deepEqual(format(before.edit.reference), [width,width*16/9,fps,cuts.at(-1).end]);
   assert.equal(before.edit.sources.length, sources.length);
   for (const source of before.edit.sources) {
-    assert.deepEqual(format(source), hd ? [1920,1080,fps,78] : [1280,720,fps,144]);
+    assert.deepEqual(format(source), [sourceWidth,sourceWidth*9/16,fps,hd ? 78 : 144]);
   }
   assert.ok(before.edit.segments.length && before.edit.segments.every(s => s.match === null));
 
@@ -99,6 +101,7 @@ try {
       maxX = Math.max(maxX,actual);
     }
   }
+  if (uhd) assert.ok(maxX >= 2624, "Follow the crop to the far edge of the UHD take");
   if (hd) assert.ok(maxX > 876, "HD crop path must extend beyond the old 1280px travel range");
   await page.click("#undo");
   assert.deepEqual((await save("undo.json")).edit, before.edit);
@@ -132,7 +135,7 @@ try {
   assert.ok(project.includes(`frame_rate_num="${num}" frame_rate_den="${den}"`));
   assert.equal(project.match(/affineSizePosition/g)?.length, 1);
   assert.ok(!project.includes("moving.mp4"));
-  if (local && (rate === undefined || num === 30000)) {
+  if (local && (uhd || rate === undefined || num === 30000)) {
     // Cover the rotated files and a fractional clock in the offline build.
     // Reopening the HTML must never need the local project or the app.
     await page.fill("#playhead","55");
@@ -149,7 +152,7 @@ try {
     await preview.waitForSelector("#picture[data-frame='0']");
     const timing = JSON.parse(await preview.textContent("#timing"));
     const path = edit.segments[1].match.cropPath;
-    assert.deepEqual(timing,{cuts:[0],fps,zh:false,offsets:path.map(x=>Math.round(x/2))});
+    assert.deepEqual(timing,{cuts:[0],fps,zh:false,offsets:path.map(x=>Math.round(640*x/sourceWidth))});
     await preview.fill("#seek",String(path.length-1));
     await checkStill(preview,47);
     await preview.fill("#seek","0");
@@ -163,7 +166,7 @@ try {
     await page.waitForSelector("#panSave:visible",{timeout:60000});
     await page.waitForFunction(()=>document.querySelector("#panMovie").readyState>=2);
     assert.deepEqual(await page.locator("#panMovie").evaluate((v,rate)=>
-      [v.videoWidth,v.videoHeight,Math.round(v.duration*rate)],fps),[360,640,48]);
+      [v.videoWidth,v.videoHeight,Math.round(v.duration*rate)],fps),[width,width*16/9,48]);
     const [rendered] = await Promise.all([page.waitForEvent("download"),page.click("#panSave")]);
     await rendered.saveAs(file("reframed.mp4"));
     await page.locator("#reframe .close").click();
@@ -171,9 +174,13 @@ try {
   }
   if (width === 1080 || process.argv.includes("--render")) {
     await page.click("#goCut");
+    await page.waitForSelector("#render");
+    if (uhd) assert.match(await page.innerText("#tagline"), /3840 × 2160/);
+    assert.ok(await page.isEnabled("#render"),await page.textContent("#limit"));
     await page.click("#render");
     await page.waitForSelector("#download:visible, #limit:visible", {timeout:60000});
     assert.ok(await page.isVisible("#download"), await page.textContent("#limit"));
+    assert.ok((await page.innerText("#movie")).startsWith(sourceWidth+" × "+(sourceWidth*9/16)));
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
     await download.saveAs(file("wide.mp4"));
   }
@@ -211,7 +218,7 @@ try {
     assert.deepEqual((await save("reviewed.json")).edit, expected);
   }
   assert.deepEqual(errors, []);
-  console.log("Chrome", browser.version(), "verified", width+"x"+edit.reference.height, fps+" fps,",
+  console.log(process.env.TEST_BROWSER || "chrome", browser.version(), "verified", width+"x"+edit.reference.height, fps+" fps,",
     cuts.length, "moving shots,", edit.reference.frameCount, "frames, max x", maxX,
     "px, max |dx|", maxDx, "px, undo and v4 reload.");
 } finally { await browser.close(); }

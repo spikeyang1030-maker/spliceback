@@ -28,7 +28,7 @@ Use the [current editor](https://spikeyang1030-maker.github.io/spliceback/local/
 
 **Check what you are sharing.** A recipient can extract both views, including anything hidden by a crop, blur or overlay in the portrait edit. The file embeds the selected interval as a new silent video. It includes the frame rate, crop positions, relative cut points and initial language. Source filenames, project JSON and audio stay out of the player. Images can still identify people and places.
 
-The export uses the original review timing. Trimming in the other pane does not change this interval. Select up to 30 seconds at up to 60 fps. Each used picture must be 1080p or smaller by area. Use a full-height 9:16 crop of a 16:9 original, supported SDR colour and a browser with H.264 encoding. The output pairs both views at 360 pixels high in one video track. The vertical view comes from the actual finished edit. Each crop position is rounded to the nearest pixel at preview size.
+The export uses the original review timing. Trimming in the other pane does not change this interval. Select up to 30 seconds at up to 60 fps. Use a finished edit no larger than 1080p by area and 16:9 takes up to 1080p or at 3840 × 2160. Use a full-height 9:16 crop of a 16:9 original, supported SDR colour and a browser with H.264 encoding. The output pairs both views at 360 pixels high in one video track. The vertical view comes from the actual finished edit. Each crop position is rounded to the nearest pixel at preview size.
 
 To reproduce the [moving example](https://spikeyang1030-maker.github.io/spliceback/compare/#en), first build the Wide edition with the moving fixture as described below. Run these checks in the project root.
 
@@ -72,7 +72,7 @@ For your own recordings, run the ordinary portrait search first. When unresolved
 | Input for moving crops | Requirements |
 | --- | --- |
 | Finished edit | 360 × 640, 720 × 1280 or 1080 × 1920, up to 30 seconds |
-| Original takes | All 1280 × 720 or all 1920 × 1080 |
+| Original takes | One size throughout, 1280 × 720, 1920 × 1080 or 3840 × 2160 |
 | Timing | One constant rate across every file, 23.976 (24000/1001), 24, 25, 29.97 (30000/1001) or 30 fps |
 | Media | MP4, decoded as 8-bit I420 or NV12, square pixels, no mirroring |
 
@@ -84,11 +84,28 @@ Keep the exact time base when exporting from a camera or editor. A 29.97 fps rec
 
 Before proposing a range, the tracker rechecks the crop at every possible integer column and compares adjacent source times with their own crop positions. A jump larger than one eighth of the crop width triggers separate checks on either side. A second pass looks for competing explanations, including translated copies in other recordings or elsewhere in the same take. It screens candidates using sparse samples, so it can miss a rival. Short shots, repeated patterns, skipped frames and camera pans remain difficult. Check the green box at both cuts before linking.
 
-The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30 fps, that leaves 1,900 source frames across **all** takes, just over a minute. Decoding, the editor and a temporary table of sample comparisons (about 835 KiB in this case) need additional memory. Each [source profile](../src/core/motion-grid.ts) keeps all horizontal columns. A 720p recording uses 18 bands and a 404-pixel crop. A 1080p recording uses the middle third of each of 12 bands and a 606-pixel crop. Its left edge can move from 0 to 1,314 source pixels. The wide MP4 uses the original resolution.
+The tracker keeps up to 48 MiB of brightness samples across the edit and **all** takes. Each [profile](../src/core/motion-grid.ts) keeps every source column. The last column below assumes a 30-second edit at 30 fps. Shorter edits leave more room for the originals. Decoded pictures, the editor and temporary search tables need additional memory.
+
+| Take | Vertical samples | Crop width | Left edge in source pixels | Total source frames at that limit |
+| --- | --- | ---: | ---: | ---: |
+| 1280 × 720 | 18 full bands | 404 | 0–876 | 1,900 |
+| 1920 × 1080 | Middle third of 12 bands | 606 | 0–1,314 | 1,900 |
+| 3840 × 2160 | Middle fifth of 10 bands | 1,214 | 0–2,626 | 1,026 |
 
 The demo uses [four controlled moving crops](../scripts/field/wide_demo.py) on real footage. On our desktop Chrome run, the fixed search left all 240 frames unresolved. After checking and linking the four proposed ranges, the saved project matched every source frame and every integer crop position. An [independent decode](../scripts/verify_portrait.py) of the full-width MP4 found every picture closer to its expected source frame than to either neighbor. These measurements describe this ten-second example only.
 
-### Can two recordings explain the same view?
+## Work with 4K originals
+
+Open the [current preview](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) in desktop Chrome or Edge. Choose the finished portrait edit and your **3840 × 2160** landscape recordings. Start with a short, constant-rate SDR clip. Use **Track moving crops** after the fixed search. Scrub the proposed cuts, then link the ones you trust.
+
+- **Make wide MP4** keeps the full 3840 × 2160 picture when all shots are linked. The browser re-encodes it in H.264. Keep the cut within 30 seconds and 30 fps. If the browser cannot encode UHD or the cut is longer, choose the original-size Shotcut project. A partial rough cut with portrait inserts still has a 1080p MP4 limit.
+- **Reframe** crops directly from the original and exports at the portrait edit size, up to 1080 × 1920. **Export comparison** makes an interactive 842 × 360 preview. Neither changes your reviewed path.
+
+The UHD test in [check_motion.py](../scripts/field/check_motion.py) enlarges two bundled recordings before cutting 96 frames at 30 fps. One crop starts at the far left and the other at the far right. The test reopens the review and checks the full-width movie, both sides of the comparison and a new portrait crop outside the first framing. This controlled example tests coordinates and timing. Stabilisation, zoom and HDR are outside this test.
+
+A [second test](../scripts/field/measure_uhd.py) tiles four 1920 × 1080 recordings into each of two 3840 × 2160 files. It preserves each column without enlarging the pictures. The first crop crosses the vertical seam. The second starts at the rightmost possible column. After linking both suggestions in desktop Chrome 159, all 96 source frames and left edges matched the programmed edit. The largest per-frame mean absolute luma error in the wide MP4 was 2.35 out of 255 on an eight-pixel sampling grid. These are controlled composites. Test your camera files before relying on the result.
+
+## Can two recordings explain the same view?
 
 A second copy of a take can start later or place the visible strip a few pixels to one side. In a [35-frame test](../tests/motion-search.test.ts), a copy shifted by two pixels fell between the positions used for coarse search. The tracker used to suggest the first take even though both contained the whole crop.
 
@@ -109,7 +126,7 @@ These comparisons use vertically averaged rows and omit four columns at each cro
 
 **Export before closing.** New positions exist only while this dialog is open. Closing it leaves the saved review, the original crop, the comparison and any separate trim session unchanged. Between keys the camera moves linearly, rounded to the nearest source pixel. It holds still outside the keyed interval. Motion stops at each cut.
 
-The export uses the review timing and the original takes. It can expose details hidden by the original framing, blur, titles or captions. Inspect the new view before sharing it. The result has no audio, subtitles or effects from the reference. It requires linked 16:9 sources, a full-height 9:16 crop, supported SDR colour, dimensions of at most 1080p by area, an even portrait output size, and at most 30 seconds at up to 60 fps per export. [Moving-crop recovery](#follow-a-moving-crop) has narrower input limits.
+The export uses the review timing and the original takes. It can expose details hidden by the original framing, blur, titles or captions. Inspect the new view before sharing it. The result has no audio, subtitles or effects from the reference. It requires linked 16:9 sources, a full-height 9:16 crop, supported SDR colour, takes up to 1080p or at 3840 × 2160, an even portrait output size up to 1080p by area, and at most 30 seconds at up to 60 fps per export. [Moving-crop recovery](#follow-a-moving-crop) has narrower input limits.
 
 ### Check the exported pixels
 
@@ -160,7 +177,7 @@ For the last run we cropped 128 columns from the left of the forest recording, p
 A shot can remain unresolved. You can assign a source and in point yourself or retain the finished shot on the review timeline. A retained portrait shot has no recoverable sides. A complete wide cut needs **every** shot linked to takes of one pixel size. A [rough cut](#missing-a-take-export-a-wide-rough-cut) can keep the remaining shots vertical.
 
 - **Export timeline** on the review page keeps the recovered timing. Choose MLT or XML and explicitly select **Make a 16:9 project at original size**. The default sequence size is the portrait export's size. Ordinary MLT and XML omit framing filters. OTIO and CSV report the links. Unresolved ranges still refer to the finished file.
-- **Make wide MP4** or **Trim shots** opens the recut page. Its MP4 and Shotcut ZIP include the new trims. Mixed-size takes disable MP4 and the ZIP warns that the project stays in 9:16. MP4 also needs even dimensions, at most 1920 × 1080 pixels in area, 60 fps, 7,200 frames and 120 seconds. Use the project for longer edits.
+- **Make wide MP4** or **Trim shots** opens the recut page. Its MP4 and Shotcut ZIP include the new trims. Mixed-size takes disable MP4 and the ZIP warns that the project stays in 9:16. At [3840 × 2160](#work-with-4k-originals), the MP4 limit is 30 seconds at up to 30 fps. For other sizes, MP4 needs even dimensions, at most 1920 × 1080 pixels in area, 60 fps, 7,200 frames and 120 seconds. Use the project for longer edits.
 - MP4 is silent by default. The [take audio option](cut.md) needs compatible synchronized audio on every used take and an AAC encoder. The four-shot example is silent.
 
 ## Missing a take? Export a wide rough cut
@@ -268,6 +285,8 @@ python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache
 For a quick check without downloading footage, run `npm run build` and `python scripts/field/check_portrait.py` after installing the dependencies. This uses the five-shot road trip in the repository and checks crops, frame placements and both sides of every cut in the downloaded OTIO.
 
 For the moving case, run `python scripts/field/check_motion.py` after the same build. This turns the bundled road-trip clips into two 48-frame shots moving in opposite directions. The 24 fps case uses a 360 × 640 edit. For the 30 fps cases the test enlarges and retimes consecutive source frames, then makes 720 × 1280 and 1080 × 1920 edits. The browser gets only the videos. The test checks the source, in point, left edge within two pixels, unchecked initial state, undo and reopening with the files supplied in a different order. A second 24 fps run stores the edit and one take sideways with opposite display rotations. For this run and the largest edit, the test decodes every frame of the full-width MP4 and compares a grid of brightness values with the upright originals. This also tests the cut from a rotated take to an upright one.
+
+For the [4K composite](#work-with-4k-originals), run `python scripts/field/measure_uhd.py` after caching the recordings with `long_edit.py`. The script checks local copies of the forest, ocean, skyline and takeoff footage, uses consecutive frames at 30 fps and places its results under `.cache/uhd-*`. Compare the programmed crops in `cuts.json` with the saved `moving.spliceback.json` and open `wide.mp4` to inspect the full pictures.
 
 To repeat the [five-shot experiment](#a-harder-1080p-test), run `python scripts/field/measure_tracking.py` after the recordings from `long_edit.py` are cached. It uses the full-resolution forest, ocean and takeoff recordings. Chrome runs offline with all three takes, with the ocean file missing and with a second version of the forest recording. Look in the printed output directory for the input videos, the expected path in `truth.json` and one `*-scores.json` per run with a result for each frame.
 

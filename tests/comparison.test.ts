@@ -69,3 +69,23 @@ test("a short selection in a long edit retains the exact fractional rate",()=>{
   edit.reference.frameCount=second.end=899;
   assert.equal(comparisonPlan(edit,null)?.offsets.length,899);
 });
+
+test("UHD comparison rounds only the preview box, leaving the native crop intact",()=>{
+  const edit=fixture();
+  Object.assign(edit.sources[0],{width:3840,height:2160});
+  edit.segments[0].match!.cropX=2626;
+  const match=edit.segments[1].match!;
+  for (const [path,offsets] of [[[0,3,1313],[0,1,219]],[[2624,2625,2626],[437,438,438]]]) {
+    match.cropPath=[...path];
+    assert.deepEqual(comparisonPlan(edit,null)?.offsets,[438,438,438,...offsets]);
+    assert.deepEqual(match.cropPath,path);
+  }
+  match.cropPath=[2625,2626,2627];
+  assert.equal(comparisonPlan(edit,1),null);
+  match.cropPath=[0,1,2];
+  Object.assign(edit.reference,{width:2160,height:3840});
+  assert.equal(comparisonPlan(edit,1),null);
+  Object.assign(edit.reference,fixture().reference);
+  Object.assign(edit.sources[0],{width:7680,height:4320});
+  assert.equal(comparisonPlan(edit,1),null);
+});

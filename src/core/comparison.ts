@@ -1,4 +1,4 @@
-import { cropWidth, isPortrait, isWide } from "./portrait-geometry.ts";
+import { cropWidth, isPortrait, isUhd, isWide } from "./portrait-geometry.ts";
 import { validateEdit } from "./timing.ts";
 import type { Edit } from "./types.ts";
 
@@ -19,7 +19,7 @@ export function comparisonPlan(edit: Edit, index: number | null) {
   for (const {start:from,end,match} of segments) {
     if (!match) return null;
     const take = byId.get(match.sourceId);
-    if (!take || !isWide(take.width,take.height) || take.width*take.height > 1920*1080) return null;
+    if (!take || !isWide(take.width,take.height) || (take.width > 1920 && !isUhd(take))) return null;
     const right = take.width - cropWidth(take.height);
     cuts.push(from-start);
     for (let i=0; i<end-from; i++) {

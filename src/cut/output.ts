@@ -43,8 +43,11 @@ function message(code:string) {
       "点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 中继续。也可生成静音 MP4。");
   }
   const phrases:Record<string,string>={
-    RENDER_SIZE:t("For MP4 use takes of the same size, with even dimensions up to 1920×1080 pixels in area.",
-      "生成 MP4 需要所用原片尺寸一致、宽高为偶数，像素总数不超过 1920×1080。"),
+    RENDER_SIZE:t("Use even, equal take sizes up to 1920×1080 pixels in area, or all 3840×2160.",
+      "请统一使用 3840×2160 原片，或统一为宽高均为偶数、像素总数不超过 1920×1080 的尺寸。"),
+    RENDER_UHD_LIMIT:t("For 3840×2160 MP4, trim to 30 seconds or less and use up to 30 fps.",
+      "生成 3840×2160 MP4 时，时长请控制在 30 秒内，帧率不超过 30。"),
+    RENDER_COLOR:t("Use SDR footage with supported colour tags.","请用带有支持的色彩标记的 SDR 素材。"),
     RENDER_LIMIT:t("For MP4 stay within 120 seconds, 7,200 frames and 60 fps.",
       "生成 MP4 时请控制在 120 秒、7200 帧和每秒 60 帧以内。"),
     RENDER_SOURCE:t("Could not read all required frames. Check the source files.",

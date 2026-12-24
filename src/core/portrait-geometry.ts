@@ -10,3 +10,7 @@ export function isPortrait(width: number, height: number): boolean {
 export function isWide(width: number, height: number): boolean {
   return cropWidth(height) > 0 && width * 9 === height * 16;
 }
+
+export function isUhd({width,height}: {width:number, height:number}): boolean {
+  return width === 3840 && height === 2160;
+}

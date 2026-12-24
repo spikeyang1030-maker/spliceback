@@ -119,14 +119,14 @@
   </label>
   <label><span id="sessionLabel" data-zh="可选 · 加载已保存的进度。内置示例只需选进度文件。">Optional saved project. For the built-in demo, choose just the JSON file.</span><input id="session" type="file" accept=".json"></label>
   <button type="button" class="stroke" id="removeSession" data-zh="移除项目文件" hidden>Remove project file</button>
-  <p data-zh="未匹配的片段可在此页复核。MP4 最长两分钟，需要浏览器支持 H.264 编码。保留原片声音还需要支持 AAC 编码。工程导出不受两分钟限制。">Review any unlinked shots here before trimming. MP4s can run up to two minutes and require H.264 encoding. Take audio also requires AAC encoding. Project downloads can be longer.</p>
+  <p data-zh="未匹配的片段可在此页复核。MP4 最长两分钟，4K 最长 30 秒，需要浏览器支持相应尺寸的 H.264 编码。保留原片声音还需要支持 AAC 编码。工程导出不受两分钟限制。">Review any unlinked shots here before trimming. MP4s can run up to two minutes, or 30 seconds in 4K. Your browser must support H.264 encoding at that size. Take audio also requires AAC encoding. Project downloads can be longer.</p>
   <div class="end"><button class="close" type="button" data-zh="取消">Cancel</button><button class="primary" data-zh="查找剪点">Find the cuts</button></div>
 </form></dialog>
 <dialog id="help"><h2 id="helpTitle" data-zh="那两秒从哪里来？">Where did the seconds come from?</h2>
   <p id="helpIntro" data-zh="页面用一份十秒成片和三份原片重新寻找匹配。挑一个镜头，将起点拖到更早的位置。原片保留了成片里没有的画面。">The page matches a ten-second movie against three source videos. Pick a shot and move its start earlier. That footage exists in the original take.</p>
   <p data-zh="拖动起点或终点，或按加减键逐帧修剪。后续镜头会随之移动。预览只播放当前镜头，点扬声器可试听原片。生成 MP4 查看完整结果。">Drag either endpoint or use the buttons to trim one frame at a time. Later shots move with your changes. Preview plays the selected shot. Use the speaker to hear it. Make an MP4 to watch the full sequence.</p>
   <p data-zh="默认导出静音版。若每份用到的原片都有一条与画面对齐的 AAC-LC 音轨（单声道或立体声，44.1 或 48 kHz），可点「生成原声 MP4」，让原片声音跟随剪点。改剪版不含成片混音。若浏览器不支持 AAC 编码，可点「导出剪辑工程」并勾选「使用原片同期声」，在 Shotcut 中继续。">Exports are silent by default. Choose MP4 with take audio to cut each shot’s sound along with the picture. Every take in the cut needs one synced AAC-LC track (mono or stereo, 44.1 or 48 kHz). The finished mix stays out. If your browser can’t encode AAC, choose Get project → Use audio from the takes to continue in Shotcut.</p>
-  <p data-zh="最多 128 份原片，成片和原片合计不超过 12 万帧。MP4 输出需要所用原片尺寸相同、宽高为偶数、像素总数不超过 1920×1080，帧率不超过 60，最长 120 秒且不超过 7200 帧。建议使用桌面 Chrome 或 Edge。">Up to 128 takes and 120,000 frames including the finished movie. MP4 requires equal, even source dimensions up to 1920×1080 pixels in area, at most 60 fps, 120 seconds and 7,200 frames. Try desktop Chrome or Edge.</p>
+  <p data-zh="最多 128 份原片，成片和原片合计不超过 12 万帧。MP4 需要用到的原片尺寸一致。3840×2160 支持最长 30 秒、最高 30 fps。其他尺寸须为偶数宽高，像素总数不超过 1920×1080，最长 120 秒、最高 60 fps 且不超过 7200 帧。建议使用桌面 Chrome 或 Edge。">Up to 128 takes and 120,000 frames including the finished movie. Use equal source dimensions for MP4. At 3840×2160 the limit is 30 seconds at up to 30 fps. Other sizes require even dimensions up to 1920×1080 pixels in area, at most 60 fps, 120 seconds and 7,200 frames. Try desktop Chrome or Edge.</p>
   <p data-zh="检查每个剪点。重复画面可能误配。刷新前点「保存进度」。进度文件和原片可在此页继续剪，导出的 MLT 可在 Shotcut 编辑。">Check each cut. Repetitive scenes can match the wrong time. Save your project before reloading. Reopen the JSON with your original media here. Open the MLT in Shotcut.</p>
   <button class="close" data-zh="关闭">Close</button>
 </dialog>

@@ -1,3 +1,4 @@
+import { isUhd } from "./portrait-geometry.ts";
 import { validateEdit } from "./timing.ts";
 import type { Clip, Edit, Segment } from "./types.ts";
 
@@ -60,11 +61,13 @@ export function mp4Limit(edit: Edit) {
   const sources = new Map(edit.sources.map(s=>[s.id,s]));
   const first = sources.get(edit.segments[0]?.match?.sourceId ?? "");
   if (!first) return "RENDER_SIZE";
-  const blocked=movieLimit(edit.reference,first);
-  if (blocked) return blocked;
   for (const shot of edit.segments) {
     const s = shot.match && sources.get(shot.match.sourceId);
     if (!s || s.width!==first.width || s.height!==first.height) return "RENDER_SIZE";
   }
-  return "";
+  // A fully linked cut can keep the original UHD samples. Mixed portrait
+  // rough cuts still use the smaller canvas budget in movieLimit.
+  if (!isUhd(first)) return movieLimit(edit.reference,first);
+  const {fps,frameCount} = edit.reference;
+  return fps < 1 || fps > 30 || frameCount > 30*fps ? "RENDER_UHD_LIMIT" : "";
 }

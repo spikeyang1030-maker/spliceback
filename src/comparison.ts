@@ -73,8 +73,8 @@ export function showComparison(edit: Edit, files: File[], frame: number) {
     shot.setAttribute("aria-pressed",String(i!==null));
     all.setAttribute("aria-pressed",String(i===null));
     button("compareStart").disabled = !plan;
-    const needs = t("Link every selected shot with a known crop. Use up to 30 seconds at up to 1080p and 60 fps.",
-      "所选镜头须关联原片并有取景位置。最长 30 秒，最高 1080p、60 帧每秒。");
+    const needs = t("Link every selected shot with a known crop. Use a portrait edit up to 1080p and 16:9 takes up to 1080p or 3840×2160. Limit the selection to 30 seconds and 60 fps.",
+      "所选镜头须关联原片并有取景位置。竖屏成片最高 1080p，16:9 原片可用 1080p 及以下或 3840×2160。最长 30 秒，最高 60 帧每秒。");
     write("compareRange",plan ? t("Frames ","成片帧 ")+plan.start+" – "+(plan.start+plan.frameCount-1)+
       " · "+(plan.frameCount / plan.fps).toFixed(2)+t(" s"," 秒") : needs);
     status(plan && !whole ? t("Entire edit unavailable. ","无法导出整片。")+needs : "");

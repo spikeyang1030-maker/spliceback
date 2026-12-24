@@ -6,6 +6,7 @@ import {
 } from "mediabunny";
 import { motionIssue, searchMotion } from "../src/core/motion-search.ts";
 import type { Clip, Edit, Segment } from "../src/core/types.ts";
+import { motionGrid } from "../src/core/motion-grid.ts";
 import { movingFrames } from "../src/read-motion.ts";
 
 const sourceId = "take-A", start = 9, length = 35;
@@ -227,7 +228,7 @@ test("the reference cap and 48 MiB budget include all takes and all reference su
   assert.equal(motionIssue({...edit, reference: {...reference, frameCount: 721}}), "MOTION_LIMIT");
   assert.equal(motionIssue({...edit, portrait: undefined}), "MOTION_FORMAT");
   assert.equal(motionIssue({...edit, sources: [{...source, fps: 24*1000/1001}]}), "MOTION_FORMAT");
-  assert.equal(motionIssue({...edit, sources: [{...source, width: 3840, height: 2160}]}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, sources: [{...source, width: 4096, height: 2304}]}), "MOTION_FORMAT");
   assert.equal(motionIssue({...edit, reference: {...reference, width: 720, height: 1282}}), "MOTION_FORMAT");
 });
 
@@ -374,4 +375,52 @@ test("native 1080p crops preserve exact source columns, even those skipped by a 
     const picks = await movingFrames({...hdEdit, reference:cut}, await movie(cut,false,true), [original], () => {});
     assert.deepEqual(picks, edge.map((_,i) => ({sourceId,sourceStart:start+i,x:1314-5*i})));
   }
+});
+
+test("the UHD sample budget includes every take and the 1214 columns of each portrait frame", () => {
+  const take = {...hdTake, width:3840, height:2160};
+  const check = (other:Clip) => motionIssue({...hdEdit, reference:{...hdRef,frameCount:900},
+    sources:[{...take,frameCount:1000}, {...other,id:"B"}]});
+  assert.equal(check({...take,frameCount:26}), null);
+  assert.equal(check({...take,frameCount:27}), "MOTION_LIMIT");
+  assert.equal(check(hdTake), "MOTION_FORMAT");
+});
+
+test("an unseeded UHD pan reaches both edges and rejects a shifted duplicate", () => {
+  const grid = motionGrid(3840);
+  assert.equal(grid.crop,1214);
+  assert.equal(grid.travel,2626);
+  assert.equal(grid.travel % grid.probeStep,0);
+  const source = Array.from({length:46}, (_,t) => {
+    const values = new Uint8Array(grid.width*grid.rows);
+    for (let i=0; i<values.length; i++) {
+      const x=i%grid.width;
+      values[i]=texture(x,Math.floor(i/grid.width),t)+Math.round(36*x/grid.width);
+    }
+    return values;
+  });
+  const unlinked = {...shot, status:"missing" as const, alternatives:[]};
+  const takes = new Map([[sourceId,source]]);
+  const path = (last:number) => expected.map((p,i) => ({...p,x:Math.round(last*i/(length-1))}));
+  function search(last:number) {
+    const ref = path(last).map(({sourceStart,x}) => {
+      const strip = new Uint8Array(grid.rows*grid.crop);
+      for (let row=0;row<grid.rows;row++) {
+        const at=row*grid.width+x;
+        strip.set(source[sourceStart].subarray(at,at+grid.crop),row*grid.crop);
+      }
+      return strip;
+    });
+    return searchMotion(ref,takes,[unlinked],undefined,grid);
+  }
+  assert.deepEqual(search(2626),path(2626));
+  assert.deepEqual(search(2624),path(2624));
+  takes.set("copy",source.map(frame => {
+    const shifted = new Uint8Array(frame.length);
+    for (let at=0;at<frame.length;at+=grid.width) {
+      shifted.set(frame.subarray(at,at+grid.width-2),at+2);
+    }
+    return shifted;
+  }));
+  assert.deepEqual(search(2624),none);
 });

@@ -1,5 +1,6 @@
 """Exercise moving crops in offline Chrome using two silent road-trip clips."""
 import argparse
+import base64
 from fractions import Fraction
 from itertools import islice
 from pathlib import Path
@@ -10,6 +11,7 @@ from zipfile import ZipFile
 
 import av
 import numpy as np
+from PIL import Image
 
 import long_edit
 import portrait
@@ -25,6 +27,12 @@ CUTS = [
 HD_CUTS = [
     dict(source="mesa.mp4", start=0, end=48, sourceStart=12, x=514, dx=6),
     dict(source="alpine.mp4", start=48, end=96, sourceStart=17, x=931, dx=-6),
+]
+
+# Cover both extremes and the columns between the UHD probe positions.
+UHD_CUTS = [
+    dict(source="mesa.mp4", start=0, end=48, sourceStart=12, x=0, dx=11),
+    dict(source="alpine.mp4", start=48, end=96, sourceStart=17, x=2626, dx=-11),
 ]
 
 
@@ -123,9 +131,47 @@ def check(output, cuts, source, fps, count, offsets, widths, *, local=False):
         command = ["node", ROOT / "scripts" / "verify_motion.mjs", output, str(width), f"--rate={fps}"]
         if local:
             command.extend(["--local", "--render"])
+        if source[0] == 3840:
+            command.append("--uhd")
         subprocess.run(command, check=True, cwd=ROOT, timeout=120)
         if local or width == 1080:
             check_export(output, cuts, source, fps)
+
+
+def check_uhd(output):
+    # Scale consecutive demo pictures to UHD before computing the crops.
+    # The browser sees neither this manifest nor the expected compositions.
+    check(output, UHD_CUTS, (3840, 2160, 19), 30, 78, (12, 65), (1080,), local=True)
+    comparison = output / "comparison.mp4"
+    data = (output / "compare.html").read_bytes().split(b"data:video/mp4;base64,", 1)[1]
+    comparison.write_bytes(base64.b64decode(data.split(b'"', 1)[0], validate=True))
+    portrait = output / "reframed.mp4"
+    long_edit.verify(comparison, 48, (842, 360), fps=30)
+    long_edit.verify(portrait, 48, (1080, 1920), fps=30)
+
+    def luma(frame):
+        plane = frame.planes[0]
+        y = np.frombuffer(plane, dtype=np.uint8).reshape(-1, plane.line_size)
+        return y[:frame.height, :frame.width]
+
+    def compare(view, original, i):
+        target = Image.fromarray(original).resize(view.shape[::-1], Image.Resampling.BILINEAR)
+        error = np.abs(view.astype(np.int16) - np.asarray(target)).mean()
+        if error > 8:
+            raise ValueError(f"Unexpected picture at frame {i}, size {view.shape}, mean error {error:.2f}")
+
+    # After reopening, the user selects the second shot and holds the new
+    # crop at x=271, entirely outside the original edit. Check all three views.
+    originals = long_edit.assemble(output, UHD_CUTS[1:], fps=30)
+    with av.open(comparison) as pair, av.open(portrait) as pan, av.open(output / "moving.mp4") as ref:
+        frames = zip(originals, pair.decode(video=0), pan.decode(video=0),
+                     islice(ref.decode(video=0), 48, 96), strict=True)
+        for i, (take, preview, result, edit) in enumerate(frames):
+            source, two = luma(take), luma(preview)
+            compare(two[:, :640], source, i)
+            compare(two[:, 640:], luma(edit), i)
+            compare(luma(result), source[:, 271:271+1214], i)
+    print("UHD comparison and new crop verified across all 48 frames", flush=True)
 
 
 if __name__ == "__main__":
@@ -145,6 +191,9 @@ if __name__ == "__main__":
         else:
             check_rotated(Path(tmp))
             check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))
+            uhd = Path(tmp) / "uhd"
+            uhd.mkdir()
+            check_uhd(uhd)
             for fps in (Fraction(24000, 1001), 25, Fraction(30000, 1001)):
                 case = Path(tmp) / str(fps.numerator)
                 case.mkdir()

@@ -96,7 +96,7 @@ test("MP4 eligibility follows the current cut, independently of project size", (
   assert.equal(mp4Limit(edit), "RENDER_SIZE");
   edit.segments[1].match!.sourceId = "unused";
   assert.ok(originalSizePlan(edit, "mlt")?.available);
-  assert.equal(mp4Limit(edit), "RENDER_SIZE");
+  assert.equal(mp4Limit(edit), "");
   const { reference } = edit;
   Object.assign(edit.sources[2], { width: 1920, height: 1080 });
   Object.assign(reference, { frameCount: 7200, fps: 60 });
@@ -105,4 +105,21 @@ test("MP4 eligibility follows the current cut, independently of project size", (
   assert.equal(mp4Limit(edit), "RENDER_LIMIT");
   Object.assign(reference, { frameCount: 2881, fps: 24 });
   assert.equal(mp4Limit(edit), "RENDER_LIMIT");
+});
+
+test("full UHD cuts have their own time budget, measured on the actual frame grid", () => {
+  const edit = portraitEdit();
+  for (const shot of edit.segments) shot.match!.sourceId = "unused";
+  for (const [fps,frames] of [[30,900],[30000/1001,899],[24,720]]) {
+    Object.assign(edit.reference, {fps,frameCount:frames});
+    assert.equal(mp4Limit(edit), "");
+    edit.reference.frameCount++;
+    assert.equal(mp4Limit(edit), "RENDER_UHD_LIMIT");
+  }
+  Object.assign(edit.reference, {fps:60,frameCount:24});
+  assert.equal(mp4Limit(edit), "RENDER_UHD_LIMIT");
+  for (const [width,height] of [[4096,2160],[2560,1440],[2160,3840],[3840,2158]]) {
+    Object.assign(edit.sources[2], {width,height});
+    assert.equal(mp4Limit(edit), "RENDER_SIZE");
+  }
 });

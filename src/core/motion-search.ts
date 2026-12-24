@@ -1,5 +1,5 @@
 import { motionProbes } from "./motion-probes.ts";
-import { MARGIN, motionGrid, type MotionGrid } from "./motion-grid.ts";
+import { MARGIN, motionGrid, supportsMotionWidth, type MotionGrid } from "./motion-grid.ts";
 import { isPortrait, isWide } from "./portrait-geometry.ts";
 import type { Edit, Segment } from "./types.ts";
 
@@ -27,7 +27,7 @@ export function motionIssue(edit: Edit): "MOTION_LIMIT" | "MOTION_FORMAT" | null
   const {width, height, fps} = reference;
   if (!edit.portrait || !isPortrait(width, height) || ![360, 720, 1080].includes(width) ||
       !MOTION_RATES.includes(fps) || !sources.length ||
-      sources.some(s => !isWide(s.width, s.height) || ![1280, 1920].includes(s.width) ||
+      sources.some(s => !isWide(s.width, s.height) || !supportsMotionWidth(s.width) ||
         s.width !== sources[0].width || s.fps !== fps)) return "MOTION_FORMAT";
   const frames = sources.reduce((sum, s) => sum + s.frameCount, 0);
   const grid = motionGrid(sources[0].width);
@@ -81,7 +81,7 @@ function difference(grid: MotionGrid, ref: Frame, src: Frame, x: number, step = 
 function locate(grid: MotionGrid, ref: Frame, src: Frame) {
   let lowest = Infinity, peak = 0;
   const step = grid.scanStep;
-  for (let x = 0; x <= grid.travel; x += step) {
+  for (let x = 0; ; x = Math.min(grid.travel, x + step)) {
     let sum = 0;
     for (let y = 1; y < grid.rows; y += 2) {
       const r = y * grid.crop, s = y * grid.width + x;
@@ -89,6 +89,7 @@ function locate(grid: MotionGrid, ref: Frame, src: Frame) {
       if (sum >= lowest) break;
     }
     if (sum < lowest) { lowest = sum; peak = x; }
+    if (x === grid.travel) break;
   }
   let error = Infinity, best = 0;
   for (let x = Math.max(0, peak - step); x <= Math.min(grid.travel, peak + step); x++) {
@@ -172,7 +173,7 @@ function uniqueTiming(grid: MotionGrid, ref: Frame[], src: Frame[], path: number
 }
 
 /** A camera pan can disguise a one-frame timing error as a small crop shift.
- * Allow six pixels of lateral motion per frame at 720p, nine at 1080p. Check the
+ * Allow lateral motion proportional to the source resolution. Check the
  * whole overlap, rolling eight-frame windows and individual frames at cuts. */
 function stableTiming(grid: MotionGrid, ref: Frame[], src: Frame[], path: number[], start: number) {
   for (const shift of [-2, -1, 1, 2]) {

@@ -67,8 +67,8 @@ export function showRoughCut(edit: Edit, files: File[], sample: boolean, review:
   const unavailable = limit==="RENDER_LIMIT" ?
     t("Over the MP4 limit of 120 seconds, 7,200 frames or 60 fps. Use the Shotcut project.",
       "超过 MP4 的 120 秒、7200 帧或 60 fps 限制，请使用 Shotcut 工程。") :
-    limit ? t("MP4 needs even dimensions and at most 1920 × 1080 pixels in area. Use the Shotcut project.",
-      "MP4 宽高须为偶数，像素总数不超过 1920 × 1080，请使用 Shotcut 工程。") : "";
+    limit ? t("A rough MP4 needs even dimensions and at most 1920 × 1080 pixels in area. Use the Shotcut project.",
+      "粗剪 MP4 宽高须为偶数，像素总数不超过 1920 × 1080。请下载 Shotcut 工程。") : "";
   button("roughStart").disabled = !!limit;
   write("roughStatus", unavailable);
   show("roughPlayer", false);
