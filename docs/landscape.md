@@ -25,15 +25,19 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 3. Choose **Make wide MP4 → Make silent MP4**. The result should be 10 seconds, 1280 × 720, 24 fps. Or choose **Get project** there and open the unzipped `recut.mlt` in Shotcut. The demo includes its three original files. With your own material, extract the project next to your takes.
 4. For your own files, use **Open footage**, choose the finished portrait edit and its original landscape recordings, and check **Recover landscape from a portrait edit**. Your files stay on your computer. **Get sample media** lets you try the same workflow using the embedded files.
 
-The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. Use the preview above or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
+The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. The [offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes the moving example, an editable project and an MP4. For the option to recheck framing on shots that are already linked, use the browser version or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
 
 ## Follow a moving crop
 
 [Open the moving example](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en) in desktop Chrome or Edge. It uses the same three recordings as the fixed example. This time the vertical window moves during each shot. Watch the second shot as the window travels 240 pixels from left to right.
 
 1. Pick a row to inspect it. Drag the slider or use **First frame** and **Last frame**. The green box should follow the vertical picture, including near the cuts. The graph shows how the left edge moves over time. Read the pixel position beside it.
-2. Check only the ranges you want. Nothing is selected for you. **Link selected** turns each checked interval into one shot, replacing any internal cuts and hints. Choose **Keep existing cuts and hints** to preserve them, including manual splits. Existing links and shots you chose to keep stay untouched. **Undo** reverses the batch.
+2. Check only the ranges you want. Nothing is selected for you. **Link selected** turns each checked interval into one shot, replacing any internal cuts and hints. Choose **Keep existing cuts and hints** to preserve them, including manual splits. The recording and timing of existing links stay in place. **Undo** reverses the batch.
 3. With all four shots linked, use **Make wide MP4** to render the original field of view. The crop path guides review and difference checks. It never crops the exported movie. Changing a linked in point removes its old path from the new placement.
+
+**Already linked, but the green box drifts?** On your own files, choose **Recheck framing** when every shot is linked. If there are also gaps, use **Track moving crops**. Rows marked **Framing only** change the green box. The original file, in point, cut boundaries and alternative matches stay in place. Scrub before accepting. You can choose just one row or leave them all unchecked.
+
+For these rows the tracker must confirm the same recording and frame on every frame of an existing automatic link. The shot must span at least 16 frames and the new left edge must move by at least four source pixels without a sudden jump. Manual links, shots kept from the finished edit and existing paths are skipped. The crop path affects review and the difference view. The landscape export still uses the full recording.
 
 For your own recordings, run the ordinary portrait search first. When unresolved ranges remain, choose **Track moving crops**. If the sizes, duration or frame rate prevent tracking, the editor explains what to change.
 

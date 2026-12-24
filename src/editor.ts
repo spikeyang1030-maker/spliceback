@@ -1,3 +1,4 @@
+import { canRefine } from "./core/motion-review.ts";
 import { motionIssue } from "./core/motion-search.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { mp4Limit } from "./core/recut.ts";
@@ -303,10 +304,11 @@ export function redraw() {
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
   const demoGap = isSample && wideExercise() && !sources.some(s=>s.name==="geese.mp4");
-  const canTrack = !!edit.portrait && !!pending && !demoGap;
+  const canTrack = !!edit.portrait && !demoGap && (!!pending || (!isSample && segments.some(canRefine)));
   const issue = canTrack ? motionIssue(edit) : null;
   show("findMotion", canTrack && !issue);
-  show("trackingLimit", !!issue);
+  write("findMotion", pending ? t("Track moving crops","查找移动取景") : t("Recheck framing","复核取景框"));
+  show("trackingLimit", !!pending && !!issue);
   if (issue) write("trackingLimit", explain(issue));
   show("addTakes", !!edit.portrait && !!pending && !moving);
   write("addTakes",demoGap ? t("Find the missing take","找回雁群原片") : t("Add missing takes","补入缺失原片"));

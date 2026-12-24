@@ -2,7 +2,7 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Open the desktop editor](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Download the stable app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [中文说明](README.zh-CN.md)
+[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Open the desktop editor](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) · [中文说明](README.zh-CN.md)
 
 On a phone, drag the green slider. The second goose is in the original recording, just outside the vertical crop. Tap any of the four shots to see how the framing changes.
 

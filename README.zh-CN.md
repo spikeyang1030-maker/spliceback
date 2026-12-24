@@ -2,7 +2,7 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [打开桌面剪辑器](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载稳定版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [English](README.md)
+[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [打开桌面剪辑器](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载横屏离线预览版](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) · [English](README.md)
 
 在手机上打开样片，拖动绿色滑块，就能看到竖屏取景框外的另一只大雁。点下方四个镜头，看看取景范围如何随剪点移动。
 
@@ -12,7 +12,7 @@
 
 也可以点「选择视频」，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 
-**镜头里的取景框一直在移动？** [打开移动取景示例](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#zh)，选第二段拖动滑块，核对绿框和竖屏画面是否同步。勾选后才会关联，想保留手动切点可勾选「保留原切点和候选」。成片最长 30 秒，可用 360×640、720×1280 或 1080×1920。原片统一用 720p 或 1080p 横屏，全部视频使用同一帧率的 MP4，支持 24 或 30 fps。[使用限制](docs/landscape.md#follow-a-moving-crop)
+**镜头里的取景框一直在移动？** [打开移动取景示例](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#zh)，选第二段拖动滑块，核对绿框和竖屏画面是否同步。勾选后才会关联，想保留手动切点可勾选「保留原切点和候选」。原片已经找对但绿框没跟上时，可复核「仅更新取景框」的建议，原片和剪点都会保留。成片最长 30 秒，可用 360×640、720×1280 或 1080×1920。原片统一用 720p 或 1080p 横屏，全部视频使用同一帧率的 MP4，支持 24 或 30 fps。[使用限制](docs/landscape.md#follow-a-moving-crop)
 
 **缺了一份原片怎么办？** 在预览版里点「试试缺少雁群原片」→「横屏粗剪」。找到原片的 177 帧恢复横屏，剩余 63 帧沿用竖屏成片，居中显示、两侧留黑。可以下载静音 MP4 或 Shotcut 工程。[原片后来找到了？试试只补回这 63 帧 →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#zh)
 

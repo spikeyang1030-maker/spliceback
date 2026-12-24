@@ -1,4 +1,4 @@
-import { applyMotion, motionOffers } from "./core/motion-review.ts";
+import { applyMotion, canRefine, motionOffers } from "./core/motion-review.ts";
 import type { MotionPick } from "./core/motion-search.ts";
 import { applyAdditions, proposeAdditions, type Offer } from "./core/add-takes.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
@@ -17,7 +17,7 @@ let dispose: (() => void) | undefined;
 
 export function showAddTakes(project:Project, moving=false) {
   const edit = currentEdit();
-  if (!edit.portrait || !edit.segments.some(needsReview)) return;
+  if (!edit.portrait || !(edit.segments.some(needsReview) || (moving && edit.segments.some(canRefine)))) return;
   dispose?.();
   const modal = dialog("fillDialog"), apply = button("fillApply");
   const chooser = input("extraTakes"), existing = el<HTMLSelectElement>("fillExisting");
@@ -27,6 +27,8 @@ export function showAddTakes(project:Project, moving=false) {
   write("fillTitle", moving ? t("Track moving crops","查找移动取景") : t("Add missing takes","补入缺失原片"));
   show("motionSteps",moving);
   show("motionGuide",moving);
+  show("framingGuide",false);
+  write("fillApply",t("Link selected","补入勾选片段"));
   show("fillGuide",!moving);
   const gap = edit.segments.reduce((n,s)=>n+(needsReview(s) ? s.end-s.start : 0),0);
   const fps = edit.reference.fps;
@@ -92,7 +94,9 @@ export function showAddTakes(project:Project, moving=false) {
     const offers = tracking ?? proposeAdditions(edit,fresh,reuse);
     show("fillAgain",!demo && !moving);
     if (!offers.length) {
-      write("fillNote",t("No clear match in the unresolved frames. Nothing changed.",
+      write("fillNote",moving ? t("No new links or clear changes in framing. Nothing changed.",
+        "没有找到新的关联或明显的取景变化。时间线没有改动。") :
+        t("No clear match in the unresolved frames. Nothing changed.",
         "待确认的位置没有可靠匹配，时间线没有改动。"));
       button(demo || moving ? "fillClose" : "fillAgain").focus();
       return;
@@ -105,7 +109,17 @@ export function showAddTakes(project:Project, moving=false) {
     show("fillBulk",!moving && offers.length>1);
     show("preserveLabel",!!tracking?.some(o=>o.parts>1));
     input("preserveCuts").checked=false;
-    if (moving) write("fillNote",t(offers.length+" suggested ranges · "+total+" of "+gap+" unresolved frames. Check each before linking.",
+    const refinements = tracking?.filter(o=>o.framingOnly).length ?? 0;
+    if (refinements) {
+      const links = offers.length-refinements;
+      write("fillNote",links ? t(links+" new links · "+refinements+" framing updates. Review each suggestion.",
+        links+" 处可补入原片，"+refinements+" 处可只更新取景框。请逐项核对。") :
+        t("Review the moving box on each linked shot before accepting.",
+          "拖动滑块，核对绿框是否跟随竖屏画面。勾选要更新的镜头。"));
+      write("fillApply",links ? t("Apply selected","应用勾选项") : t("Update framing","更新取景框"));
+      show("motionGuide",links>0);
+      show("framingGuide",true);
+    } else if (moving) write("fillNote",t(offers.length+" suggested ranges · "+total+" of "+gap+" unresolved frames. Check each before linking.",
       offers.length+" 个候选区间，覆盖 "+gap+" 帧待确认画面中的 "+total+" 帧。请逐段核对。"));
     const selected = new Set<number>(), boxes:HTMLInputElement[] = [];
     const sources = new Map(fresh.sources.map((s,i)=>[s.id,{clip:s,file:files[i]}]));
@@ -185,11 +199,13 @@ export function showAddTakes(project:Project, moving=false) {
       title.textContent = clip.name+" · "+t("in ","入点 ")+o.match.sourceStart;
       count.textContent = length+t(" frames"," 帧");
       const parts=tracking?.[i].parts;
+      const framing=tracking?.[i].framingOnly;
+      if (framing) count.textContent+=" · "+t("Framing only","仅更新取景框");
       if (parts && parts>1) count.textContent+=" · "+t((parts-1)+" cuts inside","跨 "+(parts-1)+" 个旧切点");
       inspect.append(timing,title,count);
       inspect.onclick = () => focusOffer(i);
       check.type = "checkbox";
-      check.setAttribute("aria-label",t("Link ","补入 ")+clip.name+" · "+timing.textContent);
+      check.setAttribute("aria-label",(framing ? t("Update framing for ","更新取景框 ") : t("Link ","补入 "))+clip.name+" · "+timing.textContent);
       check.onchange = () => {
         if (check.checked) selected.add(i);
         else selected.delete(i);

@@ -1,6 +1,6 @@
 // Run from check_motion.py. Only the videos are passed to the matcher.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
@@ -95,15 +95,18 @@ try {
   await page.click("#undo");
   assert.deepEqual((await save("undo.json")).edit, before.edit);
 
-  await page.reload();
-  await page.waitForSelector('body[data-state="ready"]');
-  await page.click("#open");
-  await page.click("#resume");
-  await page.setInputFiles("#sessionFile", file("moving.spliceback.json"));
-  await page.waitForSelector("#mediaDrop");
-  await page.setInputFiles("#relinkMedia", [...sources, reference].reverse());
-  await page.click("#restore");
-  await page.waitForSelector("#projectFile", {state:"hidden"});
+  async function reopen(name) {
+    await page.reload();
+    await page.waitForSelector('body[data-state="ready"]');
+    await page.click("#open");
+    await page.click("#resume");
+    await page.setInputFiles("#sessionFile", file(name));
+    await page.waitForSelector("#mediaDrop");
+    await page.setInputFiles("#relinkMedia", [...sources, reference].reverse());
+    await page.click("#restore");
+    await page.waitForSelector("#projectFile", {state:"hidden"});
+  }
+  await reopen("moving.spliceback.json");
   assert.deepEqual((await save("reopened.json")).edit, edit);
   if (width === 1080) {
     await page.click("#goCut");
@@ -112,6 +115,37 @@ try {
     assert.ok(await page.isVisible("#download"), await page.textContent("#limit"));
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
     await download.saveAs(file("wide.mp4"));
+
+    // A v3 project can have all the right links but a single position per shot.
+    // Upgrade one overlay, check Undo restores v3, then reopen the upgrade.
+    const fixed = structuredClone(saved);
+    fixed.version = 3;
+    for (const s of fixed.edit.segments) {
+      const {sourceId,sourceStart,cropPath} = s.match;
+      s.match = {sourceId,sourceStart,cropX:cropPath[0],score:.95};
+    }
+    await writeFile(file("fixed.json"), JSON.stringify(fixed));
+    await reopen("fixed.json");
+    assert.equal(await page.innerText("#findMotion"), "Recheck framing");
+    await page.click("#findMotion");
+    await page.waitForSelector("#framingGuide");
+    assert.equal(await choices.count(), cuts.length);
+    assert.equal(await page.locator("#fillList input:checked").count(), 0);
+    assert.ok(await page.isHidden("#preserveLabel"));
+    await choices.nth(1).check();
+    assert.equal(await page.innerText("#fillApply"), "Update framing");
+    await page.click("#fillApply");
+    const updated = await save("updated.json");
+    assert.equal(updated.version, 4);
+    const expected = structuredClone(fixed.edit);
+    expected.segments[1].match = edit.segments[1].match;
+    assert.deepEqual(updated.edit, expected);
+    await page.click("#undo");
+    const undone = await save("fixed-undo.json");
+    assert.equal(undone.version, 3);
+    assert.deepEqual(undone.edit, fixed.edit);
+    await reopen("updated.json");
+    assert.deepEqual((await save("reviewed.json")).edit, expected);
   }
   assert.deepEqual(errors, []);
   console.log("Chrome", browser.version(), "verified", width+"x"+edit.reference.height, fps+" fps,",
