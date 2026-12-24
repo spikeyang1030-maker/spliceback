@@ -10,6 +10,8 @@
 
 也可以点「选择视频」，放入自己的 9:16 成片和 16:9 横屏原片。每段镜头可以有不同的固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 
+**缺了一份原片怎么办？** 在预览版里点「试试缺少雁群原片」→「横屏粗剪」。找到原片的 177 帧恢复横屏，剩余 63 帧沿用竖屏成片，居中显示、两侧留黑。可以下载静音 MP4 或 Shotcut 工程。[查看效果](docs/landscape.md#missing-a-take-export-a-wide-rough-cut)
+
 ## 把剪掉的声音加回来
 
 [**把剪掉的两秒加回来 →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18 秒演示](https://spikeyang1030-maker.github.io/spliceback/clips/#zh) · [实拍练习，约 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)

@@ -1,4 +1,5 @@
 import { isPortrait, isWide } from "./portrait-geometry.ts";
+import { roughCutPlan } from "./rough-cut.ts";
 import { validateEdit } from "./timing.ts";
 import type { Clip, Edit } from "./types.ts";
 
@@ -184,6 +185,12 @@ export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSi
   return mlt(edit, mediaRoot, includeMix ? "videoWithMix" : "video", originalSize);
 }
 
+/** Silent landscape timeline. MLT fits each portrait fallback to the
+ * project height, leaving the sides black and the full clip editable. */
+export function toRoughMlt(edit: Edit, mediaRoot = ""): string {
+  return mlt(edit, mediaRoot, "rough", false);
+}
+
 /** Link sound and picture to the very same source intervals on V1.
  * The caller checks the audio tracks in the actual files before offering this option. */
 export function toSourceMlt(edit: Edit, originalSize = false): string {
@@ -198,16 +205,20 @@ export function toAudioMlt(edit: Edit, mediaRoot = ""): string {
   return mlt(edit, mediaRoot, "audioConform", false);
 }
 
+type MltMode = "video" | "videoWithMix" | "audioConform" | "sourceSound" | "rough";
+
 /** MLT uses inclusive out points and plain filesystem paths. Each entry
  * trims a reusable, full-length source chain, preserving the handles. */
-function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "audioConform" | "sourceSound", originalSize: boolean) {
+function mlt(edit: Edit, mediaRoot: string, mode: MltMode, originalSize: boolean) {
   const includeMix = mode === "videoWithMix" || mode === "audioConform";
   const sourceSound = mode === "sourceSound";
+  const rough = mode === "rough" ? roughCutPlan(edit) : null;
+  if (mode === "rough" && !rough) throw new Error("ORIGINAL_SIZE");
   const list = cuts(edit);
   if (sourceSound && list.some(item => item.status !== "matched")) throw new Error("RECUT_UNMATCHED");
   const folder = localFolder(mediaRoot);
   const {frameCount, fps} = edit.reference;
-  const {width, height} = projectSize(edit, list, "mlt", originalSize);
+  const {width, height} = rough ?? projectSize(edit, list, "mlt", originalSize);
   const denominator = Number.isInteger(fps) ? 1 : 1001;
   const numerator = Math.round(fps * denominator);
   const gcd = (a:number,b:number):number => b ? gcd(b,a % b) : a;
@@ -223,6 +234,7 @@ function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "au
     if (!id.has(clip.id)) {
       if (clip.name.includes(":")) throw new Error("NAME");
       const key = "chain" + id.size;
+      const caption = rough && clip === edit.reference ? "[Portrait fallback] " + clip.name : clip.name;
       id.set(clip.id,key);
       chains.push(
         '  <chain id="' + key + '" out="' + (clip.frameCount-1) + '">',
@@ -230,7 +242,7 @@ function mlt(edit: Edit, mediaRoot: string, mode: "video" | "videoWithMix" | "au
         '    <property name="resource">' + xml(folder + clip.name) + '</property>',
         '    <property name="mlt_service">avformat</property>',
         sourceSound ? '    <property name="astream">0</property>' : '    <property name="audio_index">-1</property>',
-        '    <property name="shotcut:caption">' + xml(clip.name) + '</property>',
+        '    <property name="shotcut:caption">' + xml(caption) + '</property>',
         '  </chain>',
       );
       bin.push('    <entry producer="' + key + '" in="0" out="' + (clip.frameCount-1) + '"/>');

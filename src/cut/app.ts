@@ -1,5 +1,5 @@
 import { originalSizePlan } from "../core/export.ts";
-import { wideExercise, clockExercise, isSampleSet, sampleMedia } from "../sample.ts";
+import { wideExercise, clockExercise, reopenSample, sampleMedia } from "../sample.ts";
 import { bindSave } from "../save-project.ts";
 import { activate, onCutReady, review, unsaved, type Project } from "../workspace.ts";
 import { mp4Limit, recut } from "../core/recut.ts";
@@ -339,8 +339,7 @@ async function run(files:File[],demo=false,session?:File) {
         if(task!==worker) return;
         if(!files.length) {
           const need=inspectSession(contents);
-          if(!isSampleSet(need)) throw new Error("SESSION_FILES");
-          files=sampleMedia(need[0].size);
+          files=reopenSample(need);
           demo=true;
         }
         restored=await restoreSession(contents,files);

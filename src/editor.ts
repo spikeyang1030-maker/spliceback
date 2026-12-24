@@ -1,6 +1,7 @@
+import { roughCutPlan } from "./core/rough-cut.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
-import { clockExercise } from "./sample.ts";
+import { wideExercise, clockExercise } from "./sample.ts";
 import { hasTrims, trimsChanged } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
@@ -283,6 +284,9 @@ export function redraw() {
   if (!edit) return;
   const {reference:r, sources, segments} = edit;
   show("zip", isSample);
+  show("omitTake", isSample && wideExercise() && !!edit.portrait);
+  write("omitTake",sources.some(s=>s.name==="geese.mp4") ?
+    t("Try without geese.mp4","试试缺少雁群原片") : t("Restore all takes","恢复全部原片"));
   show("example", !isSample);
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
@@ -292,9 +296,12 @@ export function redraw() {
   el("workspace").classList.toggle("wide",!!edit.portrait);
   dialog("review").classList.toggle("wide",!!edit.portrait);
   show("wideStrip",!!edit.portrait);
+  const rough=!!edit.portrait && !!(pending+kept) && !!roughCutPlan(edit);
+  show("rough",rough);
+  show("goCut",!rough);
   const wideReady=!!edit.portrait && !pending && !kept && !mp4Limit(edit);
   button("goCut").classList.toggle("accent",wideReady);
-  button("export").classList.toggle("accent",!wideReady);
+  button("export").classList.toggle("accent",!wideReady && !rough);
   write("goCut",wideReady?t("Make wide MP4","制作横屏 MP4"):t("Trim shots","改剪"));
   write("title", !isSample ? r.name : edit.portrait ? t("City to station","从城市到车站") : clockSample ? t("Pendulum clock","机械钟") :
     r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
@@ -314,6 +321,8 @@ export function redraw() {
     clockSample && pending ? t("Did the clock skip a frame?", "钟摆这里跳了一帧吗？") :
     solved ? t("One linked shot", "已关联成一个镜头") : t("Recover your timeline","找回剪辑时间线"));
   write("introHint", edit.portrait ?
+    rough ? t("Try a wide rough cut. Unlinked shots stay vertical with black sides.",
+      "可以先导出横屏粗剪。未关联的片段保留竖屏画面，两侧留黑。") :
     hasTrims() ? t("Timeline export uses the original timing. Choose "+button("goCut").textContent+" to return to your trims.",
       "时间线导出沿用原时长。点「"+button("goCut").textContent+"」回到修剪后的版本。") :
     pending+kept ? t("Link every shot to wide takes of one size before rendering.","请先为每个镜头关联尺寸一致的横屏原片。") :
@@ -536,6 +545,10 @@ function reviewNext() {
   }
 }
 button("pending").onclick = reviewNext;
+export function reviewAt(n: number) {
+  jump(n);
+  openReview();
+}
 function openReview() {
   const s = edit.segments[index];
   combined = null;

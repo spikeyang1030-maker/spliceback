@@ -10,6 +10,8 @@ Open the **landscape preview** in desktop Chrome or Edge. Pick shot **02**. The 
 
 Try your own 9:16 export and 16:9 takes with **Open footage**. The preview matches a different fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
 
+**One recording missing?** In the preview, choose **Try without geese.mp4 → Wide rough cut**. Save a silent MP4 or a Shotcut project with the missing shot still vertical. [See the result](docs/landscape.md#missing-a-take-export-a-wide-rough-cut)
+
 ## Bring back a sound that got cut
 
 [**Bring back two seconds →**](https://spikeyang1030-maker.github.io/spliceback/cut/sound/) · [18-second demo](https://spikeyang1030-maker.github.io/spliceback/clips/#en) · [Try real footage · 15 MB](https://spikeyang1030-maker.github.io/spliceback/cut/camera/)

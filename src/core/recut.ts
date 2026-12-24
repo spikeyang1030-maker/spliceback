@@ -1,5 +1,5 @@
 import { validateEdit } from "./timing.ts";
-import type { Edit, Segment } from "./types.ts";
+import type { Clip, Edit, Segment } from "./types.ts";
 
 /** Signed frame counts relative to the recovered shot. Positive values add footage. */
 export interface Adjustment {
@@ -49,13 +49,19 @@ export function recut(original: Edit, adjustments: readonly Adjustment[]): Edit 
   return edit;
 }
 
+export function movieLimit({fps,frameCount}: Clip, {width,height}: Clip) {
+  if (fps<1 || frameCount>7200 || frameCount>120*fps || fps>60) return "RENDER_LIMIT";
+  if (width%2 || height%2 || width*height>1920*1080) return "RENDER_SIZE";
+  return "";
+}
+
 /** Use only the takes linked on the timeline, including after a manual reassignment. */
 export function mp4Limit(edit: Edit) {
-  const {fps,frameCount}=edit.reference;
-  if (frameCount>7200 || frameCount>120*fps || fps>60) return "RENDER_LIMIT";
   const sources = new Map(edit.sources.map(s=>[s.id,s]));
   const first = sources.get(edit.segments[0]?.match?.sourceId ?? "");
-  if (!first || first.width%2 || first.height%2 || first.width*first.height>1920*1080) return "RENDER_SIZE";
+  if (!first) return "RENDER_SIZE";
+  const blocked=movieLimit(edit.reference,first);
+  if (blocked) return blocked;
   for (const shot of edit.segments) {
     const s = shot.match && sources.get(shot.match.sourceId);
     if (!s || s.width!==first.width || s.height!==first.height) return "RENDER_SIZE";

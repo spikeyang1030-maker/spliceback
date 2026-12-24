@@ -1,3 +1,4 @@
+import { showRoughCut } from "./rough-cut.ts";
 import { sampleMedia, wideExercise } from "./sample.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
@@ -5,7 +6,7 @@ import { reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
 import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
-import { joinInput, receiveJoins, changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
+import { reviewAt, joinInput, receiveJoins, changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
 declare const WORKER_SOURCE: string;
@@ -38,6 +39,7 @@ function state() {
   show("notice", !!failure);
   show("workspace", ready);
   button("export").disabled = !ready;
+  button("rough").disabled = !ready;
   button("goCut").disabled = !ready || currentEdit().segments.some(s => !s.match);
   button("open").disabled = busy;
   button("lang").disabled = busy;
@@ -163,6 +165,15 @@ button("open").onclick = button("retry").onclick = openFiles;
 button("start").onclick = () => recover([reference!,...sources],false);
 button("loadDemo").onclick = button("example").onclick = () => recover(sampleMedia(),true);
 button("zip").onclick = button("media").onclick = sampleZip;
+button("omitTake").onclick = () => {
+  if (!loaded?.sample || !wideExercise() || task) return;
+  recover(sampleMedia(undefined,loaded.files.some(f=>f.name==="geese.mp4")),true);
+};
+button("rough").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  showRoughCut(currentEdit(),loaded.files,loaded.sample,reviewAt);
+};
 
 const format = el<HTMLSelectElement>("format");
 const originalSize = input("originalSize");

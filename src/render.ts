@@ -1,9 +1,12 @@
+import { pack709 } from "./core/pack-709.ts";
 import {
   BlobSource, BufferTarget, EncodedAudioPacketSource, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality,
-  VideoSampleSink, VideoSampleSource, WEBM,
+  VideoSample, VideoSampleSink, VideoSampleSource, WEBM,
 } from "mediabunny";
 import { aacDelay, encodeTakes } from "./encode-takes.ts";
 import { takePcm } from "./take-pcm.ts";
+import { mp4Limit } from "./core/recut.ts";
+import { roughCutPlan } from "./core/rough-cut.ts";
 import { validateEdit } from "./core/timing.ts";
 import type { Clip, Edit } from "./core/types.ts";
 
@@ -12,40 +15,48 @@ interface Shot {
   file: File;
   sourceStart: number;
   length: number;
+  roughSize?: {width: number; height: number};
 }
 
-function plan(edit: Edit, files: readonly File[]) {
+function plan(edit: Edit, files: readonly File[], rough: boolean) {
   const {reference, sources, segments} = edit;
-  if (segments.some(s => s.status !== "matched" || !s.match)) throw new Error("RENDER_MATCH");
-  try { validateEdit(edit); } catch { throw new Error("RENDER_SOURCE"); }
-  const {fps, frameCount} = reference;
-  if (fps < 1 || fps > 60 || frameCount > 7200 || frameCount > 120 * fps) throw new Error("RENDER_LIMIT");
-  if (files.length !== sources.length || sources.some((s,i) => files[i]?.name !== s.name)) {
+  if (!rough && segments.some(s => s.status !== "matched" || !s.match)) throw new Error("RENDER_MATCH");
+  let wide: ReturnType<typeof roughCutPlan> = null;
+  try {
+    if (rough) wide = roughCutPlan(edit);
+    else validateEdit(edit);
+  } catch { throw new Error("RENDER_SOURCE"); }
+  if (rough && !wide) throw new Error("RENDER_MATCH");
+  const limit = wide?.limit ?? mp4Limit(edit);
+  if (limit) throw new Error(limit);
+  const media = wide ? [reference, ...sources] : sources;
+  if (files.length !== media.length || media.some((s,i) => files[i]?.name !== s.name)) {
     throw new Error("RENDER_SOURCE");
   }
-  const byId = new Map(sources.map((clip,i) => [clip.id, {clip, file:files[i]}]));
+  const byId = new Map(media.map((clip,i) => [clip.id, {clip, file:files[i]}]));
   const shots: Shot[] = [];
   for (const {start, end, match} of segments) {
-    const {sourceId, sourceStart} = match!;
+    // Only the rough cut permits fallback. Keep the reference clock for
+    // every unlinked interval, including shots with ranked alternatives.
+    const sourceId = match?.sourceId ?? reference.id;
+    const sourceStart = match?.sourceStart ?? start;
     const previous = shots.at(-1);
     if (previous?.clip.id === sourceId && previous.sourceStart + previous.length === sourceStart) {
       previous.length += end - start; // No new seek for adjacent pieces of one take.
     } else {
-      shots.push({...byId.get(sourceId)!, sourceStart, length:end - start});
+      shots.push({...byId.get(sourceId)!, sourceStart, length:end - start,
+        roughSize: wide ?? undefined});
     }
   }
-  const {width,height} = shots[0].clip;
-  if (width % 2 || height % 2 || width * height > 1920 * 1080 ||
-      shots.some(({clip}) => clip.width !== width || clip.height !== height)) {
-    throw new Error("RENDER_SIZE");
-  }
+  const {fps, frameCount} = reference;
+  const {width,height} = wide ?? shots[0].clip;
   return {width, height, fps, frameCount, shots};
 }
 
 class SourceError extends Error {}
 
 /** The caller borrows one frame until it asks for the next, or closes the iterator. */
-async function* decodeRange({clip, file, sourceStart, length}: Shot, signal: AbortSignal, retry = false) {
+async function* decodeRange({clip, file, sourceStart, length, roughSize}: Shot, signal: AbortSignal, retry = false) {
   signal.throwIfAborted();
   const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
   const dispose = () => input.dispose();
@@ -59,6 +70,10 @@ async function* decodeRange({clip, file, sourceStart, length}: Shot, signal: Abo
     // frameRates() sum to less than half a frame, so every source index rounds unambiguously.
     const seek = sourceStart ? (sourceStart - .5) / clip.fps : undefined;
     let next = sourceStart;
+    // Keep native HD video on the original path. Normalize the vertical
+    // insert, full-range or non-709 takes and display transforms before
+    // interleaving them in a single stream with one range declaration.
+    let context: OffscreenCanvasRenderingContext2D | undefined;
     for await (const sample of sink.samples(seek)) {
       try {
         signal.throwIfAborted();
@@ -75,8 +90,25 @@ async function* decodeRange({clip, file, sourceStart, length}: Shot, signal: Abo
         if (sample.displayWidth !== clip.width || sample.displayHeight !== clip.height) {
           throw new SourceError("RENDER_SIZE");
         }
-        // Avoid an RGB round trip unless the displayed picture differs from the coded frame.
-        if (sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height) {
+        const transform = sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height;
+        if (roughSize && (clip.width!==roughSize.width || clip.height!==roughSize.height ||
+            transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709")) {
+          const {width,height}=roughSize;
+          const drawWidth = clip.height===height && clip.width===width ? width :
+            Math.max(4,4*Math.round(height*clip.width/clip.height/4));
+          if (!context) {
+            context=new OffscreenCanvas(drawWidth,height).getContext("2d",{alpha:false,willReadFrequently:true}) ?? undefined;
+            if (!context) throw new SourceError("RENDER_CODEC");
+            context.imageSmoothingQuality="high";
+          }
+          sample.draw(context,0,0,drawWidth,height);
+          const pixels=context.getImageData(0,0,drawWidth,height).data;
+          const picture=new VideoSample(pack709(pixels,drawWidth,height,width),{
+            format:"I420",codedWidth:width,codedHeight:height,timestamp:sample.timestamp,duration:sample.duration,
+            colorSpace:{primaries:"bt709",transfer:"bt709",matrix:"bt709",fullRange:false},
+          });
+          try { yield picture; } finally { picture.close(); }
+        } else if (transform) {
           const picture = await sample.transform({alpha:"discard"});
           try { yield picture; } finally { picture.close(); }
         } else {
@@ -126,7 +158,18 @@ async function soundtrack(shots: Shot[], fps: number, signal: AbortSignal, progr
 export async function renderMovie(edit: Edit, files: readonly File[], progress: (fraction: number) => void,
                                   signal: AbortSignal, sourceSound = false): Promise<Blob> {
   signal.throwIfAborted();
-  const {width, height, fps, frameCount, shots} = plan(edit, files);
+  return encode(plan(edit, files, false), progress, signal, sourceSound);
+}
+
+/** Silent, original-timing preview. Files start with the portrait reference. */
+export async function renderRoughCut(edit: Edit, files: readonly File[], progress: (fraction: number) => void,
+                                     signal: AbortSignal): Promise<Blob> {
+  signal.throwIfAborted();
+  return encode(plan(edit, files, true), progress, signal, false);
+}
+
+async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof plan>,
+                      progress: (fraction: number) => void, signal: AbortSignal, sourceSound: boolean): Promise<Blob> {
   if (!globalThis.VideoDecoder || !globalThis.VideoEncoder) throw new Error("RENDER_CODEC");
   progress(0);
   const audio = sourceSound ? await soundtrack(shots, fps, signal, progress) : undefined;

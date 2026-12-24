@@ -1,6 +1,6 @@
 import type { Project } from "./workspace.ts";
 import { bindSave } from "./save-project.ts";
-import { isSampleSet, sampleMedia } from "./sample.ts";
+import { isSampleSet, reopenSample } from "./sample.ts";
 import { MAX_SESSION_BYTES, inspectSession, restoreSession } from "./core/session.ts";
 import { currentEdit, currentFrame } from "./editor.ts";
 import { button, dialog, el, explain, input, show, t, video, write } from "./view.ts";
@@ -94,7 +94,7 @@ export function enableProjects(
     button("restore").disabled = button("reopenSample").disabled = true;
     write("sessionError","");
     try {
-      const result = await restoreSession(text, sample ? sampleMedia(expected[0].size) : selected.slice());
+      const result = await restoreSession(text, sample ? reopenSample(expected) : selected.slice());
       if (id === generation && project.open) {
         project.close();
         reopen(result,sample);

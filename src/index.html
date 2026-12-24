@@ -26,6 +26,7 @@
       <p id="introHint" data-zh="用一条成片和一组原素材，重建可编辑的视频轨道。">Turn a finished video and its source footage back into an editable cut.</p></div>
     <div class="buttons">
       <button id="open"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l3 3h8v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span data-zh="选择视频">Open footage</span></button>
+      <button class="accent" id="rough" hidden data-zh="横屏粗剪">Wide rough cut</button>
       <button id="goCut" disabled data-zh="改剪">Trim shots</button>
       <button class="accent" id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-zh="导出时间线">Export timeline</span></button>
     </div>
@@ -38,6 +39,7 @@
   <article id="workspace" hidden>
     <div class="project">
       <span id="demo" data-zh="示例">Sample</span><strong id="title"></strong><span id="spec"></span><span class="spacer"></span>
+      <button class="flat" id="omitTake" hidden></button>
       <button id="saveSession" class="flat"><span id="changed" hidden>●</span><span data-zh="保存进度">Save project</span></button>
       <button id="zip" class="flat"><span data-zh="下载示例素材">Get sample media</span> ↓</button>
       <button id="example" class="flat" data-zh="打开示例">Try sample</button>
@@ -106,6 +108,27 @@
   </article>
   <footer><span>SpliceBack <!--VERSION--></span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
 </main>
+<dialog id="roughCut" aria-labelledby="roughHeading">
+  <div class="bar"><h2 id="roughHeading" data-zh="横屏粗剪">Wide rough cut</h2><button class="close" aria-label="Close">×</button></div>
+  <p id="roughSpecs"></p>
+  <div class="roughLegend"><span id="wideTotal"></span><span id="verticalTotal"></span></div>
+  <div id="roughBar" aria-hidden="true"></div>
+  <p id="roughExplain" data-zh="未关联的片段居中显示竖屏成片，两侧留黑。粗剪保持原时间线和复核状态，不包含修剪或声音。">Unlinked shots use the centered portrait video with black sides. This silent cut keeps the review timing and decisions. Trims stay separate.</p>
+  <video id="roughPlayer" muted controls playsinline hidden></video>
+  <div id="roughWorking" hidden>
+    <progress id="roughProgress" max="1" value="0" aria-label="Rendering"></progress>
+    <button id="roughStop" class="small" data-zh="取消生成">Cancel render</button>
+  </div>
+  <div class="buttons">
+    <button id="roughProject" data-zh="Shotcut 工程 ZIP">Shotcut project ZIP</button>
+    <button id="roughStart" class="accent" data-zh="生成静音粗剪">Make silent rough cut</button>
+    <button id="roughSave" class="accent" hidden data-zh="下载粗剪 MP4">Download rough MP4</button>
+  </div>
+  <p id="roughStatus" class="fine" role="status"></p>
+  <p class="fine" id="roughGuide"></p>
+  <div id="roughHead"><strong data-zh="保留竖屏的片段">Shots that stay vertical</strong><span class="fine" data-zh="出点不含该帧">Ends are exclusive</span></div>
+  <div id="roughShots"></div>
+</dialog>
 <dialog id="discard">
   <div class="bar"><h2 data-zh="替换未保存的项目？">Replace unsaved work?</h2></div>
   <p data-zh="替换后会丢失未保存的复核进度和修剪。请先保存进度。">Replacing this project loses unsaved review decisions and trims. Save the project first to keep them.</p>

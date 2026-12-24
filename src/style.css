@@ -227,3 +227,38 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   .wide .deck time{display:none}
   .wide .badge{font-size:10px;left:5px;top:5px;padding:3px 5px}
 }
+
+#roughCut{width:min(624px,95%);max-height:92dvh}
+#roughCut .bar,#roughHead,#roughWorking,.roughLegend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#roughHead{font-size:14px;border-top:1px solid var(--edge);padding-block:16px 10px;flex-wrap:wrap}
+#roughSpecs{font:13px var(--mono);color:var(--dim);margin-top:4px}
+.roughLegend{flex-wrap:wrap;font-size:13px;font-weight:550}
+#wideTotal{color:var(--lime)}
+#verticalTotal,#roughShots b{color:#ffb681}
+#roughBar{display:flex;height:10px;background:var(--lime);border-radius:3px;overflow:hidden;margin-top:8px}
+#roughBar span{flex-basis:0}
+#roughBar .portrait{background:#ffb681}
+#roughExplain{font-size:14px;line-height:1.5}
+#roughShots{display:grid;gap:6px;max-height:185px;overflow:auto}
+#roughShots>div{display:flex;gap:6px;flex-wrap:wrap}
+#roughShots .roughLocate{margin-left:auto;padding:7px 12px;font-size:13px}
+#roughShots:not(.hasMovie) .roughLocate{display:none}
+#roughShots button:first-child{flex:1 0 auto;display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;padding:10px 12px;
+  font-size:13px;text-align:left;font-weight:normal}
+#roughShots span:first-of-type{font:13px var(--mono)}
+#roughShots span+span{color:var(--dim)}
+#roughShots strong{color:var(--lime);font-weight:550}
+#roughCut .buttons>*{flex:1 1 auto}
+#roughStart,#roughProject,#roughSave{justify-content:center}
+#roughWorking progress{flex:1;min-width:0}
+#roughPlayer{height:auto;aspect-ratio:16/9;max-height:36dvh;border-radius:7px}
+#roughGuide{margin:9px 0 14px}
+#roughStatus{color:#ffcf9c;margin:8px 0}
+#roughStatus:empty{display:none}
+@media(max-width:900px){.project{flex-wrap:wrap}}
+@media(max-width:540px){
+  #roughCut{padding:15px}
+  #roughShots button:first-child{grid-template-columns:auto 1fr;gap:5px 12px}
+  #roughShots span:first-of-type{justify-self:end;font-size:12px}
+  #roughShots strong{justify-self:end}
+}

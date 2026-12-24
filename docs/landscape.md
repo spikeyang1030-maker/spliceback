@@ -19,11 +19,26 @@ The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/r
 - One fixed, full-height crop per shot. Crop positions can change at each hard cut. For a 720p take the search uses a 404-pixel-wide window, rounded down to an even number. Tracking a person, zooms, dissolves, overlays and variable-speed edits are outside the tested model.
 - Up to 128 sources and 120,000 decoded frames in the input set. Long recordings reduce the number of crop positions the matcher can examine. Repeated or nearly still footage, fast pans and heavy compression can leave gaps or produce incorrect placements. Always review the links. The green outline is an estimate and never crops the output.
 
-A shot can remain unresolved. You can assign a source and in point yourself or retain the finished shot on the review timeline. A retained portrait shot has no recoverable sides. Wide output needs **every** shot linked to takes of one pixel size.
+A shot can remain unresolved. You can assign a source and in point yourself or retain the finished shot on the review timeline. A retained portrait shot has no recoverable sides. A complete wide cut needs **every** shot linked to takes of one pixel size. A [rough cut](#missing-a-take-export-a-wide-rough-cut) can keep the remaining shots vertical.
 
 - **Export timeline** on the review page keeps the recovered timing. Choose MLT or XML and explicitly select **Make a 16:9 project at original size**. The default sequence size is the portrait export's size. The green crop is not an effect in the exported timeline. OTIO and CSV report the links. Unresolved ranges still refer to the finished file.
 - **Make wide MP4** or **Trim shots** opens the recut page. Its MP4 and Shotcut ZIP include the new trims. Mixed-size takes disable MP4 and the ZIP warns that the project stays in 9:16. MP4 also needs even dimensions, at most 1920 × 1080 pixels in area, 60 fps, 7,200 frames and 120 seconds. Use the project for longer edits.
 - MP4 is silent by default. The [take audio option](cut.md) needs compatible synchronized audio on every used take and an AAC encoder. The four-shot example is silent.
+
+## Missing a take? Export a wide rough cut
+
+[Try it in the preview](https://spikeyang1030-maker.github.io/spliceback/wide/#en) with **Try without geese.mp4**. The app runs the search again with two original takes. The geese are still in the finished edit. Only the camera file is missing.
+
+1. Choose **Wide rough cut**. The bar shows where the picture will be wide (green) and where it will stay vertical (orange). Here 177 frames use the original wide shots and 63 use the portrait export.
+2. Choose **Make silent rough cut**, then **View frame**. Playback pauses at the first vertical frame. The portrait image is centered at full height with black sides. Choose **Download rough MP4** to keep the preview.
+3. Use **Review** to check an unresolved shot or **Shotcut project ZIP** to keep working elsewhere. The archive contains `rough.mlt` and `cuts.csv`. With your own footage, unzip both files beside the original takes **and** the portrait export. The demo archive includes the videos used in the exercise.
+4. Close the dialog and choose **Restore all takes** to run the full demo again. For your own files, save the current project before starting a new search with additional takes.
+
+[![Rough cut dialog with 177 wide frames and a centered 63-frame portrait interval](rough-cut.png)](https://spikeyang1030-maker.github.io/spliceback/wide/#en)
+
+A rough cut uses the original review timing and is always silent. The MLT preserves every individual cut, labels the portrait source `[Portrait fallback]` and keeps its original frame numbers. The CSV records the status and exclusive end of each interval. The exported movie never uses an unconfirmed suggestion. Downloading it leaves the review decisions, saved trims and undo history intact.
+
+This option appears for a **partial** edit with at least one linked shot and one unlinked or deliberately retained portrait shot. All linked takes must have the same 16:9 dimensions. Browser MP4 limits still apply. Longer cuts can use the ZIP. For a fully linked timeline, use the normal recut page to trim shots and export the complete wide cut.
 
 ## How the search works
 
@@ -107,3 +122,24 @@ python scripts/field/portrait.py .cache/long-confirm --long --seed 8954039 --out
 python scripts/field/portrait.py .cache/long-final --long --seed 1505952 --output .cache/portrait-final
 node scripts/measure_portrait.mjs .cache/portrait-dev .cache/portrait-confirm .cache/portrait-final
 ```
+
+### Check the rough cut
+
+After building the four-shot demo, exercise the missing-take and retained-shot paths. These checks cover reopening a partial sample, canceling a render, seeking to the first frame of a vertical insert, inspecting the ZIP, undo and restoring the originals. The last two commands independently decode the movies and check frame timing, source content and black borders.
+
+```sh
+node scripts/verify_rough.mjs
+python scripts/verify_rough.py .cache/wide-demo .cache/rough-cut/rough.mp4
+python scripts/verify_rough.py .cache/wide-demo .cache/rough-cut/two.mp4 --fallback 1,2
+```
+
+The script also extracts the demonstration ZIP into `.cache/rough-cut`. To check the editable version with MLT, run the following from the repository root.
+
+```sh
+cd .cache/rough-cut
+melt -silent rough.mlt -consumer avformat:shotcut.mp4 vcodec=libx264 crf=16 pix_fmt=yuv420p an=1 real_time=-1 threads=2
+cd ../..
+python scripts/verify_rough.py .cache/wide-demo .cache/rough-cut/shotcut.mp4
+```
+
+In the Windows test, both renderers placed the 63 portrait frames at [55, 118) and kept the three wide shots. The two-insert browser test kept [55, 185) vertical. All three 240-frame movies passed the adjacent-frame comparison. The offline road-trip check also omits one file used in two separate shots, including the very first frame. It exercises the standard upload dialog and verifies that the user ZIP contains no media.
