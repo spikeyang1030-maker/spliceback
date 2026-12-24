@@ -268,6 +268,61 @@ function distinctSource(grid: MotionGrid, ref: Frame[], takes: Takes, selected: 
   return true;
 }
 
+// A shifted copy can miss every coarse vote. Check the selected take
+// directly against all other placements, even ones with no votes. Treat
+// strips as indistinguishable if every profile sample is within one level.
+function uniqueStrip(grid: MotionGrid, takes: Takes, selected: string, first: number, path: number[]) {
+  const chosen = takes.get(selected)!;
+  const {width,rows,crop,travel} = grid;
+  // Pick two contrasting samples in the same row to skip most columns.
+  // Otherwise black and white borders could match at every offset.
+  const probes = path.map((x,i)=>{
+    const frame = chosen[first+i];
+    let low = MARGIN, high = MARGIN;
+    for (let row=0; row<rows; row++) {
+      let a = row*width + MARGIN, b = a;
+      for (let c=MARGIN; c<crop-MARGIN; c+=8) {
+        const at = row*width+c, value = frame[x+at];
+        if (value < frame[x+a]) a = at;
+        if (value > frame[x+b]) b = at;
+      }
+      if (frame[x+b]-frame[x+a] > frame[x+high]-frame[x+low]) { low = a; high = b; }
+    }
+    return {frame,x,low,high};
+  });
+  // A fixed title can dominate even the highest-contrast row. Cross-check
+  // other heights before doing a full scan. Bound that scan in samples.
+  const checks = [1,2,3].map(k=>Math.floor(k*rows/4)*width + Math.floor(k*crop/4));
+  let budget = 16 * grid.area * path.length;
+  for (const [id,frames] of takes) {
+    nextStart: for (let t=0; t+path.length<=frames.length; t++) {
+      if (id===selected && t===first) continue;
+      for (let i=0; i<path.length; i++) {
+        const {frame,x,low,high} = probes[i], candidate = frames[t+i];
+        let found = false;
+        column: for (let pos=0; pos<=travel; pos++) {
+          if (Math.abs(candidate[pos+low]-frame[x+low])>1 || Math.abs(candidate[pos+high]-frame[x+high])>1) continue;
+          for (const at of checks) {
+            if (Math.abs(frame[x+at]-candidate[pos+at])>1) continue column;
+          }
+          for (let row=0; row<rows; row++) {
+            const at = row*width;
+            for (let c=MARGIN; c<crop-MARGIN; c++) {
+              if (--budget < 0) return false;
+              if (Math.abs(frame[at+x+c]-candidate[at+pos+c])>1) continue column;
+            }
+          }
+          found = true;
+          break;
+        }
+        if (!found) continue nextStart;
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
 /** First find consecutive frames that agree on a take and offset. Then
  * re-estimate the entire path and reject runs with competing explanations. */
 export function searchMotion(reference: Frame[], takes: Takes, segments: Segment[],
@@ -291,7 +346,7 @@ export function searchMotion(reference: Frame[], takes: Takes, segments: Segment
       if (--remaining === 0) break;
     }
   }
-  function independent(start:number, end:number, selected:string, sourceStart:number, error:number) {
+  function independent(start:number, end:number, selected:string, sourceStart:number, error:number, path:number[]) {
     const rivals = probes.rivals(start,end,selected,sourceStart);
     // Bound work on static or looping footage. If verification cannot
     // finish, leave this range unresolved.
@@ -305,7 +360,7 @@ export function searchMotion(reference: Frame[], takes: Takes, segments: Segment
       }
       if (cost <= limit) return false;
     }
-    return true;
+    return uniqueStrip(grid,takes,selected,sourceStart,path);
   }
   const boundaries = new Set<number>();
   for (const segment of segments) {
@@ -361,7 +416,7 @@ export function searchMotion(reference: Frame[], takes: Takes, segments: Segment
             error = fixedPathCost(grid, view, winner.frames, path, sourceStart).luma;
             if (!beatsNeighbors(grid, view, winner.frames, path, sourceStart, error)) continue;
           }
-          if (!independent(i+lo+a,i+lo+b,winner.sourceId,piece.start+a,error)) continue;
+          if (!independent(i+lo+a,i+lo+b,winner.sourceId,piece.start+a,error,piece.path.slice(a,b))) continue;
         }
         for (let j = a; j < b; j++) {
           output[i+lo+j] = {sourceId:winner.sourceId, sourceStart:piece.start+j, x:piece.path[j]};

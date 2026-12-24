@@ -84,6 +84,14 @@ The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30
 
 The demo uses [four controlled moving crops](../scripts/field/wide_demo.py) on real footage. On our desktop Chrome run, the fixed search left all 240 frames unresolved. After checking and linking the four proposed ranges, the saved project matched every source frame and every integer crop position. An [independent decode](../scripts/verify_portrait.py) of the full-width MP4 found every picture closer to its expected source frame than to either neighbor. These measurements describe this ten-second example only.
 
+### Can two recordings explain the same view?
+
+A second copy of a take can start later or place the visible strip a few pixels to one side. In a [35-frame test](../tests/motion-search.test.ts), a copy shifted by two pixels fell between the positions used for coarse search. The tracker used to suggest the first take even though both contained the whole crop.
+
+The final check compares the selected strip with other possible in-points, including repeats in the same recording. It checks horizontal positions one pixel apart. If a competing path matches every tested brightness sample within one level for the whole run, the tracker withholds the suggestion. The check also leaves a range unresolved if it runs out of work budget on repetitive footage.
+
+These comparisons use vertically averaged rows and omit four columns at each crop edge. They cannot establish authorship or rule out every re-encoded copy. Inspect the sources when multiple versions of a shot are available.
+
 ## Edit the portrait framing in Shotcut
 
 [Download a ten-second project](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) (6.1 MiB). Extract the entire folder and open `portrait.mlt`. Click the **V1 track header** to the left of the clips, then open **Filters → Size, Position & Rotate** and the **Keyframes** panel. Scrub through the geese in shot 02. Save a copy to experiment with the framing. All four shots play from the three original wide recordings. The vertical reference movie is absent.

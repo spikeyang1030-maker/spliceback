@@ -157,6 +157,34 @@ test("a competing recording can have different horizontal offsets or occur later
   }
 });
 
+test("a second exact crop between coarse probe columns blocks a timing claim", () => {
+  const gap: Segment = {...shot,status:"missing",alternatives:[]};
+  for (const delta of [2,50]) {
+    const copy = frames.map(f=>image(1280,(x,y)=>x+delta<1280 ? f[y*1280+x+delta] : 16));
+    const noisy = copy.map(frame=>frame.map((v,j)=>v+Number(j%37===0)));
+    assert.deepEqual(searchMotion(ref,new Map(takes).set("other",noisy),[gap]),none);
+    const pair = new Map(takes).set("other",copy);
+    for (const candidates of [pair,new Map([...pair].reverse()),new Map([[sourceId,[...frames,...copy]]])]) {
+      assert.deepEqual(searchMotion(ref,candidates,[gap]),none);
+    }
+    // The wrong shot can share a few frames without explaining the entire run.
+    const partial = copy.map((f,i)=>i>=start+8 && i<start+20 ? frames[0] : f);
+    assert.deepEqual(searchMotion(ref,new Map(takes).set("other",partial),[gap]),expected);
+  }
+});
+
+test("contrasting borders do not exhaust the search for another source", () => {
+  const bordered = frames.map(f=>image(1280,(x,y)=>y===0 ? 0 : y===17 ? 255 : f[y*1280+x]));
+  assert.deepEqual(searchMotion(crop(bordered),new Map([[sourceId,bordered]]),[shot]),expected);
+});
+
+test("a fixed high-contrast title cannot mask changing content in a longer take", () => {
+  const title = frames.map(f=>image(1280,(x,y)=>y ? f[y*1280+x] : 255*((x>>3)&1)));
+  const other = Array.from({length:600},(_,i)=>title[start+length+i%36]);
+  const gap: Segment = {...shot,status:"missing",alternatives:[]};
+  assert.deepEqual(searchMotion(crop(title),new Map([[sourceId,title],["other",other]]),[gap]),expected);
+});
+
 test("an exact copy outside the four best fixed-path candidates still vetoes a suggestion", () => {
   const originals = frames.slice(start, start+length);
   const decoy = originals.slice();
