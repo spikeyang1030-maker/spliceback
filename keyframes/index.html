@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A gosling just outside the crop. Scrub two Shotcut renders and see exactly what one keyframe changes."><title>只改一个关键帧 · SpliceBack</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f2f4f0;background:#101315;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;--green:#baf47a;--orange:#ffc28e;--line:#363d40;--muted:#b0b9bc}main{max-width:1160px;margin:auto;padding:0 4% 24px}
+header,.line,.controls,.titles,.links{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line);margin-bottom:34px}header strong{font-size:22px;letter-spacing:-.7px}header strong:before{content:"";display:inline-block;width:25px;height:16px;transform:skew(-26deg);background:linear-gradient(90deg,var(--green) 40%,transparent 40% 51%,var(--green) 51%);margin-right:10px}
+header span{font:13px ui-monospace,monospace;color:var(--muted)}a{color:var(--green);text-underline-offset:4px}button{font:inherit;color:inherit;cursor:pointer;background:#252a2e;border:1px solid #454d50;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600}button:hover{border-color:var(--green)}:focus-visible{outline:3px solid white;outline-offset:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,1fr);align-items:center;column-gap:5%;row-gap:18px}.label{font-size:14px;color:var(--green);font-weight:bold}.intro{grid-column:2;grid-row:1;align-self:end}.demo{grid-column:1;grid-row:1/3;align-self:center}.data{grid-column:2;grid-row:2;align-self:start}
+h1{font-size:clamp(30px,3.3vw,45px);line-height:1.26;margin:9px 0 14px;letter-spacing:-1px}p{margin:0 0 14px;color:var(--muted)}.player{position:relative;margin-bottom:14px}.player:after{content:"";position:absolute;top:0;left:50%;height:100%;width:3px;background:#101315}video{width:100%;aspect-ratio:9/8;display:block;background:#1b2023;border-radius:13px;pointer-events:none}.titles{margin-bottom:9px;font-size:14px}.titles span{flex:1}.titles span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px}.titles span+span:before{background:var(--orange)}
+#play{background:var(--green);border-color:transparent;color:#182314;min-width:77px}input{width:100%;accent-color:var(--green);min-height:26px;margin:0;cursor:pointer}.mono{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}.frame{font-size:15px}.panel{border:1px solid var(--line);background:#191e21;border-radius:15px;padding:17px 19px}.line{font-size:14px;color:var(--muted)}#offset{font-size:22px;font-weight:600;color:var(--orange)}svg{display:block;width:100%;margin:0 auto 7px}.jump{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.jump button{padding:7px 2px;font-weight:500;color:#dbe2e4}.jump button[aria-pressed="true"]{color:var(--orange);border-color:var(--orange)}.result{margin-top:21px;border-left:3px solid var(--green);padding-left:13px}.result p{font-size:14px;margin:3px 0}.links{justify-content:flex-start;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin-top:23px}details{color:var(--muted);font-size:13px;margin-top:35px;border-top:1px solid var(--line);padding-top:13px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}details p{max-width:72ch;margin:9px 0}
+@media(max-width:770px){main{max-width:535px;padding:0 5% 20px}.layout{display:flex;flex-direction:column;align-items:stretch;gap:20px}.intro,.data{align-self:stretch}.intro p{margin:0;font-size:14px}header{height:57px;margin-bottom:20px}header strong{font-size:19px}header span{font-size:11px}.data{width:100%}.demo{width:100%}.panel{padding:12px}h1{font-size:clamp(26px,6.7vw,33px);margin:6px 0}.controls{gap:9px}#play{min-width:59px;padding:7px}.titles{font-size:13px}.frame{font-size:13px}.jump button{font-size:13px}.links{margin-top:18px}}
+.brand{color:inherit;text-decoration:none}.tools{display:flex;align-items:center;gap:22px;font-size:14px}#language{padding:6px 10px;min-width:53px}html[lang=en] h1{font-size:clamp(31px,3vw,42px);letter-spacing:-.035em}html[lang=en] .intro p{line-height:1.5}html[lang=en] .result p{line-height:1.45}#error{color:var(--orange);margin-top:12px}@media(max-width:580px){.tools{gap:13px}.tools span{display:none}html[lang=en] h1{font-size:clamp(24px,6.6vw,31px)}.titles{gap:6px}.titles span{font-size:12px}}@media(max-width:370px){.tools{gap:9px}header strong{font-size:17px}header strong:before{width:18px;height:12px}#language{min-width:40px;padding:5px 7px}}
+</style>
+<main>
+<header><a class="brand" href="https://github.com/spikeyang1030-maker/spliceback"><strong>SpliceBack</strong></a><div class="tools"><span>SHOT 02　/　24 FPS</span><a id="repo" href="https://github.com/spikeyang1030-maker/spliceback">GitHub ↗</a><button id="language">EN</button></div></header>
+<div class="layout">
+<section class="intro"><div class="label">竖屏取景　/　实拍对照</div>
+<h1>只改一个关键帧，<br>哪几帧跟着变了？</h1>
+<p>用横屏原片找回竖屏取景。把第 77 帧的画面向左移 60 像素，右下角的小雁就入镜了。拖动滑块看看前后变化。</p></section>
+<section class="demo">
+<div class="titles"><span>还原的取景</span><span>调整后的取景</span></div>
+<div class="player"><video id="film" playsinline muted preload="auto" aria-label="同一段雁群镜头，两份工程渲染的同步对照"></video></div>
+<div class="controls"><button id="play">播放</button><input type="range" id="seek" min="55" max="117" step="1" value="77" aria-label="按帧查看第二段"><span class="mono frame" id="count">077 / 117</span></div><p id="error" role="alert" hidden>视频未能加载。请在支持 H.264 的浏览器里刷新重试。</p>
+</section>
+<section class="data">
+<div class="panel">
+<div class="line"><span>画面向左移动的距离</span><output class="mono" id="offset">60 px</output></div>
+<svg viewBox="0 0 372 102" role="img" aria-label="第 70 帧至第 77 帧左移到 60 像素，之后回落到第 91 帧的零位">
+<path d="M6 15H366M6 49H366M6 83H366" stroke="#41494c" stroke-dasharray="3 5" fill="none"/>
+<path id="area" fill="#ffc28e" opacity=".12"/><path id="trace" fill="none" stroke="#ffc28e" stroke-width="2.6" stroke-linejoin="round"/>
+<g id="dots" fill="#ffc28e"></g><line id="stem" y1="5" y2="93" stroke="#eaeff0" stroke-width="1.5"/><circle id="point" r="5" fill="#191e21" stroke="white" stroke-width="2.2"/>
+</svg>
+<div class="jump"><button data-at="70">第 70 帧</button><button data-at="77">第 77 帧</button><button data-at="91">第 91 帧</button></div>
+</div>
+<div class="result"><strong>240 帧中，只有 20 帧改变</strong><p>改变的是第 71 至 90 帧。前后两个关键帧把影响限制在这一小段，另外 220 帧逐像素一致。</p></div>
+<div class="links"><a href="https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip">下载原工程和素材 ↓</a><a href="https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#zh">自己运行恢复 →</a></div>
+</section></div>
+<details><summary>怎么看这组结果　·　素材和源码</summary>
+<p>两边都是 MLT 7.43.0 从工程文件渲染的画面。左侧工程从三份 16:9 原片重建十秒竖屏成片，四段共 38 个位置关键帧。右侧只在工程副本里改了 V1 上第 77 帧的水平坐标。两次输出均为 360 × 640，逐帧比较的是压制演示视频前的无损渲染结果。</p>
+<p>这里展示的是从 0 开始编号的第 55 至 117 帧。两边拼在同一条静音视频里，播放时同步。曲线表示两条线性插值轨迹的水平位置之差。点三个帧号可以跳转，聚焦滑块后可用方向键逐帧看。恢复效果依赖原片和拍摄条件。</p>
+<p>本演示使用 Packer1028 的雁群录像。SpliceBack 由账号所有者发起，Codex 完成主要开发和验证。<a href="https://github.com/spikeyang1030-maker/spliceback">查看 GitHub 项目</a> · <a href="https://github.com/spikeyang1030-maker/spliceback/blob/gh-pages/keyframes/reproduce.py">复现脚本</a></p><pre>SpliceBack · Landscape recovery
+
+The two portrait edits and three landscape takes are silent, resized, re-encoded
+excerpts from the following Wikimedia Commons recordings, sampled at 24 fps.
+
+Shanghai at night · Tomtoom03
+https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm
+
+Canada goose family · Packer1028
+https://commons.wikimedia.org/wiki/File:Canada_goose_family.webm
+
+Station · Taurus Media Technik
+https://commons.wikimedia.org/wiki/File:Video_Codec_Test_station2_1080p25.y4m.webm
+
+All three recordings are marked CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source code and instructions
+https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/landscape.md
+</pre></details>
+</main>
+<script>
+const delta=Array.from({length:63},(_,i)=>Math.max(0,Math.min((i-15)*60/7,(36-i)*60/14))),get=id=>document.getElementById(id),v=get("film"),seek=get("seek"),play=get("play"),jumps=[...document.querySelectorAll("[data-at]")];
+const x=n=>6+(n-55)*360/62,y=n=>83-delta[n-55]*68/60;
+const path=delta.map((_,i)=>(i?"L":"M")+x(i+55)+" "+y(i+55)).join(" ");
+get("trace").setAttribute("d",path);get("area").setAttribute("d",path+"Z");
+get("dots").innerHTML=[70,77,91].map(n=>'<circle r="3.4" cx="'+x(n)+'" cy="'+y(n)+'"/>').join("");
+function draw(n){
+ n=Math.min(117,Math.max(55,n));seek.value=n;seek.setAttribute("aria-valuetext","第 "+n+" 帧");
+ if(english)seek.setAttribute("aria-valuetext","Frame "+n);
+ get("count").textContent=String(n).padStart(3,"0")+" / 117";
+ get("offset").textContent=Number(delta[n-55].toFixed(1))+" px";
+ for(const key of ["x1","x2"])get("stem").setAttribute(key,x(n));
+ get("point").setAttribute("cx",x(n));get("point").setAttribute("cy",y(n));
+ for(const b of jumps)b.setAttribute("aria-pressed",String(+b.dataset.at===n));
+}
+const jump=n=>{v.pause();v.currentTime=(n-55+.18)/24;draw(n)};
+let ticket=0,firstPlay=true;
+function follow(){const id=++ticket;function frame(_,meta){if(id!==ticket||v.paused)return;draw(55+Math.round(meta.mediaTime*24));v.requestVideoFrameCallback(frame)}
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(frame)}
+v.onplay=()=>{play.textContent=english?"Pause":"暂停";follow()};
+v.onpause=()=>{ticket++;play.textContent=english?"Play":"播放"};
+v.onended=()=>{draw(117);play.textContent=english?"Replay":"重播"};
+v.ontimeupdate=()=>{if(!v.paused&&!v.requestVideoFrameCallback)draw(55+Math.floor(v.currentTime*24))};
+play.onclick=()=>{if(!v.paused){v.pause();return}if(v.ended||+seek.value===117||(firstPlay&&+seek.value===77))v.currentTime=0;firstPlay=false;v.play().catch(()=>play.textContent=english?"Play":"播放")};
+seek.oninput=()=>jump(+seek.value);
+for(const b of jumps)b.onclick=()=>jump(+b.dataset.at);
+let english=false;
+const copy=[
+ ["title","One keyframe · SpliceBack"],
+ [".label","PORTRAIT FRAMING  /  SHOT 02"],
+ ["h1","Change one keyframe.\nWhich frames move?"],
+ [".intro p","SpliceBack recovered this portrait shot from a wide recording. Shift the picture 60 pixels left at frame 77 and a gosling appears at the bottom right. Scrub to see what changed."],
+ [".titles span:first-child","Recovered shot"],[".titles span:last-child","After the edit"],
+ [".line span","Shift to the left"],
+ [".result strong","Only 20 of 240 frames changed"],
+ [".result p","The adjacent keys hold the edit between frames 71 and 90 inclusive. The other 220 frames were pixel-identical."],
+ [".links a:first-child","Get the Shotcut project ↓"],[".links a:last-child","Run the recovery →"],
+ ["summary","Method, source and credits"],
+ ["details p:nth-of-type(1)","Both views come from MLT 7.43.0. The left project rebuilds a ten-second portrait video from three wide takes using 38 position keys across four shots. The copy on the right changes only the horizontal coordinate of the V1 track key at frame 77. We compared the 360 × 640 lossless renders before encoding this preview."],
+ ["details p:nth-of-type(2)","The player shows frames 55–117, counting from zero. Both views share a silent video stream. The curve shows the horizontal difference between the two linearly interpolated paths. Jump with the three frame buttons or focus the slider and use the arrow keys. Recovery depends on the original footage and shooting conditions."],
+ ["details p:nth-of-type(3)","Canada goose footage by Packer1028. The account owner initiated SpliceBack. Codex handled the main development and tests. "],
+ ["details p a:first-of-type","GitHub project"],["details p a:last-of-type","Reproduce the test"],
+ ["#error","Video unavailable. Reload in a browser that supports H.264."],
+ ...jumps.map(b=>['[data-at="'+b.dataset.at+'"]',"Frame "+b.dataset.at])
+].map(([selector,en])=>{const e=document.querySelector(selector),partial=selector==="details p:nth-of-type(3)";return {e,partial,en,zh:partial?e.firstChild.nodeValue:e.innerText||e.textContent}});
+const labelled=[[v,"Two synchronized renders of the same goose shot"],[seek,"Step through shot 02"],[document.querySelector("svg"),"The shift grows from zero at frame 70 to 60 pixels at 77 and returns to zero at 91."]].map(([el,en])=>({el,en,zh:el.getAttribute("aria-label")}));
+function language(){
+ english=location.hash==="#en"||(location.hash!=="#zh"&&!navigator.language.toLowerCase().startsWith("zh"));
+ document.documentElement.lang=english?"en":"zh-CN";
+ get("language").textContent=english?"中文":"EN";
+ for(const {e,partial,en,zh} of copy){
+  const content=english?en:zh;
+  if(partial)e.firstChild.nodeValue=content;else e.textContent=content;
+ }
+ for(const {el,en,zh} of labelled)el.setAttribute("aria-label",english?en:zh);
+ document.querySelector("h1").style.whiteSpace="pre-line";
+ document.querySelector(".links a:last-child").hash=english?"en":"zh";
+ play.textContent=v.ended?(english?"Replay":"重播"):v.paused?(english?"Play":"播放"):(english?"Pause":"暂停");
+ draw(+seek.value);
+}
+get("language").onclick=()=>{location.hash=english?"zh":"en"};
+window.addEventListener("hashchange",language);
+function unavailable(){get("error").hidden=false;seek.disabled=play.disabled=true;for(const b of jumps)b.disabled=true}
+v.addEventListener("error",unavailable);
+if(v.error)unavailable();
+language();
+v.onloadedmetadata=()=>jump(77);
+// Even without byte ranges, the local blob supports frame-accurate scrubbing.
+if (location.protocol==="file:") v.src="comparison.mp4";
+else fetch("comparison.mp4").then(response=>{
+ if (!response.ok) throw Error("Video unavailable");
+ return response.blob();
+}).then(blob=>{v.src=URL.createObjectURL(blob)}).catch(unavailable);
+</script></html>
