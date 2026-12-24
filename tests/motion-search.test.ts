@@ -133,8 +133,25 @@ test("the reference cap and 48 MiB budget include all takes and all reference su
   assert.equal(motionIssue({...edit, reference: {...reference, frameCount: 721}}), "MOTION_LIMIT");
   assert.equal(motionIssue({...edit, portrait: undefined}), "MOTION_FORMAT");
   assert.equal(motionIssue({...edit, sources: [{...source, fps: 24*1000/1001}]}), "MOTION_FORMAT");
-  assert.equal(motionIssue({...edit, sources: [{...source, width: 1920, height: 1080}]}), "MOTION_FORMAT");
-  assert.equal(motionIssue({...edit, reference: {...reference, width: 720, height: 1280}}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, sources: [{...source, width: 3840, height: 2160}]}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, reference: {...reference, width: 720, height: 1282}}), "MOTION_FORMAT");
+});
+
+const hdTake = {...source, width: 1920, height: 1080, fps: 30};
+const hdRef = {...reference, width: 1080, height: 1920, fps: 30};
+const hdEdit: Edit = {...edit, reference: hdRef, sources: [hdTake]};
+
+test("a 30 fps edit has 900 frames in 30 seconds and uses the same summary budget", () => {
+  const check = (seconds: number, frames: number) => motionIssue({...hdEdit,
+    reference: {...hdRef, frameCount: seconds * 30}, sources: [{...hdTake, frameCount: frames}]});
+  assert.equal(check(30, 1900), null);
+  assert.equal(check(30, 1901), "MOTION_LIMIT");
+  assert.equal(motionIssue({...hdEdit, reference: {...hdRef, frameCount: 901}}), "MOTION_LIMIT");
+  assert.equal(motionIssue({...hdEdit, sources: [hdTake, {...source, id: "B", fps: 30}]}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...hdEdit, sources: [{...hdTake, fps: 24}]}), "MOTION_FORMAT");
+  for (const fps of [25, 30000 / 1001]) {
+    assert.equal(motionIssue({...hdEdit, reference: {...hdRef, fps}, sources: [{...hdTake, fps}]}), "MOTION_FORMAT");
+  }
 });
 
 test("the reader rejects mismatched file order, damaged edits and unsupported media", async () => {
@@ -157,18 +174,18 @@ class TestDecoder extends CustomVideoDecoder {
   flush() {}
   decode(packet: EncodedPacket) {
     const width = this.config.codedWidth!, height = this.config.codedHeight!;
-    const portrait = width === 360, i = packet.data[4], bad = !!packet.data[5];
+    const portrait = width < height, i = packet.data[4], bad = !!packet.data[5];
     const bytes = new Uint8Array(width * height * (bad ? 4 : 1.5));
-    const rows = portrait ? ref[i] : frames[i];
-    for (let y = 0; y < height; y++) {
-      const row = Math.floor((y + .5) * 18 / height);
-      if (!portrait) bytes.set(rows.subarray(row * width, (row+1) * width), y * width);
-      else {
-        for (let x = 0; x < width; x++) {
-          const value = rows[row * 404 + Math.floor((x + .5) * 404 / width)];
-          bytes[y*width+x] = Math.round(16 + value * 219 / 255);
-        }
+    const rows = portrait ? (width === 360 ? ref[i] : edge[i]) : frames[i];
+    const columns = portrait ? 404 : 1280;
+    for (let row = 0; row < 18; row++) {
+      const scan = new Uint8Array(width);
+      for (let x = 0; x < width; x++) {
+        const value = rows[row * columns + Math.floor((x + .5) * columns / width)];
+        scan[x] = portrait ? Math.round(16 + value * 219 / 255) : value;
       }
+      const stop = Math.round((row+1) * height / 18);
+      for (let y = Math.round(row * height / 18); y < stop; y++) bytes.set(scan, y * width);
     }
     this.onSample(new VideoSample(bytes, {
       codedWidth: width, codedHeight: height, format: bad ? "RGBA" : portrait ? "I420" : "NV12",
@@ -200,4 +217,16 @@ test("read both YUV layouts, normalize luma and verify the actual MP4 time grid 
   await assert.rejects(read(await movie({...reference, fps: 30})), /^Error: MOTION_FORMAT$/);
   await assert.rejects(read(await movie({...reference, frameCount: length - 1})), /^Error: DATA$/);
   await assert.rejects(read(await movie(reference, true)), /^Error: MOTION_FORMAT$/);
+});
+
+const edge = crop(frames, i => 876 - 3*i);
+test("30 fps reads map the right edge and odd search offsets back to 1920-wide source pixels", async () => {
+  const original = await movie(hdTake);
+  for (const width of [720, 1080]) {
+    const cut = {...hdRef, width, height: width * 16 / 9};
+    const picks = await movingFrames({...hdEdit, reference: cut}, await movie(cut), [original], () => {});
+    assert.deepEqual(picks, edge.map((_,i) => ({
+      sourceId, sourceStart: start+i, x: Math.round(1.5 * (876 - 3*i)),
+    })));
+  }
 });

@@ -5,6 +5,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import av
+import numpy as np
 
 import long_edit
 import portrait
@@ -17,16 +18,21 @@ CUTS = [
     dict(source="mesa.mp4", start=0, end=48, sourceStart=24, x=342, dx=4),
     dict(source="alpine.mp4", start=48, end=96, sourceStart=82, x=551, dx=-4),
 ]
+HD_CUTS = [
+    dict(source="mesa.mp4", start=0, end=48, sourceStart=12, x=514, dx=6),
+    dict(source="alpine.mp4", start=48, end=96, sourceStart=17, x=931, dx=-6),
+]
 
 
-def moving(output):
-    for cut in CUTS:
-        frames = long_edit.assemble(output, [cut])
+def moving(output, cuts, height, fps):
+    crop = height * 9 // 32 * 2
+    for cut in cuts:
+        frames = long_edit.assemble(output, [cut], fps=fps)
         graph = av.filter.Graph()
         for i, frame in enumerate(frames):
             if i == 0:
                 # n counts from zero in each shot. exact=1 keeps odd x positions.
-                expr = f"404:720:{cut['x']}+({cut['dx']})*n:0:exact=1"
+                expr = f"{crop}:{height}:{cut['x']}+({cut['dx']})*n:0:exact=1"
                 graph.link_nodes(graph.add_buffer(template=frame), graph.add("crop", expr),
                                  graph.add("buffersink"))
                 graph.configure()
@@ -34,16 +40,45 @@ def moving(output):
             yield graph.pull()
 
 
-def check(output):
-    for cut in CUTS:
+def check_export(output, cuts, profile, fps):
+    # Check the re-opened project's MP4 against the full-width originals,
+    # including pixels outside the portrait crop, on a sparse luma grid.
+    movie = output / "wide.mp4"
+    long_edit.verify(movie, cuts[-1]["end"], profile, fps=fps)
+
+    def grid(frame):
+        plane = frame.planes[0]
+        y = np.frombuffer(plane, dtype=np.uint8).reshape(-1, plane.line_size)
+        return y[:frame.height:8, :frame.width:8].astype(np.int16)
+
+    expected = long_edit.assemble(output, cuts, fps=fps)
+    with av.open(movie) as src:
+        errors = [float(np.abs(grid(a) - grid(b)).mean())
+                  for a, b in zip(expected, src.decode(video=0), strict=True)]
+    if max(errors) > 12:
+        raise ValueError(f"Unexpected landscape content at frame {np.argmax(errors)}")
+    print(f"{len(errors)} exported frames, worst mean luminance error {max(errors):.2f} / 255")
+
+
+def check(output, cuts, source, fps, count, offsets, widths):
+    # Retime consecutive demo frames for the 30 fps case. No interpolation or repeats.
+    for cut, offset in zip(cuts, offsets, strict=True):
         name = cut["source"]
         with av.open(ROOT / "demo" / name) as src:
-            long_edit.encode(output / name, islice(src.decode(video=0), 144), long_edit.SOURCE, 144)
-    long_edit.encode(output / "moving.mp4", moving(output), portrait.PROFILE, CUTS[-1]["end"])
-    write_json(output / "cuts.json", CUTS)
-    subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output], check=True, cwd=ROOT, timeout=120)
+            frames = islice(src.decode(video=0), offset, offset + count)
+            long_edit.encode(output / name, frames, source, count, fps=fps)
+    write_json(output / "cuts.json", cuts)
+    for width in widths:
+        profile = (width, width * 16 // 9, portrait.PROFILE[2])
+        frames = moving(output, cuts, source[1], fps)
+        long_edit.encode(output / "moving.mp4", frames, profile, cuts[-1]["end"], fps=fps)
+        subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output, str(width)],
+                       check=True, cwd=ROOT, timeout=120)
+        if width == 1080:
+            check_export(output, cuts, source, fps)
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
-        check(Path(tmp))
+        check(Path(tmp), CUTS, long_edit.SOURCE, 24, 144, (0, 0), (360,))
+        check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))

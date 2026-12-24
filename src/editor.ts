@@ -9,7 +9,7 @@ import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
 import { joinGroups, joinShots, type Join } from "./core/join.ts";
 import { clock } from "./core/timing.ts";
 import { difference } from "./difference.ts";
-import { button, dialog, el, input, range, show, t, video, write } from "./view.ts";
+import { button, dialog, el, explain, input, range, show, t, video, write } from "./view.ts";
 
 const ref = video("ref"), take = video("source");
 const palette = ["#ffb27d", "#7bd9d4", "#b3adff", "#ef91b6", "#ecda79", "#99d992"];
@@ -303,7 +303,11 @@ export function redraw() {
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
   const demoGap = isSample && wideExercise() && !sources.some(s=>s.name==="geese.mp4");
-  show("findMotion", !!pending && !motionIssue(edit) && !demoGap);
+  const canTrack = !!edit.portrait && !!pending && !demoGap;
+  const issue = canTrack ? motionIssue(edit) : null;
+  show("findMotion", canTrack && !issue);
+  show("trackingLimit", !!issue);
+  if (issue) write("trackingLimit", explain(issue));
   show("addTakes", !!edit.portrait && !!pending && !moving);
   write("addTakes",demoGap ? t("Find the missing take","找回雁群原片") : t("Add missing takes","补入缺失原片"));
   const clockSample = isSample && clockExercise();

@@ -33,7 +33,7 @@ export function motionOffers(edit:Edit, frames:(MotionPick|null)[]):MotionOffer[
         !Number.isInteger(p.x) || p.x<0 || p.x>clip.width-cropWidth(clip.height)) throw new Error("DATA");
     if (!current || current.match.sourceId!==p.sourceId ||
         current.match.sourceStart+i-current.start!==p.sourceStart ||
-        cropJump(current.match.cropPath!.at(-1)!,p.x)) {
+        cropJump(current.match.cropPath!.at(-1)!,p.x,cropWidth(clip.height))) {
       current={start:i,end:i,parts:1,match:{sourceId:p.sourceId,sourceStart:p.sourceStart,
         manual:true,score:0,cropPath:[]}};
       offers.push(current);

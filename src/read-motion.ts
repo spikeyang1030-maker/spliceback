@@ -1,12 +1,12 @@
 import { BlobSource, Input, MP4, VideoSampleSink } from "mediabunny";
-import { MOTION_CROP, MOTION_ROWS, motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
+import { MOTION_CROP, MOTION_ROWS, MOTION_WIDTH, motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
 import { nameKey, validName } from "./core/session.ts";
 import { frameRates, MAX_SOURCES, validateEdit } from "./core/timing.ts";
 import type { Clip, Edit } from "./core/types.ts";
 
 /** Integrate the Y plane into equal-height bands. Measure overlaps in
- * eighteenths of a pixel so the 640-line reference needs no row rounding.
- * Only the reference needs horizontal interpolation to the source crop width. */
+ * eighteenths of a pixel to avoid rounding rows at band boundaries.
+ * Interpolate pixel centres horizontally onto the common search grid. */
 function summarize(bytes: Uint8Array, plane: PlaneLayout, height: number, columns: number,
                    fullRange: boolean, sums: Int32Array) {
   const width = sums.length, out = new Uint8Array(MOTION_ROWS * columns);
@@ -97,7 +97,7 @@ export async function movingFrames(edit: Edit, reference: File, files: File[],
     ref = await read(reference, edit.reference, MOTION_CROP, report);
     done += ref.length;
     for (const [i, clip] of edit.sources.entries()) {
-      const frames = await read(files[i], clip, clip.width, report);
+      const frames = await read(files[i], clip, MOTION_WIDTH, report);
       takes.set(clip.id, frames);
       done += frames.length;
     }
@@ -105,5 +105,12 @@ export async function movingFrames(edit: Edit, reference: File, files: File[],
     if (error instanceof Error && error.message === "DATA") throw error;
     throw new Error("MOTION_FORMAT");
   }
-  return searchMotion(ref, takes, edit.segments, value => progress(.7 + .3 * value));
+  const picks = searchMotion(ref, takes, edit.segments, value => progress(.7 + .3 * value));
+  // The editor, session and overlay all use native source pixels. motionIssue
+  // requires a single take size, so the same scale applies to every pick.
+  const scale = edit.sources[0].width / MOTION_WIDTH;
+  if (scale !== 1) for (const pick of picks) {
+    if (pick) pick.x = Math.round(pick.x * scale);
+  }
+  return picks;
 }

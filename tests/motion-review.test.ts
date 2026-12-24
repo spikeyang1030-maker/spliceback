@@ -93,3 +93,13 @@ test("confirmed paths separated by a jump stay two offers even with consecutive 
   assert.deepEqual(next.segments.map(s=>s.start),[0,48]);
   assert.equal(next.segments[1].match?.cropPath?.[0],470);
 });
+
+test("1080p offers measure the edge and jumps in source coordinates",()=>{
+  const {edit,frames}=example();
+  edit.sources[0]={...edit.sources[0],width:1920,height:1080};
+  for(const [i,pick] of frames.entries()) pick!.x=i<40 ? 1314 : i<80 ? 1239 : 1163;
+  assert.deepEqual(motionOffers(edit,frames).map(o=>[o.start,o.end]),[[0,80],[80,120]]);
+  validateEdit(applyMotion(edit,frames,new Set([0,1])));
+  frames[0]!.x=1315;
+  assert.throws(()=>motionOffers(edit,frames),/DATA/);
+});

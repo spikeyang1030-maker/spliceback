@@ -266,6 +266,7 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
 #wideStrip{flex-wrap:wrap;gap:7px}
 #wideNote{margin-right:auto}
+#trackingLimit{flex-basis:100%;font-size:12px;line-height:1.5}
 #findMotion,#addTakes{color:var(--lime);border-color:#4a6141;background:#273326}
 #fillDialog{width:min(668px,95%);max-height:94dvh}
 #fillDialog .bar{gap:9px;flex-wrap:wrap}

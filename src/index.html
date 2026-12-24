@@ -55,6 +55,7 @@
       <button id="findMotion" class="small" data-zh="查找移动取景" hidden>Track moving crops</button>
       <button id="addTakes" class="small" hidden></button>
       <button id="toggleCrop" class="small" aria-pressed="true"></button>
+        <small id="trackingLimit" hidden></small>
     </div>
     <div class="monitors">
       <section>
@@ -196,7 +197,7 @@
   <div id="fileList"></div>
   <label class="wideOption"><input type="checkbox" id="portrait" aria-describedby="portraitNote">
     <span data-zh="从竖屏成片找回横屏画面 · 实验版">Recover landscape from a portrait edit · Preview</span></label>
-  <small id="portraitNote" data-zh="9:16 成片须由 16:9 原片全高裁切，不能变焦。先查找固定取景。24 fps 的 360×640 短片与 1280×720 原片还可尝试移动取景。">Use full-height 9:16 crops of 16:9 takes without zoom. The first scan looks for fixed crops. Short 24 fps edits at 360×640 with 1280×720 takes can also try motion tracking.</small>
+  <small id="portraitNote" data-zh="9:16 成片须由 16:9 原片全高裁切，不能变焦。先查找固定取景。移动取景支持最长 30 秒的成片，原片统一为 720p 或 1080p，所有视频统一为 24 或 30 fps。">Use full-height 9:16 crops of 16:9 takes without zoom. The first scan looks for fixed crops. For moving crops use an edit up to 30 seconds, all 720p or all 1080p takes and a single frame rate of 24 or 30 fps.</small>
   <p class="fine" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
   <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
 </dialog>

@@ -1,4 +1,4 @@
-import { cropWidth } from "./portrait-geometry.ts";
+import { cropWidth, isPortrait, isWide } from "./portrait-geometry.ts";
 import type { Edit, Segment } from "./types.ts";
 
 /** One result per reference frame. sourceStart is that frame's position in the take. */
@@ -9,6 +9,8 @@ export interface MotionPick {
 }
 
 export const MOTION_ROWS = 18;
+// Shared sampling grid. At both supported resolutions the full width and
+// full-height crop scale by the same factor (1280/404 and 1920/606).
 export const MOTION_WIDTH = 1280;
 export const MOTION_CROP = cropWidth(720);
 const MAX_BYTES = 48 * 1024 * 1024;
@@ -16,8 +18,8 @@ export const MIN_RUN = 16;
 
 // A sharp jump can hide a cut between two recordings with the same
 // background. A strong prefix must not vouch for the following frames.
-export function cropJump(left:number, right:number) {
-  return Math.abs(right-left) > MOTION_CROP / 8;
+export function cropJump(left:number, right:number, width = MOTION_CROP) {
+  return Math.abs(right-left) > width / 8;
 }
 const TRAVEL = MOTION_WIDTH - MOTION_CROP;
 // Ignore four columns on each side where resampling can change edge pixels.
@@ -27,14 +29,17 @@ const AREA = MOTION_ROWS * (MOTION_CROP - 2 * MARGIN);
 /** Cheap preflight for an existing edit. Decoding must still verify the media. */
 export function motionIssue(edit: Edit): "MOTION_LIMIT" | "MOTION_FORMAT" | null {
   const {reference, sources} = edit;
-  if (!edit.portrait || reference.width !== 360 || reference.height !== 640 || reference.fps !== 24 ||
-      sources.some(s => s.width !== MOTION_WIDTH || s.height !== 720 || s.fps !== 24)) return "MOTION_FORMAT";
+  const {width, height, fps} = reference;
+  if (!edit.portrait || !isPortrait(width, height) || ![360, 720, 1080].includes(width) ||
+      (fps !== 24 && fps !== 30) || !sources.length ||
+      sources.some(s => !isWide(s.width, s.height) || ![1280, 1920].includes(s.width) ||
+        s.width !== sources[0].width || s.fps !== fps)) return "MOTION_FORMAT";
   const frames = sources.reduce((sum, s) => sum + s.frameCount, 0);
   const bytes = MOTION_ROWS * (reference.frameCount * MOTION_CROP + frames * MOTION_WIDTH);
-  return reference.frameCount > 720 || bytes > MAX_BYTES ? "MOTION_LIMIT" : null;
+  return reference.frameCount > 30 * fps || bytes > MAX_BYTES ? "MOTION_LIMIT" : null;
 }
 
-// Vertical averages preserve the full horizontal resolution for crop tracking.
+// Each frame holds 18 horizontal profiles on the common grid.
 type Frame = Uint8Array;
 type Takes = ReadonlyMap<string, Frame[]>;
 interface Seed {

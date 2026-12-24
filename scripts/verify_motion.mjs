@@ -6,6 +6,10 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const file = name => resolve(process.argv[2], name);
+const width = Number(process.argv[3] ?? 360);
+assert.ok([360,720,1080].includes(width));
+const hd = width !== 360;
+const fps = hd ? 30 : 24;
 const json = async path => JSON.parse(await readFile(path, "utf8"));
 const cuts = await json(file("cuts.json"));
 const sources = cuts.map(c => file(c.source)).reverse();
@@ -34,9 +38,15 @@ try {
   await page.waitForSelector('body:is([data-state="ready"],[data-state="error"])');
   assert.equal(await page.getAttribute("body","data-state"), "ready", await page.textContent("#error"));
   const before = await save("before.json");
-  assert.equal(before.edit.reference.frameCount, cuts.at(-1).end);
+  const format = c => [c.width,c.height,c.fps,c.frameCount];
+  assert.deepEqual(format(before.edit.reference), [width,width*16/9,fps,cuts.at(-1).end]);
+  assert.equal(before.edit.sources.length, sources.length);
+  for (const source of before.edit.sources) {
+    assert.deepEqual(format(source), hd ? [1920,1080,30,78] : [1280,720,24,144]);
+  }
   assert.ok(before.edit.segments.length && before.edit.segments.every(s => s.match === null));
 
+  assert.ok(await page.isVisible("#findMotion"), "Motion unavailable at "+width+"px / "+fps+" fps");
   await page.click("#findMotion");
   await page.waitForFunction(() => document.getElementById("fillBar").hidden);
   assert.equal(await page.textContent("#fillError"), "");
@@ -46,10 +56,13 @@ try {
   assert.ok(await page.isDisabled("#fillApply"));
   const preview = [];
   for (let i=0; i<cuts.length; i++) {
+    const {start,end,sourceStart} = cuts[i];
     await choices.nth(i).check();
+    assert.equal(await page.innerText("#fillAt"), `Edit ${start} · Take ${sourceStart}`);
     const first = await page.innerText("#motionX");
     await page.click("#motionLast");
     await page.waitForSelector("#fillProbe:focus");
+    assert.equal(await page.innerText("#fillAt"), `Edit ${end-1} · Take ${sourceStart+end-start-1}`);
     preview.push([first, await page.innerText("#motionX")]);
   }
   await page.click("#fillApply");
@@ -60,7 +73,7 @@ try {
   assert.equal(saved.version, 4);
   const {edit} = saved;
   assert.equal(edit.segments.length, cuts.length);
-  let maxDx = 0;
+  let maxDx = 0, maxX = 0;
   for (const [i, {source, start, end, sourceStart, x, dx}] of cuts.entries()) {
     const s = edit.segments[i];
     assert.deepEqual([s.start,s.end,s.status], [start,end,"matched"]);
@@ -72,10 +85,13 @@ try {
     assert.deepEqual(preview[i], [m.cropPath[0]+" px",m.cropPath.at(-1)+" px"]);
     for (const [j,actual] of m.cropPath.entries()) {
       const error = Math.abs(actual - (x + dx*j));
-      assert.ok(Number.isInteger(actual) && error <= 2, "Bad crop at frame "+(start+j)+": "+actual);
+      assert.ok(Number.isInteger(actual) && error <= 2,
+        `Bad crop at frame ${start+j} in ${width}px edit: got ${actual}, expected ${x+dx*j} ± 2`);
       maxDx = Math.max(maxDx,error);
+      maxX = Math.max(maxX,actual);
     }
   }
+  if (hd) assert.ok(maxX > 876, "HD crop path must extend beyond the old 1280px travel range");
   await page.click("#undo");
   assert.deepEqual((await save("undo.json")).edit, before.edit);
 
@@ -89,7 +105,16 @@ try {
   await page.click("#restore");
   await page.waitForSelector("#projectFile", {state:"hidden"});
   assert.deepEqual((await save("reopened.json")).edit, edit);
+  if (width === 1080) {
+    await page.click("#goCut");
+    await page.click("#render");
+    await page.waitForSelector("#download:visible, #limit:visible", {timeout:60000});
+    assert.ok(await page.isVisible("#download"), await page.textContent("#limit"));
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
+    await download.saveAs(file("wide.mp4"));
+  }
   assert.deepEqual(errors, []);
-  console.log("Chrome", browser.version(), "verified", cuts.length, "moving shots,",
-    edit.reference.frameCount, "frames, max |dx|", maxDx, "px, undo and v4 reload.");
+  console.log("Chrome", browser.version(), "verified", width+"x"+edit.reference.height, fps+" fps,",
+    cuts.length, "moving shots,", edit.reference.frameCount, "frames, max x", maxX,
+    "px, max |dx|", maxDx, "px, undo and v4 reload.");
 } finally { await browser.close(); }

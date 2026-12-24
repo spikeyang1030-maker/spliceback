@@ -64,44 +64,46 @@ def sample(path):
                 index += 1
 
 
-def verify(path, count, profile):
+def verify(path, count, profile, *, fps=FPS):
+    step = Fraction(1, fps)
     with av.open(str(path)) as src:
         stream = video(src)
         codec = stream.cctx
-        if (len(src.streams) != 1 or stream.average_rate != FPS
+        if (len(src.streams) != 1 or stream.average_rate != fps
                 or (codec.width, codec.height) != profile[:2]
                 or codec.name != "h264" or codec.pix_fmt != "yuv420p"):
             raise ValueError(f"Unexpected stream format in {path.name}")
         n = 0
         for frame in src.decode(stream):
             if (frame.is_corrupt or (frame.width, frame.height) != profile[:2]
-                    or frame.pts * frame.time_base != n * STEP):
+                    or frame.pts * frame.time_base != n * step):
                 raise ValueError(f"Invalid frame {n} in {path.name}")
             n += 1
-        if not n or n != count or stream.duration * stream.time_base != count * STEP:
+        if not n or n != count or stream.duration * stream.time_base != count * step:
             raise ValueError(f"Unexpected duration in {path.name}: {n} vs {count}")
 
 
-def encode(path, sequence, profile, expected):
+def encode(path, sequence, profile, expected, *, fps=FPS):
+    step = Fraction(1, fps)
     width, height, crf = profile
     temp = path.with_suffix(".part.mp4")
     with av.open(str(temp), "w", options={"movflags": "+faststart"}) as dst:
-        stream = dst.add_stream("libx264", rate=FPS)
+        stream = dst.add_stream("libx264", rate=fps)
         stream.cctx.width, stream.cctx.height = width, height
         stream.cctx.pix_fmt = "yuv420p"
         stream.cctx.options = {
-            "crf": str(crf), "preset": "veryfast", "g": str(FPS), "threads": "2",
+            "crf": str(crf), "preset": "veryfast", "g": str(fps), "threads": "2",
         }
         count = 0
         for frame in sequence:
             frame = frame.reformat(width=width, height=height, format="yuv420p")
             frame.pts = count
-            frame.time_base = STEP
+            frame.time_base = step
             frame.pict_type = av.video.frame.PictureType.NONE
             dst.mux(stream.encode(frame))
             count += 1
         dst.mux(stream.encode())
-    verify(temp, expected, profile)
+    verify(temp, expected, profile, fps=fps)
     temp.replace(path)
     print(path.name, count, "frames", path.stat().st_size, "bytes", flush=True)
 
@@ -130,20 +132,21 @@ def plan(lengths, seed):
     return {"sources": rng.sample(list(lengths), len(lengths)), "cuts": cuts}
 
 
-def assemble(output, cuts):
+def assemble(output, cuts, *, fps=FPS):
+    step = Fraction(1, fps)
     # Seek to an earlier keyframe and verify every decoded PTS before reuse.
     for cut in cuts:
         with av.open(str(output / cut["source"])) as src:
             stream = video(src)
             start = cut["sourceStart"]
             stop = start + cut["end"] - cut["start"]
-            src.seek(int(start * STEP / stream.time_base), stream=stream)
+            src.seek(int(start * step / stream.time_base), stream=stream)
             index = start
             for frame in src.decode(stream):
                 t = frame.pts * frame.time_base
-                if t < start * STEP:
+                if t < start * step:
                     continue
-                if t != index * STEP:
+                if t != index * step:
                     raise ValueError(f"Unexpected timestamp {t} at frame {index}: {cut}")
                 yield frame
                 index += 1
