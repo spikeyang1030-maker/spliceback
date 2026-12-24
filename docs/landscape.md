@@ -12,6 +12,14 @@ The comparison plays a pre-rendered example. To run recovery, [try the missing s
 
 **Copy frame link** shares the displayed frame, slider value and language. If clipboard access fails, copy the URL from the text box. For example, compare [the last station frame](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=184&wide=0#en) with [the start of the skyline shot](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=185&wide=100#en). The page only shows the built-in public sample.
 
+### Look before or after a cut
+
+Select a shot and choose **See what was cut**. Only then does the viewer fetch that shot’s original take (1.1–3.6 MiB). The green interval marks the frames used in this occurrence. The first and last shots use different portions of the same skyline recording. Pause inside the interval to jump to the corresponding frame in the edit. Pause outside it to add the frames through the one on screen.
+
+[Open geese.mp4 at frame 4](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#en). **Copy source link** includes the shot’s start frame in the edit, the selected source frame and the language. Frames are numbered from zero. This shot originally uses 52 through 114 inclusive. **Add 48 frames at the start** opens [the editor](https://spikeyang1030-maker.github.io/spliceback/wide/?extend=55-4#en). It runs recovery from the supplied videos and applies the extension only if the fixed sample matches. The other end works too. [Choosing frame 162](https://spikeyang1030-maker.github.io/spliceback/wide/?extend=55-162#en) makes the new exclusive out point 163. Either edit lasts 12 seconds. Export an MP4 or a project, or reset the shot to undo the change. These links have no effect on imported footage or saved sessions.
+
+[Download the timeline](https://spikeyang1030-maker.github.io/spliceback/reveal/SpliceBack-timeline.zip) for the unmodified ten-second example. Unzip the folder. Both Shotcut projects use the same four cuts and reference only the three landscape recordings. The saved SpliceBack review also needs `offset.mp4`. The separate [moving crop example](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) pans during each shot.
+
 ### One decoder, two views
 
 The [small player](reveal/) decodes a silent 842 × 360 H.264 video. Each frame contains a 640 × 360 copy of the recovered movie and a 202 × 360 copy of the vertical export. This keeps the two pictures together during playback and seeking. The page places the vertical picture at the crop position from the recovered timeline. As you move the slider, the sides brighten. At **16:9**, the entire picture comes from the recovered movie.
@@ -268,19 +276,24 @@ Both orders gave the same frame counts for each edit on Chrome 159.0.8154.113. K
 
 ## Reproduce
 
-Use Node.js 24, desktop Google Chrome and a Python virtual environment. The measurements used Python 3.14.5. Run from the repository root. The first `long_edit.py` invocation downloads the nine recordings. Subsequent commands reuse those files.
+Use Node.js 24, desktop Google Chrome and a Python virtual environment. The measurements used Python 3.14.5. Run from the repository root. The four-shot exercise uses the three CC0 excerpts in the repository. After installing dependencies, this sequence runs offline. The last command uses MLT with the affine filter to render both Shotcut projects. Omit `--melt melt` to check just the two extended MP4s.
 
 ```sh
 npm ci --ignore-scripts
 python -m pip install av==19.1.0 Pillow==13.0.0 numpy==2.5.5
-python scripts/field/long_edit.py --seed 703619 --output .cache/long-confirm
-python scripts/field/wide_demo.py .cache/long-confirm
+python scripts/field/wide_demo.py
 node scripts/build.mjs --wide
-node scripts/verify_wide.mjs
+node scripts/verify_wide.mjs --pack
+node scripts/verify_extension.mjs
+python scripts/field/check_extension.py --melt melt
 node scripts/verify_tracking.mjs
 python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo/moving .cache/track-check/recovered.mp4
 python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache/wide-demo/wide.mp4
 ```
+
+The archive is written to `.cache/wide-demo/SpliceBack-timeline.zip`. The [browser test](../scripts/verify_extension.mjs) relinks the archived media in a fresh Local editor, renders both changes and checks reopening and reset. The [pixel test](../scripts/field/check_extension.py) checks the timing and luma of all 576 frames against the three recordings. At both ends of the extended shot, it also checks the adjacent frames to detect off-by-one errors.
+
+To prepare fresh derivatives from the nine full recordings, run `python scripts/field/long_edit.py --seed 703619 --output .cache/long-confirm` (downloads on first use), then `python scripts/field/wide_demo.py .cache/long-confirm`. The optional `--pack` flag checks byte identity against the bundled takes, which a different encoder build may not reproduce.
 
 For a quick check without downloading footage, run `npm run build` and `python scripts/field/check_portrait.py` after installing the dependencies. This uses the five-shot road trip in the repository and checks crops, frame placements and both sides of every cut in the downloaded OTIO.
 
@@ -328,7 +341,7 @@ The [Shotcut GUI test](../.github/workflows/shotcut.yml) uses a separate 96-fram
 
 ### Rebuild the comparison
 
-The [comparison files](reveal/) are ready to open offline. Keep the six files together and open `index.html`. To check them in Chrome without downloading the original recordings, run `node scripts/verify_reveal.mjs docs/reveal` after `npm ci --ignore-scripts`.
+The [comparison files](reveal/) are ready to open offline. Keep the directory intact, including the `takes` subdirectory, and open `index.html`. To check them in Chrome without downloading the original recordings, run `node scripts/verify_reveal.mjs docs/reveal` after `npm ci --ignore-scripts`.
 
 To regenerate the video, poster and thumbnails, run the four-shot build above and the following commands. They use the actual movie exported after linking the missing take. The packer also accepts the full render from `verify_wide.mjs` as its first argument. Both inputs must be silent, 240 frames at 24 fps and in the same shot order. This comparison is specific to the four-shot fixture.
 
@@ -338,7 +351,7 @@ node scripts/verify_add_takes.mjs
 python scripts/field/reveal.py .cache/add-takes/restored.mp4 .cache/wide-demo/offset.mp4 .cache/reveal
 ```
 
-To inspect the regenerated files, copy `index.html`, `reveal.css` and `reveal.js` from `docs/reveal` into `.cache/reveal` and run `node scripts/verify_reveal.mjs .cache/reveal`. The poster is frame 55. The thumbnails use frames 0, 55, 118 and 185.
+To inspect the regenerated files, copy `index.html`, `reveal.css`, `reveal.js`, `take.js` and the `takes` directory from `docs/reveal` into `.cache/reveal` and run `node scripts/verify_reveal.mjs .cache/reveal`. The poster is frame 55. The thumbnails use frames 0, 55, 118 and 185.
 
 ### Check later additions
 

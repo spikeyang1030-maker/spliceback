@@ -1,7 +1,9 @@
 SpliceBack · Landscape recovery
 
-The two portrait edits and three landscape takes are silent, resized, re-encoded
-excerpts from the following Wikimedia Commons recordings, sampled at 24 fps.
+The three landscape takes in docs/reveal/takes are silent, resized, re-encoded
+excerpts from the Wikimedia Commons recordings below, sampled at 24 fps.
+These same takes supply the Wide editor, comparison player, on-demand
+source viewer and downloadable timeline. The portrait edits are crops.
 
 Shanghai at night · Tomtoom03
 https://commons.wikimedia.org/wiki/File:Timelapse_de_nuit_de_la_vue_du_quartier_de_Lujiazui.webm

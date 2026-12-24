@@ -4,13 +4,18 @@
 
 [**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
 
-[Download 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0) · Choose `SpliceBack-Local.zip` for your own footage or `SpliceBack-Wide.html` to try both portrait examples offline. See [how mixed SDR clips are exported](docs/cut.md#colour-in-mp4-exports).
+**Bring back two seconds.** [Open a frame that was cut](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#en). The geese enter the edit at source frame 52. The link starts at frame 4. In desktop Chrome or Edge, click **Add 48 frames at the start**. The editor recovers the cuts from the footage. Click **Make silent MP4** to turn the 10-second edit into a 12-second movie.
 
-On a phone, drag the green slider. The second goose is in the original recording, just outside the vertical crop. Tap any of the four shots to see how the framing changes.
-
-To run the recovery yourself, open the [desktop demo](https://spikeyang1030-maker.github.io/spliceback/wide/#en) in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
+[Download the edit, recordings and two Shotcut projects](https://spikeyang1030-maker.github.io/spliceback/reveal/SpliceBack-timeline.zip) (7.1 MiB). Unzip and open `portrait.mlt` or `wide.mlt` to inspect the same four shots in either aspect ratio.
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
+
+[Download 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0) · Choose `SpliceBack-Local.zip` for your own footage or `SpliceBack-Wide.html` to try both portrait examples offline. See [how mixed SDR clips are exported](docs/cut.md#colour-in-mp4-exports).
+
+<details>
+<summary>More examples and limits · reframing, moving crops, 4K and missing footage</summary>
+
+To run the recovery yourself, open the [desktop demo](https://spikeyang1030-maker.github.io/spliceback/wide/#en) in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
 
 **[Put the other goose in the shot →](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#en)** Click **Try the other goose** and scrub forward. Click anywhere on the original to choose your own subject. Export a new silent 9:16 MP4 or an editable Shotcut project, all in desktop Chrome or Edge. [How it works and what changes](docs/landscape.md#reframe-a-shot-in-the-browser)
 
@@ -25,6 +30,8 @@ To run the recovery yourself, open the [desktop demo](https://spikeyang1030-make
 **Does the vertical frame move?** [Try the moving crop demo](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en). Scrub the second shot and watch the green box follow the geese. Tick the ranges you want, then click **Link selected**. With your own footage, choose **Track moving crops** even if the first search found no links. Use a portrait edit up to 30 seconds with matching 720p, 1080p or 3840 × 2160 UHD takes, all at 23.976, 24, 25, 29.97 or 30 fps. For phone videos with rotation metadata, use the dimensions you see during playback. [Supported sizes and limits](docs/landscape.md#follow-a-moving-crop)
 
 **One recording missing?** In the desktop demo, choose **Try without geese.mp4 → Wide rough cut**. Save a silent MP4 or a Shotcut project with the missing shot still vertical. [Found the file later? Try linking just those 63 frames →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en)
+
+</details>
 
 ## Bring back a sound that got cut
 

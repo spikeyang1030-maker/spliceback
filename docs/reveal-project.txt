@@ -1,0 +1,33 @@
+SpliceBack · One edit, two timelines
+https://spikeyang1030-maker.github.io/spliceback/reveal/#en
+
+Extract the entire folder. Keep the files together.
+Open portrait.mlt (360 × 640) or wide.mlt (1280 × 720) in Shotcut.
+Both timelines use the same four cuts and three landscape recordings.
+The portrait project places the crop separately for each shot.
+The wide project shows the entire recorded frame. Both are silent.
+
+offset.mp4 is the 10-second vertical edit used to reconstruct the cuts.
+cuts.csv lists the recovered intervals. The same skyline take is used twice.
+For an example, geese.mp4 contributes frames 52 through 114 inclusive.
+There are 52 frames before this shot and 85 after it. Try extending either edge.
+
+To continue in SpliceBack, open the saved review.spliceback.json project
+with offset.mp4 as the edit and geese.mp4, skyline.mp4 and station.mp4
+as the original takes. Use desktop Chrome or Edge.
+https://spikeyang1030-maker.github.io/spliceback/local/#en
+
+SpliceBack · 同一条剪辑，两份工程
+https://spikeyang1030-maker.github.io/spliceback/reveal/#zh
+
+解压整个文件夹，保持文件放在一起。用 Shotcut 打开 portrait.mlt（竖屏）
+或 wide.mlt（横屏）。两个工程都是静音的，剪点相同，竖屏逐镜头还原取景。
+offset.mp4 是用来找回剪点的 10 秒成片。cuts.csv 记录四个镜头的时间范围。
+其中 skyline.mp4 用了两次。第二个镜头用了 geese.mp4 的第 52 至 114 帧，
+前面还有 52 帧，后面还有 85 帧。试着在剪辑软件里拉长这个镜头。
+
+也可以用桌面版 Chrome 或 Edge 打开下面的链接，载入 review.spliceback.json，
+把 offset.mp4 选为成片，另三份 MP4 选为原片。素材只在本机处理。
+https://spikeyang1030-maker.github.io/spliceback/local/#zh
+
+See LICENSE.txt for the CC0 footage credits. 素材来源见 LICENSE.txt。

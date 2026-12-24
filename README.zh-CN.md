@@ -4,13 +4,18 @@
 
 [**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
 
-[下载 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
+**试着找回两秒钟。** [打开被剪掉的这一帧](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#zh)。雁群镜头从原片第 52 帧开始，链接停在第 4 帧。用桌面版 Chrome 或 Edge 点「在开头加回 48 帧」，编辑器会从原片重新找回剪点。再点「生成静音 MP4」，10 秒的短片就变成了 12 秒。
 
-在手机上打开样片，拖动绿色滑块，就能看到竖屏取景框外的另一只大雁。点下方四个镜头，看看取景范围如何随剪点移动。
-
-要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开[桌面示例](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
+[下载样片、原片和两份可编辑的 Shotcut 工程](https://spikeyang1030-maker.github.io/spliceback/reveal/SpliceBack-timeline.zip)（7.1 MiB）。解压后直接打开 `portrait.mlt` 或 `wide.mlt`，两个工程使用相同的四个镜头。
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
+
+[下载 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
+
+<details>
+<summary>更多玩法与支持范围 · 重新取景、移动跟踪、4K 和缺失素材</summary>
+
+要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开[桌面示例](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
 
 **[换另一只雁当主角 →](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#zh)** 用电脑上的 Chrome 或 Edge 打开，点「试试右边的雁」，拖动进度条。也可以自己点选横屏画面里的主体，换一帧再点一次，镜头就会移动。生成静音竖屏 MP4，或选整片下载可编辑的 Shotcut 工程。新取景只在弹窗中保留，关闭前请先导出。[操作截图](docs/reframe-zh.png) · [原理和实测](docs/landscape.md#reframe-a-shot-in-the-browser)
 
@@ -25,6 +30,8 @@
 **镜头里的取景框一直在移动？** [打开移动取景示例](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#zh)，选第二段拖动滑块，核对绿框和竖屏画面是否同步。勾选想恢复的片段，再点「补入勾选片段」。想保留手动切点，可勾选「保留原切点和候选」。换成自己的素材后，即使第一遍一个镜头也没找到，仍可点「查找移动取景」。原片已经全部找对但绿框没跟上时，点「复核取景框」。手机视频按播放时的方向计算尺寸，支持 90°、180° 和 270° 旋转标记。成片最长 30 秒，可用 360×640、720×1280 或 1080×1920。横屏原片统一用 720p、1080p 或 4K（3840×2160），全部视频使用同一帧率的 MP4，支持 23.976、24、25、29.97 或 30 fps。[使用限制](docs/landscape.md#follow-a-moving-crop)
 
 **缺了一份原片怎么办？** 在桌面示例里点「试试缺少雁群原片」→「横屏粗剪」。找到原片的 177 帧恢复横屏，剩余 63 帧沿用竖屏成片，居中显示、两侧留黑。可以下载静音 MP4 或 Shotcut 工程。[原片后来找到了？试试只补回这 63 帧 →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#zh)
+
+</details>
 
 ## 把剪掉的声音加回来
 

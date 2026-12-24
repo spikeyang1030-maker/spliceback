@@ -456,5 +456,6 @@ export function startCut() {
 export function enterCut(project:Project) {
   load(project,project.frame);
   translate();
+  if (changes[index].after > 0 && project.frame === original.segments[index].end-1) draw("out");
   video("picture").focus({preventScroll:true});
 }

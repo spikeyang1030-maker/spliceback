@@ -14,6 +14,8 @@ for (const [name, contentType] of [
   ["shots.jpg", "image/jpeg"],
   ["reveal.css", "text/css; charset=utf-8"],
   ["reveal.js", "text/javascript; charset=utf-8"],
+  ["take.js", "text/javascript; charset=utf-8"],
+  ...["skyline", "geese", "station"].map(name=>["takes/"+name+".mp4","video/mp4"]),
 ]) {
   assets.set("/" + name, {contentType, body: await readFile(resolve(process.argv[2], name))});
 }
@@ -257,11 +259,115 @@ async function interact(browser) {
   console.log("Touch, keyboard, shot selection, frame links, pause, replay, whole-file fallback and retry passed.");
 }
 
-const browser = await chromium.launch({channel:"chrome"});
+async function originalFootage(browser) {
+  const context = await browser.newContext({offline:true,serviceWorkers:"block",
+    viewport:{width:320,height:700},hasTouch:true,isMobile:true,locale:"en-US"});
+  const seen = [], issues = [];
+  let missing = false;
+  await context.route("**/*",route=>{
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith("/takes/")) {
+      seen.push(path);
+      if (missing) return route.fulfill({status:404,body:""});
+    }
+    return respond(route);
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  page.on("pageerror",e=>issues.push(e.message));
+  const at = n=>page.waitForSelector('#picture[data-frame="'+n+'"]');
+  const site = "https://spikeyang1030-maker.github.io/spliceback/";
+  const checkFrame = async (n, inside=false)=>{
+    await page.waitForSelector((inside?"#locate":"#extend")+":visible");
+    assert.equal(await page.inputValue("#takeSeek"),String(n));
+    assert.equal(await page.locator("#original").evaluate(v=>Math.floor(24*v.currentTime)),n);
+    assert.match(await page.textContent("#takeFrame"),new RegExp(" "+n+"$"));
+    assert.ok(await page.locator("#takePanel").evaluate(d=>d.scrollWidth<=d.clientWidth));
+    assert.equal(await page.isVisible("#extend"),!inside);
+    assert.equal(await page.isVisible("#locate"),inside);
+  };
+  await page.goto(origin+"/#en");
+  await at(55);
+  assert.deepEqual(seen,[]);
+  assert.equal(await page.getAttribute("#bundle","href"),site+"reveal/SpliceBack-timeline.zip");
+  for (const [i,[start,first,last,total,name]] of [
+    [0,8,62,193,"skyline"], [55,52,114,200,"geese"],
+    [118,9,75,300,"station"], [185,127,181,193,"skyline"],
+  ].entries()) {
+    await page.locator("#shots button").nth(i).tap();
+    await at(start);
+    await page.tap("#explore");
+    const head = Math.max(0,first-48), tail = Math.min(total-1,last+48);
+    await checkFrame(head);
+    assert.equal(await page.textContent("#takeTitle"),name+".mp4");
+    assert.equal(seen.at(-1),"/takes/"+name+".mp4");
+    assert.equal(await page.getAttribute("#extend","href"),site+"wide/?extend="+start+"-"+head+"#en");
+    const y = async ()=>(await page.locator("#takeSeek").boundingBox()).y;
+    const top = await y();
+    await page.tap("#tail");
+    await checkFrame(tail);
+    assert.equal(await page.getAttribute("#extend","href"),site+"wide/?extend="+start+"-"+tail+"#en");
+    assert.equal(await page.isDisabled("#takeNext"),tail===total-1);
+    await page.tap("#takePrev");
+    await checkFrame(tail-1);
+    await page.tap("#takeNext");
+    await checkFrame(tail);
+    await page.tap("#head");
+    await checkFrame(head);
+    assert.equal(await page.isDisabled("#takePrev"),head===0);
+    for (const n of [first-1,last+1,first,last]) {
+      await input(page,"#takeSeek",n);
+      await checkFrame(n,n>=first && n<=last);
+      assert.equal(await y(),top,"Keep the scrubber still while switching between actions");
+    }
+    await page.tap("#locate");
+    await at(start+last-first);
+  }
+  await page.goto(origin+"/?f=55&source=4#zh");
+  await checkFrame(4);
+  assert.equal(await page.textContent("#part"),"入点前 48 帧");
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,
+    value:{writeText:async text=>{ window.copied = text; }}}));
+  await page.tap("#copyTake");
+  const link = site+"reveal/?f=55&source=4#zh";
+  assert.equal(await page.evaluate(()=>window.copied),link);
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:null}));
+  await page.tap("#copyTake");
+  assert.equal(await page.inputValue("#takeLink"),link);
+  await page.tap("#takePlay");
+  await page.waitForFunction(()=>document.querySelector("#takeSeek").valueAsNumber>8);
+  assert.ok(await page.isDisabled("#copyTake"));
+  assert.ok(await page.isHidden("#extend"));
+  await page.tap("#takePlay");
+  await page.waitForSelector("#copyTake:enabled");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>!document.querySelector("#original").hasAttribute("src"));
+  const requests = seen.length;
+  for (const search of ["?f=55&source=200","?f=55&source=0&source=1","?source=10"]) {
+    await page.goto(origin+"/"+search+"#zh");
+    await at(55);
+    assert.ok(await page.isHidden("#takePanel"));
+  }
+  assert.equal(seen.length,requests);
+  missing = true;
+  await page.tap("#explore");
+  await page.waitForFunction(()=>document.querySelector("#takeLoading").textContent.includes("失败"));
+  assert.ok(await page.isDisabled("#takeSeek"));
+  await page.tap("#back");
+  missing = false;
+  await page.tap("#explore");
+  await checkFrame(4);
+  assert.deepEqual(issues,[]);
+  await context.close();
+  console.log("On-demand takes, four cut ranges, link, pause, relink to edit and missing source recovery passed.");
+}
+
+const browser = await chromium.launch({channel:process.env.TEST_BROWSER || "chrome"});
 try {
   const context = await browser.newContext({offline:true, serviceWorkers:"block", locale:"en-US"});
   await context.route("**/*", respond);
   await interact(browser);
+  await originalFootage(browser);
   for (const width of [320, 390, 1280]) {
     for (const lang of ["zh", "en"]) await check(context, width, lang);
   }

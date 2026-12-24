@@ -70,6 +70,13 @@ jobs:
         run: python scripts/field/check_portrait.py
       - name: Track moving crops and reopen the project in offline Chrome
         run: python scripts/field/check_motion.py
+      - name: Extend both ends of a shot, relink the bundle and check the two MP4s
+        run: |
+          python scripts/field/wide_demo.py
+          npm run build -- --wide
+          node scripts/verify_wide.mjs --pack
+          node scripts/verify_extension.mjs
+          python scripts/field/check_extension.py --melt melt
       - name: Recover original detail from a half-size edit
         run: |
           python scripts/verify_size.py make .cache/size

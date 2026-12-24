@@ -1,3 +1,4 @@
+import { demoExtension } from "./core/demo-extension.ts";
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
 import { showReframe } from "./reframe.ts";
@@ -202,13 +203,19 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
           const pan = panDemo && sample && !session && !loaded &&
             edit.segments.find(s=>s.match?.cropX!==undefined && edit.sources.some(c=>
               c.id===s.match!.sourceId && c.name==="geese.mp4"));
-          const frame = session?.frame ?? (pan ? pan.start : launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
-          load({files, sample, edit, joins:data.joins, stills:data.stills, mix:data.mix, frame, trims:session?.trims});
+          const extension = sample && wideExercise() && !loaded && !session && !track && !launch && !pan
+            ? demoExtension(edit,new URLSearchParams(location.search)) : undefined;
+          const frame = session?.frame ?? extension?.frame ??
+            (pan ? pan.start : launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
+          const project = {files, sample, edit, joins:data.joins, stills:data.stills, mix:data.mix,
+            frame, trims:session?.trims ?? extension?.trims};
+          load(project);
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
           state();
-          if (pan) button("reframeOpen").click();
+          if (extension) void trim(project,edit,frame);
+          else if (pan) button("reframeOpen").click();
           else if ((launch || track) && edit.segments.some(needsReview)) button(track?"findMotion":"addTakes").click();
           break;
         case "error": fail(data.message, data.file); break;

@@ -1,13 +1,13 @@
 // node scripts/verify_wide.mjs [path/to/SpliceBack-Wide.html]
-// The embedded exercise runs offline. Only the MLT and MP4 are kept for further checks.
+// The embedded exercise runs offline. Pass --pack to also package the fixed-crop exercise.
 import assert from "node:assert/strict";
-import { unzipSync } from "fflate";
-import { readFile } from "node:fs/promises";
+import { unzipSync, zipSync } from "fflate";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
-const url = pathToFileURL(resolve(process.argv[2] ?? "dist/SpliceBack-Wide.html"));
+const url = pathToFileURL(resolve(process.argv.slice(2).find(arg=>arg!=="--pack") ?? "dist/SpliceBack-Wide.html"));
 const output = resolve(".cache/wide-demo");
 // Timeline start, exclusive end, original file, source in, crop left (source pixels).
 const shots = [
@@ -46,7 +46,7 @@ function project(text) {
   return {size, cuts};
 }
 
-const browser = await chromium.launch({channel:"chrome"});
+const browser = await chromium.launch({channel:process.env.TEST_BROWSER || "chrome"});
 try {
   const page = await browser.newPage({offline:true, locale:"en-US", acceptDownloads:true});
   const issues = [];
@@ -173,5 +173,25 @@ try {
   assert.equal(trimmed.version, 3);
   assert.equal(trimmed.trims[1].before, 1);
   assert.deepEqual(issues, []);
+  if (process.argv.includes("--pack")) {
+    // Only package the same takes that visitors can inspect on the reveal page.
+    const files = {
+      "README.txt":await readFile("docs/reveal-project.txt"),
+      "LICENSE.txt":zip["LICENSE.txt"],
+      "wide.mlt":zip["recut.mlt"], "portrait.mlt":Buffer.from(framed),
+      "cuts.csv":zip["recut.csv"], "review.spliceback.json":buffer,
+      "offset.mp4":await readFile(resolve(output,"offset.mp4")),
+    };
+    for (const name of names.values()) {
+      const original = await readFile(resolve("docs/reveal/takes",name));
+      assert.ok(original.equals(zip[name]), "Unexpected demo take "+name);
+      files[name] = original;
+    }
+    const archive = zipSync(files,{level:0,mtime:new Date(2024,0,1)});
+    const restored = unzipSync(archive);
+    for (const [name,bytes] of Object.entries(files)) assert.ok(Buffer.from(bytes).equals(restored[name]),name);
+    await writeFile(resolve(output,"SpliceBack-timeline.zip"),archive);
+    console.log("Packaged both Shotcut projects and original media in", archive.length, "bytes.");
+  }
   console.log("Verified four shots and crops, 320px Chinese review, difference, v3 reload, XML, MLT, 10s landscape MP4, project ZIP and trims.");
 } finally { await browser.close(); }
