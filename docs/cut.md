@@ -49,6 +49,33 @@ Before reloading, choose **Save project → Download project**. To [resume](sess
 - The browser and Shotcut can both use the takes’ own sound. Extending a shot changes the timing of everything after it. To [keep an existing mix](export.md#keep-the-finished-mix) at its original timing, choose **Review timeline → Export timeline**.
 - Similar frames can produce a wrong match. In a separate test with a slowly changing clock face, the correct start was missing from the first four candidates. Inspect repeated motions and static shots manually. In a [longer test](long-edit.md), 42 of 72 shots matched exactly at 360p and 63 at 720p.
 
+## Colour in MP4 exports
+
+The browser preview and the export decoder can disagree about an unlabelled
+video. For H.264 below 720 lines before rotation, SpliceBack assumes the
+SMPTE 170M colour space when the matrix, primaries and transfer tags are
+all absent and the file does not declare full range. This matches the SD
+clips we tested in desktop Chrome and Edge. It is a guess. If you know the
+camera used a different space, supply correctly tagged footage.
+
+The export checks the takes used by the edit. It can keep a common SDR
+profile, or convert mixed SMPTE 170M and BT.709 material to studio-range
+BT.709. A transformed or pillarboxed insert can also require conversion.
+When converting SMPTE-C primaries, it changes the RGB basis in linear light
+using [the D65 coordinates in ITU-R BT.2380-1](https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2380-1-2017-PDF-E.pdf#page=22)
+and the [BT.709 transfer curve](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I!!PDF-E.pdf).
+The SD fallback covers 8-bit I420 and NV12 pictures. HDR tone mapping and
+colour grading are outside the scope of this check.
+
+Run `python scripts/verify_color.py` with the browser and Python dependencies
+below. The test copies the same H.264 pictures into two explicitly labelled
+files. In offline Chrome it renders those and the unlabelled original, then
+changes the order of shots across three mixed edits. It checks the exported
+tags, timestamps and source frame positions. At selected frames it compares
+a screenshot of the source and export against the same picture played with
+the opposite colour label. A browser screenshot and a canvas pixel read can
+differ because they follow different display paths.
+
 ## What we checked
 
 Each exercise embeds the four videos. The matching worker receives no answer key. The default selection uses a source filename so you can start on the relevant shot. The checks below use known cuts outside the app. Frame numbers start at zero, with the end excluded.

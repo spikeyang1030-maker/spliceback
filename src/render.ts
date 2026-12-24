@@ -1,3 +1,4 @@
+import { sourceColor, convert170To709 } from "./core/render-color.ts";
 import { pack709 } from "./core/pack-709.ts";
 import {
   BlobSource, BufferTarget, EncodedAudioPacketSource, Input, MP4, Mp4OutputFormat, Output, QTFF, Quality,
@@ -15,7 +16,8 @@ interface Shot {
   file: File;
   sourceStart: number;
   length: number;
-  wideSize?: {width: number; height: number};
+  assume601?: boolean;
+  target709?: {width: number; height: number};
 }
 
 function plan(edit: Edit, files: readonly File[], rough: boolean) {
@@ -48,7 +50,7 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
       // A rotated take can decode through RGB. Give every landscape shot
       // the same output range, even after the final gap has been linked.
       shots.push({...input, sourceStart, length:end - start,
-        wideSize: wide ?? (edit.portrait ? input.clip : undefined)});
+        target709: wide ?? (edit.portrait ? input.clip : undefined)});
     }
   }
   const {fps, frameCount} = reference;
@@ -58,8 +60,56 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
 
 class SourceError extends Error {}
 
+// AVC exports signal one matrix for the whole movie. Plan from just the
+// used takes so changing the first cut cannot recolour the remaining ones.
+async function planColor(shots: Shot[], signal: AbortSignal) {
+  const profiles = new Set<string | null>();
+  const untagged = new Set<File>();
+  let transform = false;
+  for (const file of new Set(shots.map(shot => shot.file))) {
+    signal.throwIfAborted();
+    const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
+    const dispose = () => input.dispose();
+    signal.addEventListener("abort",dispose,{once:true});
+    try {
+      const video = await input.getPrimaryVideoTrack();
+      if (!video) throw new SourceError("RENDER_SOURCE");
+      const {assume601,profile} = sourceColor(await video.getCodec(),await video.getCodedHeight(),
+        await video.getColorSpace());
+      if (assume601) untagged.add(file);
+      profiles.add(profile);
+      const {num,den} = await video.getPixelAspectRatio();
+      if (num !== den || await video.getRotation() || await video.getFlip()) transform = true;
+    } catch {
+      signal.throwIfAborted();
+      throw new SourceError("RENDER_SOURCE");
+    } finally {
+      signal.removeEventListener("abort",dispose);
+      input.dispose();
+    }
+  }
+  const normalize = !profiles.has(null) && (profiles.size > 1 || transform);
+  for (const shot of shots) {
+    shot.assume601 = untagged.has(shot.file);
+    if (normalize) shot.target709 ??= shot.clip;
+  }
+}
+
+// Reinterpret the visible planes without a lossy trip through RGB. Preserve
+// the display transform for the existing rotation and pillarbox pass.
+async function tag601(frame: VideoSample) {
+  const {format, codedWidth, codedHeight, displayWidth, displayHeight, rotation, flip, timestamp, duration} = frame;
+  if ((format !== "NV12" && format !== "I420") || frame.colorSpace.fullRange ||
+      frame.colorSpace.matrix !== "bt709") return frame;
+  const bytes = new Uint8Array(frame.allocationSize());
+  const layout = await frame.copyTo(bytes);
+  return new VideoSample(bytes,{format, layout, codedWidth, codedHeight, displayWidth, displayHeight,
+    rotation, flip, timestamp, duration,
+    colorSpace:{primaries:"smpte170m",transfer:"smpte170m",matrix:"smpte170m",fullRange:false}});
+}
+
 /** The caller borrows one frame until it asks for the next, or closes the iterator. */
-async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, signal: AbortSignal, retry = false) {
+async function* decodeRange({clip, file, sourceStart, length, target709, assume601}: Shot, signal: AbortSignal, retry = false) {
   signal.throwIfAborted();
   const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
   const dispose = () => input.dispose();
@@ -77,7 +127,8 @@ async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, s
     // insert, full-range or non-709 takes and display transforms before
     // interleaving them in a single stream with one range declaration.
     let context: OffscreenCanvasRenderingContext2D | undefined;
-    for await (const sample of sink.samples(seek)) {
+    for await (const frame of sink.samples(seek)) {
+      let sample = frame;
       try {
         signal.throwIfAborted();
         const index = Math.round(sample.timestamp * clip.fps);
@@ -93,10 +144,12 @@ async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, s
         if (sample.displayWidth !== clip.width || sample.displayHeight !== clip.height) {
           throw new SourceError("RENDER_SIZE");
         }
+        if (assume601) sample = await tag601(frame);
         const transform = sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height;
-        if (wideSize && (clip.width!==wideSize.width || clip.height!==wideSize.height ||
-            transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709")) {
-          const {width,height}=wideSize;
+        if (target709 && (clip.width!==target709.width || clip.height!==target709.height ||
+            transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709" ||
+            sample.colorSpace.primaries==="smpte170m")) {
+          const {width,height}=target709;
           const drawWidth = clip.height===height && clip.width===width ? width :
             Math.max(4,4*Math.round(height*clip.width/clip.height/4));
           if (!context) {
@@ -106,6 +159,10 @@ async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, s
           }
           sample.draw(context,0,0,drawWidth,height);
           const pixels=context.getImageData(0,0,drawWidth,height).data;
+          if (sample.colorSpace.primaries === "smpte170m" &&
+              (sample.colorSpace.transfer === "smpte170m" || sample.colorSpace.transfer === "bt709")) {
+            convert170To709(pixels);
+          }
           const picture=new VideoSample(pack709(pixels,drawWidth,height,width),{
             format:"I420",codedWidth:width,codedHeight:height,timestamp:sample.timestamp,duration:sample.duration,
             colorSpace:{primaries:"bt709",transfer:"bt709",matrix:"bt709",fullRange:false},
@@ -118,7 +175,10 @@ async function* decodeRange({clip, file, sourceStart, length, wideSize}: Shot, s
           yield sample;
         }
         if (++next === sourceStart + length) return;
-      } finally { sample.close(); }
+      } finally {
+        if (sample !== frame) sample.close();
+        frame.close();
+      }
     }
     throw new SourceError("RENDER_SOURCE");
   } catch (cause) {
@@ -175,6 +235,7 @@ async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof
                       progress: (fraction: number) => void, signal: AbortSignal, sourceSound: boolean): Promise<Blob> {
   if (!globalThis.VideoDecoder || !globalThis.VideoEncoder) throw new Error("RENDER_CODEC");
   progress(0);
+  await planColor(shots,signal);
   const audio = sourceSound ? await soundtrack(shots, fps, signal, progress) : undefined;
   const target = new BufferTarget();
   const output = new Output({format:new Mp4OutputFormat({fastStart:false}), target});
