@@ -4,6 +4,8 @@ import { showRoughCut } from "./rough-cut.ts";
 import { hasSample, sampleMedia, wideExercise } from "./sample.ts";
 import { nameKey, validName } from "./core/session.ts";
 import { MAX_SOURCES } from "./core/timing.ts";
+import { checkFootage, type FileInfo } from "./core/footage.ts";
+import { showFootage } from "./footage.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
 import { needsReview, reviewCounts } from "./core/review.ts";
@@ -25,6 +27,10 @@ let sources: File[] = [];
 let task: Worker | null = null;
 let workerUrl = "";
 let failure: { code: string, file: string } | null = null;
+const checked = new Map<File, FileInfo>();
+let previousTakes: File[] | undefined;
+let checkWarning = false;
+let inspecting = false;
 
 async function sampleZip(portrait = false) {
   if (!loaded?.sample) return;
@@ -64,6 +70,7 @@ Developed with OpenAI Codex.
 }
 
 function stop() {
+  inspecting = false;
   task?.terminate();
   task = null;
   if (workerUrl) URL.revokeObjectURL(workerUrl);
@@ -99,9 +106,10 @@ function state() {
     write("error", [failure.file, explain(failure.code),
       active && t("Still open · " + active, "保留原项目 · " + active)].filter(Boolean).join("  "));
   }
-  document.body.dataset.state = failure ? "error" : busy ? "loading" : ready ? "ready" : "empty";
+  document.body.dataset.state = failure ? "error" : busy ? "loading" : ready ? "ready" : checkWarning ? "error" : "empty";
 }
-function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">, confirmed = false, rescan = false) {
+function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"frame"|"trims">,
+                 {confirmed = false, rescan = false, checkOnly = false} = {}) {
   function fail(code:string,file="") {
     stop();
     if (rescan) {
@@ -111,13 +119,17 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
     }
     failure = {code,file};
     state();
+    if (local) {
+      el("notice").focus({preventScroll:true});
+      el("notice").scrollIntoView({block:"center"});
+    }
   }
-  if (!confirmed && unsaved()) {
+  if (!checkOnly && !confirmed && unsaved()) {
     const warning = dialog("discard");
     video("ref").pause();
     button("replace").onclick = () => {
       warning.close();
-      recover(files,sample,session,true);
+      recover(files,sample,session,{confirmed:true});
     };
     warning.onclose = () => { button("replace").onclick = null; };
     warning.showModal();
@@ -134,10 +146,28 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
   try {
     workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], {type:"text/javascript"}));
     const worker = task = new Worker(workerUrl);
+    const read = () => worker.postMessage(session ? {files,edit:session.edit,rescan} : portrait ? {files,portrait} : files);
     worker.onerror = () => { if (task === worker) fail("BROWSER"); };
     worker.onmessage = ({data}) => {
       if (task !== worker) return;
       switch (data.type) {
+        case "inspecting":
+          bar.value = (data.index+1)/files.length;
+          write("phase", [t("Checking files","正在检查素材"),(data.index+1)+" / "+files.length,files[data.index].name].join(" · "));
+          break;
+        case "inspected":
+          inspecting = false;
+          files.forEach((f,i) => checked.set(f,data.results[i]));
+          if (checkOnly || checkFootage(data.results,portrait).warning) {
+            stop();
+            state();
+            if (loaded) openFiles();
+            focusReport();
+          } else {
+            bar.value = 0;
+            read();
+          }
+          break;
         case "decode":
           const current = data.step ?? data.index, count = data.total ?? files.length;
           bar.value = .85 * (current + data.p) / count;
@@ -175,11 +205,20 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
         case "error": fail(data.message, data.file); break;
       }
     };
-    worker.postMessage(session ? {files,edit:session.edit,rescan} : portrait ? {files,portrait} : files);
+    // Check new personal footage before spending time decoding pictures.
+    // A second attempt on a flagged selection still runs every decoder check.
+    inspecting = local && !session && !sample && !files.every(f=>checked.has(f));
+    if (inspecting) worker.postMessage({inspect:files});
+    else read();
     state();
   } catch { fail("BROWSER"); }
 }
-button("cancel").onclick = () => { stop(); state(); if (!local && !currentEdit()) openFiles(); };
+button("cancel").onclick = () => {
+  const restore = inspecting && loaded;
+  stop();
+  state();
+  if (restore || (!local && !currentEdit())) openFiles();
+};
 button("keep").onclick = () => dialog("discard").close();
 function fileProblem() {
   if (sources.length > MAX_SOURCES) return explain("COUNT");
@@ -204,7 +243,7 @@ function fileLabels() {
     b.className = "flat";
     b.textContent = f.name + "  ×";
     b.title = t("Remove ","移除 ") + f.name;
-    b.onclick = () => { sources.splice(i,1); selectionChanged(); };
+    b.onclick = () => { previousTakes = undefined; sources.splice(i,1); selectionChanged(); };
     list.append(b);
   });
   const problem = local ? fileProblem() : "";
@@ -212,12 +251,54 @@ function fileLabels() {
   write("fileWarning", problem);
   button("start").disabled = !!problem || !reference || !sources.length;
   if (local) {
+    const files = reference ? [reference,...sources] : [];
+    const ready = !button("start").disabled;
+    const report = ready && files.every(f => checked.has(f));
+    show("fileReport",report);
+    show("fileList",!report);
+    show("inspect",ready && !report);
+    show("restoreTakes",!!previousTakes);
+    checkWarning = report && showFootage(files,files.map(f=>checked.get(f)!),input("portrait").checked,
+      i=>changeTakes(sources.filter((_,n)=>n!==i)), changeTakes);
+    button("start").classList.toggle("accent",!checkWarning);
+    write("start",checkWarning ? t("Try recovery anyway","仍然尝试重建") : t("Recover timeline","重建时间线"));
     write("fileLimit", loaded ? t("A new timeline will replace the current project.", "新时间线会替换当前项目。") : t("Up to 128 takes and 120,000 frames in total. Give each file a different name.",
       "最多 128 份原片，所有视频合计不超过 12 万帧。文件名须各不相同。"));
   }
 }
+function clearCheck() {
+  checked.clear();
+  previousTakes = undefined;
+  checkWarning = false;
+  el("fileDetails").replaceChildren();
+  button("exclude").onclick = null;
+}
+function focusReport() {
+  if (el("fileReport").hidden) {
+    if (previousTakes) button("restoreTakes").focus();
+    return;
+  }
+  el("checkTitle").focus({preventScroll:true});
+  el("fileReport").scrollIntoView({block:"start"});
+}
+function changeTakes(keep: File[]) {
+  // A check truncated by the combined frame budget needs a fresh pass
+  // after a removal. Do not reuse its "not checked" result.
+  if (sources.some(f => checked.get(f)?.issue === "LIMIT")) clearCheck();
+  previousTakes = sources;
+  sources = keep;
+  selectionChanged();
+  focusReport();
+}
+button("restoreTakes").onclick = () => {
+  if (!previousTakes) return;
+  sources = previousTakes;
+  previousTakes = undefined;
+  selectionChanged();
+  focusReport();
+};
 function selectionChanged() {
-  if (failure && local && !loaded) { failure = null; state(); }
+  if (local && !loaded) { failure = null; state(); }
   else fileLabels();
 }
 input("portrait").onchange = selectionChanged;
@@ -230,6 +311,7 @@ for (const [id,field] of [["refDrop","refFile"],["srcDrop","srcFiles"]]) {
   const drop = el(id), picker = input(field);
   function add(files: FileList | null) {
     if (!files?.length) return;
+    clearCheck();
     if (field === "refFile") reference = files[0];
     else sources.push(...Array.from(files));
     picker.value = "";
@@ -241,7 +323,9 @@ for (const [id,field] of [["refDrop","refFile"],["srcDrop","srcFiles"]]) {
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer?.files ?? null); };
 }
 for (const event of ["dragover","drop"]) window.addEventListener(event, e=>e.preventDefault());
-button("open").onclick = button("retry").onclick = openFiles;
+button("open").onclick = openFiles;
+button("retry").onclick = () => { openFiles(); if (local) focusReport(); };
+button("inspect").onclick = () => recover([reference!,...sources],false,undefined,{checkOnly:true});
 button("start").onclick = () => recover([reference!,...sources],false);
 button("loadDemo").onclick = button("example").onclick = () => recover(sampleMedia(),true);
 button("zip").onclick = () => sampleZip();
@@ -392,6 +476,7 @@ button("lang").onclick = () => { translate(true); redraw(); state(); if (loaded)
 enableProjects(() => loaded!, (saved,sample) => recover(saved.files,sample,saved));
 
 function load(project: Project) {
+  clearCheck();
   activate(project,"review");
   loaded = project;
   input("portrait").checked = !!project.edit.portrait;
@@ -410,7 +495,7 @@ button("findJoins").onclick = () => {
   const edit = joinInput();
   if (!loaded || task || !edit) return;
   // The worker only returns suggestions. Current edits, undo and trims stay local.
-  recover(loaded.files, loaded.sample, {edit,frame:currentFrame()}, true, true);
+  recover(loaded.files, loaded.sample, {edit,frame:currentFrame()}, {confirmed:true, rescan:true});
 };
 
 button("goCut").onclick = () => {
@@ -420,6 +505,7 @@ button("goCut").onclick = () => {
 };
 
 onReviewReady(() => !!loaded && changed(), () => {
+  clearCheck();
   loaded = undefined;
   reference = undefined;
   sources = [];

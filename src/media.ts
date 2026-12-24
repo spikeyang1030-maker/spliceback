@@ -2,6 +2,7 @@ import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, WEBM, VideoSampleSink 
 import { GRID_H, GRID_W, STRIDE } from "./core/types.ts";
 import type { Clip, Still, Track } from "./core/types.ts";
 import { frameRates } from "./core/timing.ts";
+import { packetRates } from "./core/footage.ts";
 import { DetailSampler, DETAIL_STRIDE } from "./core/detail.ts";
 import { checkMix } from "./core/mix.ts";
 import type { Mix } from "./core/mix.ts";
@@ -45,9 +46,7 @@ export async function reopen(file: File, clip: Clip, stills?: Still[]): Promise<
       if (timestamps.length >= clip.frameCount) throw new Error("SESSION_FILES");
       timestamps.push(packet.timestamp);
     }
-    // B-frames may arrive in decode order.
-    timestamps.sort((a,b) => a-b);
-    if (timestamps.length !== clip.frameCount || !frameRates(timestamps).includes(clip.fps)) {
+    if (timestamps.length !== clip.frameCount || !packetRates(timestamps).includes(clip.fps)) {
       throw new Error("SESSION_FILES");
     }
     if (!stills) return;

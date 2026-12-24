@@ -124,6 +124,32 @@ dialog select,dialog input[type=text]{width:100%;margin-top:7px;font-weight:400}
 #offline{color:var(--lime);font-weight:550;text-decoration:none}
 #offline:hover{text-decoration:underline}
 #fileWarning{color:var(--tone);overflow-wrap:anywhere}
+#fileReport{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px 16px;scroll-margin-block:20px}
+dialog #fileReport{margin-top:12px}
+#checkTitle{font-size:16px;color:var(--lime);margin:0}
+#checkTitle.warn,#fileDetails small{color:var(--tone)}
+#checkHint{font-size:13px;color:var(--dim);margin:4px 0 10px}
+#fileDetails{list-style:none;margin:0;padding:0;max-height:clamp(200px,35vh,330px);overflow:auto}
+#fileDetails li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 14px;padding:7px 9px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+#fileDetails li:first-child{padding-block:12px}
+#fileDetails strong{font-weight:550}
+#fileDetails li.flagged{background:#30281f}
+#fileDetails span{font:12px/1.5 var(--mono);color:#c8d0d5}
+#fileDetails small{grid-column:1/3;font-size:13px}
+#fileDetails button{grid-column:3;grid-row:1/3;justify-self:end}
+#exclude,#restoreTakes{margin-top:10px;font-size:13px}
+.starting #restoreTakes{justify-self:start;margin-top:-6px}
+#selection .buttons{flex-wrap:wrap}
+dialog #fileDetails li{grid-template-columns:minmax(0,1fr) auto}
+dialog #fileDetails :is(span,small){grid-column:1}
+dialog #fileDetails button{grid-column:2;grid-row:1/4}
+@media(max-width:670px){
+  #fileDetails li{grid-template-columns:minmax(0,1fr) auto;column-gap:4px}
+  #fileDetails :is(span,small){grid-column:1}
+  #fileDetails button{grid-column:2;grid-row:1/4}
+  #fileReport{padding:11px}
+  #inspect{width:100%}
+}
 
 /* The media-free build starts with a drop area in the page. After loading,
    the same pickers move back into the Open footage dialog. */
@@ -220,7 +246,17 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   .intro .buttons svg{display:none}
   .intro button{flex:auto;white-space:nowrap}
 }
-@media(max-width:370px){.intro button{font-size:12px;padding-inline:3px}}
+@media(max-width:390px){
+  /* Six frame-accurate stamps on short edits can exceed the track width. */
+  #ruler span:not(:first-child):not(:last-child){display:none}
+  nav button.flat{padding-inline:3px;white-space:nowrap}
+  nav .git{font-size:12px;white-space:nowrap}
+}
+@media(max-width:370px){
+  .intro .buttons{flex-wrap:wrap}
+  .intro button{font-size:12px;padding-inline:3px;min-width:min-content}
+}
+@media(max-width:309px){.brand svg{display:none}}
 #trimNote{color:var(--lime)}
 #joins,#findJoins,#showJoin{color:var(--lime)}
 #joinBar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;padding:10px 14px;background:#19221c;border:1px solid #374535;border-radius:10px}

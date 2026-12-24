@@ -146,5 +146,9 @@ if __name__ == "__main__":
             check_rotated(Path(tmp))
             check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))
             for fps in (Fraction(24000, 1001), 25, Fraction(30000, 1001)):
-                with TemporaryDirectory() as case:
-                    check(Path(case), CUTS, long_edit.SOURCE, fps, 144, (0, 0), (360,), local=True)
+                case = Path(tmp) / str(fps.numerator)
+                case.mkdir()
+                check(case, CUTS, long_edit.SOURCE, fps, 144, (0, 0), (360,), local=True)
+            subprocess.run(["node", ROOT / "scripts" / "verify_footage.mjs",
+                            Path(tmp) / "30000", Path(tmp) / "25", tmp],
+                           check=True, cwd=ROOT, timeout=120)

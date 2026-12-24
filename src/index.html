@@ -36,7 +36,7 @@
     <strong id="phase"></strong><progress max="1" value="0" id="progress"></progress>
     <button id="cancel" data-zh="取消">Cancel</button>
   </section>
-  <section id="notice" role="alert" hidden><p id="error"></p><button id="retry" data-zh="选择其他文件">Change files</button></section>
+  <section id="notice" role="alert" tabindex="-1" hidden><p id="error"></p><button id="retry" data-zh="选择其他文件">Change files</button></section>
   <article id="workspace" hidden>
     <div class="project">
       <span id="demo" data-zh="示例">Sample</span><strong id="title"></strong><span id="spec"></span><span class="spacer"></span>
@@ -204,12 +204,23 @@
     <b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple>
   </label>
   <div id="fileList"></div>
+  <section id="fileReport" aria-labelledby="checkTitle" hidden>
+    <h3 id="checkTitle" tabindex="-1"></h3>
+    <div id="checkHint"></div>
+    <ul id="fileDetails"></ul>
+    <button id="exclude" class="accent" hidden></button>
+  </section>
+  <button id="restoreTakes" hidden data-zh="撤销移除">Undo removal</button>
   <p id="fileWarning" role="alert" hidden></p>
   <label class="wideOption"><input type="checkbox" id="portrait" aria-describedby="portraitNote">
     <span data-zh="从竖屏成片找回横屏画面 · 实验版">Recover landscape from a portrait edit · Preview</span></label>
   <small id="portraitNote" data-zh="9:16 成片须由 16:9 原片全高裁切，不能变焦。先查找固定取景。移动取景支持最长 30 秒的成片，原片统一为 720p 或 1080p，所有视频统一为 23.976、24、25、29.97 或 30 fps。">Use full-height 9:16 crops of 16:9 takes without zoom. The first scan looks for fixed crops. For moving crops use an edit up to 30 seconds, all 720p or all 1080p takes and a single frame rate of 23.976, 24, 25, 29.97 or 30 fps.</small>
   <p class="fine" id="fileLimit" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
-  <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
+  <div class="buttons">
+    <button id="loadDemo" data-zh="运行示例">Try sample</button>
+    <button id="inspect" hidden data-zh="检查素材">Check files</button>
+    <button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button>
+  </div>
   </div>
 </dialog>
 <dialog id="projectFile">
