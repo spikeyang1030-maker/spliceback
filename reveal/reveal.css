@@ -19,7 +19,7 @@ main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(295px,1fr);grid-
 .eyebrow{gap:10px;font-size:12px;color:var(--lime);font-weight:620;letter-spacing:.085em;text-transform:uppercase}
 .eyebrow i{height:7px;width:7px;background:var(--lime);border-radius:50%}
 .eyebrow span:last-child{padding-left:11px;border-left:1px solid #485054;color:var(--muted);font:13px var(--mono);letter-spacing:0;text-transform:none}
-h1{text-wrap:balance;font-size:clamp(38px,4.2vw,56px);letter-spacing:-.05em;line-height:1.04;font-weight:650;margin:20px 0 16px}
+h1{text-wrap:balance;font-size:clamp(33px,3.55vw,45px);letter-spacing:-.05em;line-height:1.04;font-weight:650;margin:20px 0 16px}
 h1 em{display:block;font-style:normal;color:var(--lime)}
 :lang(zh) h1{line-height:1.16;letter-spacing:-.038em}
 h2{font-size:18px;letter-spacing:-.02em;margin:0 0 7px;font-weight:640}
@@ -80,6 +80,12 @@ input[type=range]::-moz-range-thumb{height:var(--knob);width:var(--knob);backgro
 #readout strong{font-weight:550;color:#e9eeec}
 footer{gap:18px;flex-wrap:wrap;padding:18px 0 30px;border-top:1px solid var(--edge);font-size:13px;color:var(--muted)}
 footer span{margin-right:auto}
+/* Size each line against the text column once the page reaches its width cap. */
+@media(min-width:921px){
+  .intro{container-type:inline-size}
+  h1{font-size:min(12cqi,48px)}
+  :lang(zh) h1{font-size:min(13.65cqi,52px)}
+}
 @media(max-width:920px){
   body{max-width:754px}
   main{display:flex;flex-direction:column;gap:22px;margin:22px 0 24px;align-items:stretch}
