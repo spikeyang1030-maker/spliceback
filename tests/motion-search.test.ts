@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  BufferTarget, CustomVideoDecoder, EncodedPacket, EncodedVideoPacketSource,
+  Mp4OutputFormat, Output, registerDecoder, VideoSample,
+} from "mediabunny";
+import { motionIssue, searchMotion } from "../src/core/motion-search.ts";
+import type { Clip, Edit, Segment } from "../src/core/types.ts";
+import { movingFrames } from "../src/read-motion.ts";
+
+const sourceId = "take-A", start = 9, length = 35;
+const hint = {sourceId, sourceStart: start, score: .94};
+const shot: Segment = {start: 0, end: length, status: "ambiguous", match: null, alternatives: [hint]};
+const source = {id: sourceId, name: "original.mp4", frameCount: 80, width: 1280, height: 720, fps: 24};
+const reference = {id: "ref", name: "finished.mp4", frameCount: length, width: 360, height: 640, fps: 24};
+const edit: Edit = {portrait: true, reference, sources: [source], segments: [shot]};
+
+function image(width: number, value: (x: number, y: number) => number) {
+  const frame = new Uint8Array(width * 18);
+  for (let y = 0; y < 18; y++) {
+    for (let x = 0; x < width; x++) frame[y*width+x] = value(x, y);
+  }
+  return frame;
+}
+
+function texture(x: number, y: number, t: number) {
+  return Math.round(112 + 35 * Math.sin(x/7 + y + t*.39) + 29 * Math.cos(t*.19 - y/2 + x/15)
+    + 9 * Math.sin(t*.7 + x*.02 + y));
+}
+
+const frames = Array.from({length: source.frameCount}, (_, t) => image(1280, (x,y) => texture(x,y,t)));
+const takes = new Map([[sourceId, frames]]);
+const left = (i: number) => 100 + 4*i;
+function crop(src: Uint8Array[], xAt = left, time = (i: number) => start + i) {
+  return Array.from({length}, (_, i) => image(404, (x,y) => src[time(i)][y*1280+xAt(i)+x]));
+}
+const ref = crop(frames);
+const expected = ref.map((_, i) => ({sourceId, sourceStart: start + i, x: left(i)}));
+const none = Array(length).fill(null);
+
+test("short fragments vote together by source ID and time offset across missing frames", () => {
+  const other = {...hint, sourceStart: 0};
+  const segments: Segment[] = [
+    {...shot, end: 7, status: "matched", match: hint, alternatives: [other]},
+    {...shot, start: 7, end: 16, alternatives: [{...hint, sourceStart: start + 7}, other]},
+    {...shot, start: 16, status: "missing", alternatives: []},
+  ];
+  const progress: number[] = [];
+  assert.deepEqual(searchMotion(ref, takes, segments, p => progress.push(p)), expected);
+  assert.equal(progress[0], 0);
+  assert.equal(progress.at(-1), 1);
+  assert.ok(progress.every((p,i) => !i || p >= progress[i-1]));
+  assert.deepEqual(searchMotion(ref.slice(0,15), takes, [{...shot, end: 15}]), none.slice(0,15));
+});
+
+test("the path can touch both horizontal edges and visit odd pixel positions", () => {
+  // Give the repeating horizontal pattern a brightness ramp so each tile is distinct.
+  const ramp = frames.map(frame => frame.map((v, i) => v + Math.round(36 * (i%1280) / 1280)));
+  const xAt = (i: number) => Math.round(i * 876 / (length - 1));
+  const result = searchMotion(crop(ramp, xAt), new Map([[sourceId, ramp]]), [shot]);
+  assert.deepEqual(result, expected.map((p,i) => ({...p, x: xAt(i)})));
+});
+
+test("an abrupt crop jump cannot borrow timing evidence from the preceding shot", () => {
+  const seam = 24;
+  const path = (i:number) => left(i) + (i >= seam ? 320 : 0);
+  const result = searchMotion(crop(frames,path), takes, [shot]);
+  // The short tail needs its own timing evidence even when the background matches.
+  assert.deepEqual(result.slice(0,seam), expected.slice(0,seam));
+  assert.deepEqual(result.slice(seam), none.slice(seam));
+});
+
+test("kept frames, manual choices and confirmed paths neither vote nor receive picks", () => {
+  for (const locked of [
+    {...shot, status: "kept" as const},
+    {...shot, status: "matched" as const, match: {...hint, manual: true, score: 0}},
+    {...shot, alternatives: [{...hint, cropPath: expected.map(p => p.x)}]},
+  ]) {
+    assert.deepEqual(searchMotion(ref, takes, [{...locked, end: 20},
+      {...shot, start: 20, alternatives: [{...hint, sourceStart: start + 20}]}]), none);
+    assert.deepEqual(searchMotion(ref, takes, [{...shot, end: 16}, {...locked, start: 16}]),
+      [...expected.slice(0,16), ...none.slice(16)]);
+  }
+});
+
+test("still images, horizontal pans, loops and a missing original cannot prove timing", () => {
+  const pan = frames.map((_,i) => image(1280, (x,y) => texture(x + 2*i,y,0)));
+  const flat = frames.map(() => new Uint8Array(1280 * 18).fill(128));
+  const still = frames.map(() => frames[0]);
+  const loop = frames.map((_,i) => frames[i % 20]);
+  function check(src: Uint8Array[], seed: number) {
+    const segments = [{...shot, alternatives: [{...hint, sourceStart: seed}]}];
+    assert.deepEqual(searchMotion(crop(src), new Map([[sourceId, src]]), segments), none);
+  }
+  check(flat, start);
+  check(still, start);
+  check(pan, start + 2);
+  check(loop, start + 20);
+  assert.deepEqual(searchMotion(ref, new Map([[sourceId, pan]]), [shot]), none);
+});
+
+test("unseeded exact, noisy and time-shifted copies veto the winning source", () => {
+  const noisy = frames.map(frame => frame.map((v,j) => v + (j % 37 === 0 ? 1 : 0)));
+  for (const copy of [frames, noisy, [frames[0], frames[0], ...frames]]) {
+    const competing = new Map(takes).set("take-B", copy);
+    assert.deepEqual(searchMotion(ref, competing, [shot]), none);
+  }
+});
+
+test("equally supported copies do not win by iteration order", () => {
+  const competing = new Map(takes).set("take-B", frames);
+  const segments = [{...shot, end: 16}, {...shot, start: 16,
+    alternatives: [{...hint, sourceId: "take-B", sourceStart: start + 16}]}];
+  assert.deepEqual(searchMotion(ref, competing, segments), none);
+});
+
+test("a single skipped frame anywhere in a moving cut never yields a mistimed pick", () => {
+  const shifted = crop(frames, left, i => start + i + 1);
+  for (let drop = 1; drop < length; drop++) {
+    const result = searchMotion([...ref.slice(0, drop), ...shifted.slice(drop)], takes, [shot]);
+    if (drop === 17) assert.deepEqual(result, none);
+    result.forEach((pick, i) => {
+      if (pick) assert.deepEqual(pick, {...expected[i], sourceStart: start + i + Number(i >= drop)}, "drop at " + drop);
+    });
+  }
+});
+
+test("the reference cap and 48 MiB budget include all takes and all reference summaries", () => {
+  const max = Math.floor((48*1024*1024 - 720*404*18) / (1280*18));
+  const atLimit = {...edit, reference: {...reference, frameCount: 720}, sources: [{...source, frameCount: max}]};
+  assert.equal(motionIssue(atLimit), null);
+  assert.equal(motionIssue({...atLimit, sources: [...atLimit.sources, {...source, id: "B"}]}), "MOTION_LIMIT");
+  assert.equal(motionIssue({...edit, reference: {...reference, frameCount: 721}}), "MOTION_LIMIT");
+  assert.equal(motionIssue({...edit, portrait: undefined}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, sources: [{...source, fps: 24*1000/1001}]}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, sources: [{...source, width: 1920, height: 1080}]}), "MOTION_FORMAT");
+  assert.equal(motionIssue({...edit, reference: {...reference, width: 720, height: 1280}}), "MOTION_FORMAT");
+});
+
+test("the reader rejects mismatched file order, damaged edits and unsupported media", async () => {
+  const original = new File(["invalid"], source.name);
+  const finished = new File(["invalid"], reference.name);
+  const read = (e: Edit, files: File[]) => movingFrames(e, finished, files, () => {});
+  await assert.rejects(read(edit, []), /^Error: DATA$/);
+  await assert.rejects(read(edit, [finished]), /^Error: DATA$/);
+  await assert.rejects(read({...edit, segments: []}, [original]), /^Error: DATA$/);
+  await assert.rejects(read({...edit, sources: [{...source, frameCount: 3000}]}, [original]), /^Error: MOTION_LIMIT$/);
+  await assert.rejects(read(edit, [original]), /^Error: MOTION_FORMAT$/);
+});
+
+// Exercise real MP4 sample tables in Node, substituting deterministic YUV
+// frames for WebCodecs. The reference is limited-range and the take full-range.
+class TestDecoder extends CustomVideoDecoder {
+  static supports(codec: string) { return codec === "vp9"; }
+  init() {}
+  close() {}
+  flush() {}
+  decode(packet: EncodedPacket) {
+    const width = this.config.codedWidth!, height = this.config.codedHeight!;
+    const portrait = width === 360, i = packet.data[4], bad = !!packet.data[5];
+    const bytes = new Uint8Array(width * height * (bad ? 4 : 1.5));
+    const rows = portrait ? ref[i] : frames[i];
+    for (let y = 0; y < height; y++) {
+      const row = Math.floor((y + .5) * 18 / height);
+      if (!portrait) bytes.set(rows.subarray(row * width, (row+1) * width), y * width);
+      else {
+        for (let x = 0; x < width; x++) {
+          const value = rows[row * 404 + Math.floor((x + .5) * 404 / width)];
+          bytes[y*width+x] = Math.round(16 + value * 219 / 255);
+        }
+      }
+    }
+    this.onSample(new VideoSample(bytes, {
+      codedWidth: width, codedHeight: height, format: bad ? "RGBA" : portrait ? "I420" : "NV12",
+      colorSpace: {fullRange: !portrait}, timestamp: packet.timestamp, duration: packet.duration,
+    }));
+  }
+}
+registerDecoder(TestDecoder);
+
+async function movie({width, height, frameCount, fps, name}: Clip, bad = false) {
+  const target = new BufferTarget();
+  const output = new Output({format: new Mp4OutputFormat(), target});
+  const track = new EncodedVideoPacketSource("vp9");
+  output.addVideoTrack(track);
+  await output.start();
+  const decoderConfig = {codec: "vp09.00.31.08", codedWidth: width, codedHeight: height};
+  for (let i = 0; i < frameCount; i++) {
+    const data = Uint8Array.of(0x82, 0x49, 0x83, 0x42, i, Number(bad));
+    await track.add(new EncodedPacket(data, "key", i / fps, 1 / fps), {decoderConfig});
+  }
+  await output.finalize();
+  return new File([target.buffer!], name);
+}
+
+test("read both YUV layouts, normalize luma and verify the actual MP4 time grid and frame count", async () => {
+  const original = await movie(source);
+  const read = (file: File) => movingFrames(edit, file, [original], () => {});
+  assert.deepEqual(await read(await movie(reference)), expected);
+  await assert.rejects(read(await movie({...reference, fps: 30})), /^Error: MOTION_FORMAT$/);
+  await assert.rejects(read(await movie({...reference, frameCount: length - 1})), /^Error: DATA$/);
+  await assert.rejects(read(await movie(reference, true)), /^Error: MOTION_FORMAT$/);
+});

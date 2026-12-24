@@ -10,7 +10,9 @@ To run the recovery yourself, open the **desktop editor** in Chrome or Edge. Pic
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
-Try your own 9:16 export and 16:9 takes with **Open footage**. The preview matches a different fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
+Try your own 9:16 export and 16:9 takes with **Open footage**. The first pass looks for a fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
+
+**Does the vertical frame move?** [Try the moving crop demo](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en). Scrub the second shot and watch the green box follow the geese. Check each suggested range before linking. [Supported sizes and limits](docs/landscape.md#follow-a-moving-crop)
 
 **One recording missing?** In the preview, choose **Try without geese.mp4 → Wide rough cut**. Save a silent MP4 or a Shotcut project with the missing shot still vertical. [Found the file later? Try linking just those 63 frames →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en)
 

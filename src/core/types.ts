@@ -32,6 +32,8 @@ export interface Candidate {
   manual?: boolean;
   /** Estimated left edge of the portrait crop in source pixels, for review only. */
   cropX?: number;
+  /** User-confirmed portrait crop, one source-pixel left edge per shot frame, instead of cropX. */
+  cropPath?: number[];
 }
 
 export interface Segment {

@@ -77,6 +77,8 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
+    "const TRACKING=" + JSON.stringify(wide ?
+      {name:"tracking.mp4", data:(await readFile(".cache/wide-demo/moving/tracking.mp4")).toString("base64")} : null) + ";",
     "const SOUND_DEMO=" + JSON.stringify(sound) + ";",
     "const FIELD=" + JSON.stringify(field) + ";",
     "const SILENT=" + JSON.stringify(previous) + ";",

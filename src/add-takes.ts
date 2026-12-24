@@ -1,3 +1,5 @@
+import { applyMotion, motionOffers } from "./core/motion-review.ts";
+import type { MotionPick } from "./core/motion-search.ts";
 import { applyAdditions, proposeAdditions, type Offer } from "./core/add-takes.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
 import { needsReview } from "./core/review.ts";
@@ -13,7 +15,7 @@ declare const WORKER_SOURCE: string;
 
 let dispose: (() => void) | undefined;
 
-export function showAddTakes(project:Project) {
+export function showAddTakes(project:Project, moving=false) {
   const edit = currentEdit();
   if (!edit.portrait || !edit.segments.some(needsReview)) return;
   dispose?.();
@@ -21,7 +23,11 @@ export function showAddTakes(project:Project) {
   const chooser = input("extraTakes"), existing = el<HTMLSelectElement>("fillExisting");
   const list = el("fillList"), bar = el<HTMLProgressElement>("fillBar");
   const left = video("fillPortrait"), right = video("fillWide"), all = input("fillAll");
-  const demo = project.sample && wideExercise() && !edit.sources.some(s=>s.name==="geese.mp4");
+  const demo = !moving && project.sample && wideExercise() && !edit.sources.some(s=>s.name==="geese.mp4");
+  write("fillTitle", moving ? t("Track moving crops","查找移动取景") : t("Add missing takes","补入缺失原片"));
+  show("motionSteps",moving);
+  show("motionGuide",moving);
+  show("fillGuide",!moving);
   const gap = edit.segments.reduce((n,s)=>n+(needsReview(s) ? s.end-s.start : 0),0);
   const fps = edit.reference.fps;
   const urls = new Map<File,string>();
@@ -46,6 +52,7 @@ export function showAddTakes(project:Project) {
     urls.clear();
     apply.disabled = true;
     apply.onclick = all.onchange = input("fillProbe").oninput = null;
+    button("motionFirst").onclick = button("motionLast").onclick = null;
     list.replaceChildren();
     write("fillError","");
     show("fillResults",false);
@@ -62,7 +69,7 @@ export function showAddTakes(project:Project) {
   }
 
   function fail(code:string, file="") {
-    if (demo) {
+    if (demo || moving) {
       clear();
       write("fillNote",t("No changes made.","时间线没有改动。"));
     } else choose();
@@ -79,13 +86,15 @@ export function showAddTakes(project:Project) {
     player.currentTime = (frame+.35)/fps;
   }
 
-  function present(fresh:Edit, files:File[], reuse:boolean) {
-    const offers = proposeAdditions(edit,fresh,reuse);
-    show("fillAgain",!demo);
+  function present(fresh:Edit, files:File[], reuse:boolean, picks?:(MotionPick|null)[]) {
+    if (moving!==!!picks) throw new Error("DATA");
+    const tracking = picks && motionOffers(edit,picks);
+    const offers = tracking ?? proposeAdditions(edit,fresh,reuse);
+    show("fillAgain",!demo && !moving);
     if (!offers.length) {
       write("fillNote",t("No clear match in the unresolved frames. Nothing changed.",
         "待确认的位置没有可靠匹配，时间线没有改动。"));
-      button(demo?"fillClose":"fillAgain").focus();
+      button(demo || moving ? "fillClose" : "fillAgain").focus();
       return;
     }
     const total = offers.reduce((n,o)=>n+o.end-o.start,0);
@@ -93,7 +102,11 @@ export function showAddTakes(project:Project) {
       "待确认的 "+gap+" 帧中，最多可补回 "+total+" 帧。"));
     show("fillResults",true);
     show("fillApply",true);
-    show("fillBulk",offers.length>1);
+    show("fillBulk",!moving && offers.length>1);
+    show("preserveLabel",!!tracking?.some(o=>o.parts>1));
+    input("preserveCuts").checked=false;
+    if (moving) write("fillNote",t(offers.length+" suggested ranges · "+total+" of "+gap+" unresolved frames. Check each before linking.",
+      offers.length+" 个候选区间，覆盖 "+gap+" 帧待确认画面中的 "+total+" 帧。请逐段核对。"));
     const selected = new Set<number>(), boxes:HTMLInputElement[] = [];
     const sources = new Map(fresh.sources.map((s,i)=>[s.id,{clip:s,file:files[i]}]));
     const sizes = new Set<string>();
@@ -126,10 +139,19 @@ export function showAddTakes(project:Project) {
         "成片 "+(start+n)+" · 原片 "+(match.sourceStart+n)));
       seek(left,project.files[0],start+n);
       seek(right,file,match.sourceStart+n);
-      const crop = el("fillCrop");
-      crop.hidden = match.cropX===undefined;
-      if (match.cropX !== undefined) {
-        crop.style.left = 100*match.cropX/clip.width+"%";
+      const crop = el("fillCrop"), x=match.cropPath?.[n] ?? match.cropX;
+      crop.hidden = x===undefined;
+      if (x!==undefined) {
+        if (moving) {
+          write("motionX",x+" px");
+          const cursor = el("motionCursor");
+          const at = String(1+398*n/(end-start-1));
+          cursor.setAttribute("x1",at);
+          cursor.setAttribute("x2",at);
+          button("motionFirst").disabled=n===0;
+          button("motionLast").disabled=n===end-start-1;
+        }
+        crop.style.left = 100*x/clip.width+"%";
         crop.style.width = 100*cropWidth(clip.height)/clip.width+"%";
       }
     }
@@ -138,6 +160,14 @@ export function showAddTakes(project:Project) {
       current = offers[i];
       list.querySelector(".current")?.classList.remove("current");
       list.children[i].classList.add("current");
+      if (moving) {
+        const path=current.match.cropPath!;
+        const low=Math.min(...path), span=Math.max(...path)-low;
+        el("motionLine").setAttribute("d",path.map((x,n)=>
+          (n?"L":"M")+(1+398*n/(path.length-1)).toFixed(1)+" "+(span ? 36-32*(x-low)/span : 20).toFixed(1)).join(" "));
+        button("motionFirst").onclick=()=>preview(0);
+        button("motionLast").onclick=()=>preview(path.length-1);
+      }
       preview(0);
     }
     for (const [i,o] of offers.entries()) {
@@ -149,6 +179,8 @@ export function showAddTakes(project:Project) {
       timing.textContent = clock(o.start,fps);
       title.textContent = clip.name+" · "+t("in ","入点 ")+o.match.sourceStart;
       count.textContent = length+t(" frames"," 帧");
+      const parts=tracking?.[i].parts;
+      if (parts && parts>1) count.textContent+=" · "+t((parts-1)+" cuts inside","跨 "+(parts-1)+" 个旧切点");
       inspect.append(timing,title,count);
       inspect.onclick = () => focusOffer(i);
       check.type = "checkbox";
@@ -178,7 +210,8 @@ export function showAddTakes(project:Project) {
       // by Undo. Never reuse its ID for a different file.
       try {
         const reserved = project.edit.sources.map(s=>s.id);
-        const next = applyAdditions(edit,fresh,selected,reuse,reserved);
+        const next = picks ? applyMotion(edit,picks,selected,input("preserveCuts").checked) :
+          applyAdditions(edit,fresh,selected,reuse,reserved);
         addTakes(next,files);
         modal.close();
         button("undo").focus({preventScroll:true});
@@ -213,6 +246,16 @@ export function showAddTakes(project:Project) {
       task.onmessage = ({data}) => {
         if (!active() || worker !== task) return;
         switch (data.type) {
+          case "tracking":
+            bar.value=data.p;
+            write("fillNote",data.p<.7 ? t("Reading local footage…","正在读取本机素材…") :
+              t("Checking the crop in every frame…","正在逐帧核对取景位置…"));
+            break;
+          case "motion":
+            stop();
+            try { present(edit,files,true,data.picks); }
+            catch (e) { fail((e as Error).message); }
+            break;
           case "decode":
             bar.value = .85*((data.step??0)+data.p)/data.total;
             if (data.index) write("fillNote",t("Searching ","正在查找 ")+files[data.index-1].name);
@@ -228,7 +271,8 @@ export function showAddTakes(project:Project) {
             catch (e) { fail((e as Error).message); }
         }
       };
-      task.postMessage({files:[project.files[0],...files],portrait:true,scanRate:fps});
+      task.postMessage(moving ? {files:project.files,edit,motion:true} :
+        {files:[project.files[0],...files],portrait:true,scanRate:fps});
     } catch { fail("BROWSER"); }
   }
 
@@ -242,7 +286,7 @@ export function showAddTakes(project:Project) {
   };
   modal.onclose = () => { if (!modal.open) dispose?.(); };
   drop.classList.remove("over");
-  if (!project.sample) {
+  if (!moving && !project.sample) {
     chooser.onchange = () => { scan(Array.from(chooser.files??[])); chooser.value=""; };
     drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
     drop.ondragleave = () => drop.classList.remove("over");
@@ -258,5 +302,6 @@ export function showAddTakes(project:Project) {
   button("fillAgain").onclick = choose;
   choose();
   modal.showModal();
-  if (demo) scan(sampleMedia().filter(f=>f.name==="geese.mp4"));
+  if (moving) scan(project.files.slice(1),true);
+  else if (demo) scan(sampleMedia().filter(f=>f.name==="geese.mp4"));
 }

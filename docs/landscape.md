@@ -20,17 +20,31 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 
 ## Try it in a minute
 
-1. In desktop Chrome or Edge, open the preview (about 10.4 MiB, including the media). It runs the search on the device. Pick the second shot in the filmstrip. Play the two views or hide the green outline to see the full picture.
+1. In desktop Chrome or Edge, open the preview (about 11.9 MiB, including the media). It runs the search on the device. Pick the second shot in the filmstrip. Play the two views or hide the green outline to see the full picture.
 2. Click a shot in the list to compare its start and end. **Difference** compares the finished image with the estimated crop, amplified 4×. Compression, subpixel scaling and an imperfect crop can light up the difference view even at the right time.
 3. Choose **Make wide MP4 → Make silent MP4**. The result should be 10 seconds, 1280 × 720, 24 fps. Or choose **Get project** there and open the unzipped `recut.mlt` in Shotcut. The demo includes its three original files. With your own material, extract the project next to your takes.
 4. For your own files, use **Open footage**, choose the finished portrait edit and its original landscape recordings, and check **Recover landscape from a portrait edit**. Your files stay on your computer. **Get sample media** lets you try the same workflow using the embedded files.
 
-The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. Use the preview above or build from the current source. **Save project** records placements, optional crop estimates and trims in version 3 JSON. Keep the original files. Reopen this JSON in a build with landscape recovery. Ordinary projects continue to use versions 1 and 2.
+The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. Use the preview above or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
+
+## Follow a moving crop
+
+[Open the moving example](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en) in desktop Chrome or Edge. It uses the same three recordings as the fixed example. This time the vertical window moves during each shot. Watch the second shot as the window travels 240 pixels from left to right.
+
+1. Pick a row to inspect it. Drag the slider or use **First frame** and **Last frame**. The green box should follow the vertical picture, including near the cuts. The graph shows how the left edge moves over time. Read the pixel position beside it.
+2. Check only the ranges you want. Nothing is selected for you. **Link selected** turns each checked interval into one shot, replacing any internal cuts and hints. Choose **Keep existing cuts and hints** to preserve them, including manual splits. Existing links and shots you chose to keep stay untouched. **Undo** reverses the batch.
+3. With all four shots linked, use **Make wide MP4** to render the original field of view. The crop path guides review and difference checks. It never crops the exported movie. Changing a linked in point removes its old path from the new placement.
+
+For your own recordings, run the ordinary portrait search first. When unresolved ranges remain in a compatible edit, choose **Track moving crops**. This additional pass expects a 360 × 640 edit up to 30 seconds long, 1280 × 720 originals and constant 24 fps MP4s. The decoder must provide 8-bit I420 or NV12 frames without rotation or mirroring. The 48 MiB limit covers the stored brightness samples. Decoding and the editor use additional memory.
+
+The [tracker](../src/core/motion-search.ts) gathers short fragments that support the same source and time offset. It searches for a horizontal position on each frame, checks alternative start times and looks for competing footage in the other files. A jump larger than one eighth of the crop width triggers separate checks on either side. A short or ambiguous range can stay unresolved. Repeated backgrounds, skipped frames, camera pans and near-identical takes can still produce misleading matches. Check the contents of the green box before accepting a range.
+
+The demo uses [four controlled moving crops](../scripts/field/wide_demo.py) on real footage. On our desktop Chrome run, the fixed search left all 240 frames unresolved. After checking and linking the four proposed ranges, the saved project matched every source frame and every integer crop position. An [independent decode](../scripts/verify_portrait.py) of the full-width MP4 found every picture closer to its expected source frame than to either neighbor. These measurements describe this ten-second example only.
 
 ## What to give it
 
 - A 9:16 export cut at normal speed from 16:9 originals. All files need the same constant frame rate, distinct filenames and a video codec supported by your browser. Start with a short H.264 MP4.
-- One fixed, full-height crop per shot. Crop positions can change at each hard cut. For a 720p take the search uses a 404-pixel-wide window, rounded down to an even number. Tracking a person, zooms, dissolves, overlays and variable-speed edits are outside the tested model.
+- The first pass assumes a fixed, full-height crop per shot. Crop positions can change at each hard cut. For a 720p take the search uses a 404-pixel-wide window, rounded down to an even number. A [second pass](#follow-a-moving-crop) handles some horizontal movement. Zooms, dissolves, overlays and speed changes remain outside the tested model.
 - Up to 128 sources and 120,000 decoded frames in the input set. Long recordings reduce the number of crop positions the matcher can examine. Repeated or nearly still footage, fast pans and heavy compression can leave gaps or produce incorrect placements. Always review the links. The green outline is an estimate and never crops the output.
 
 A shot can remain unresolved. You can assign a source and in point yourself or retain the finished shot on the review timeline. A retained portrait shot has no recoverable sides. A complete wide cut needs **every** shot linked to takes of one pixel size. A [rough cut](#missing-a-take-export-a-wide-rough-cut) can keep the remaining shots vertical.
@@ -136,6 +150,8 @@ python scripts/field/long_edit.py --seed 703619 --output .cache/long-confirm
 python scripts/field/wide_demo.py .cache/long-confirm
 node scripts/build.mjs --wide
 node scripts/verify_wide.mjs
+node scripts/verify_tracking.mjs
+python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo/moving .cache/track-check/recovered.mp4
 python scripts/verify_portrait.py .cache/wide-demo/takes .cache/wide-demo .cache/wide-demo/wide.mp4
 ```
 

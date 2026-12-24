@@ -91,7 +91,11 @@ def check(sources, fixture, movie):
     errors = {name: Errors() for name in ("all", "visible", "outside", "left", "right")}
     closer, wrong, ties, cuts = [], [], [], []
     i = 0
-    for cut, x in zip(plan["cuts"], plan["profiles"]["offset"]["xByCut"], strict=True):
+    profile = plan["profiles"]["offset"]
+    path = profile.get("xByFrame")
+    if path is not None and len(path) != plan["frames"]:
+        raise ValueError("Moving crop path length mismatch")
+    for cut, x in zip(plan["cuts"], profile["xByCut"], strict=True):
         name, first = cut["source"], cut["sourceStart"]
         count = plan["sourceFrames"][name]
         length = cut["end"] - cut["start"]
@@ -101,6 +105,11 @@ def check(sources, fixture, movie):
             raise ValueError(f"Invalid cut or crop at {i}: {cut}, x={x}")
         shot = Errors()
         for before, expected, after in originals(sources / name, count, first, length):
+            if path is not None:
+                x = path[i]
+                if type(x) is not int or not 0 <= x <= WIDTH - crop["width"]:
+                    raise ValueError(f"Invalid moving crop at {i}")
+                right = x + crop["width"]
             actual = next(output, None)
             if actual is None:
                 raise ValueError(f"Missing output frame {i}")

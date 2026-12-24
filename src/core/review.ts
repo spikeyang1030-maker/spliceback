@@ -23,13 +23,23 @@ export function replace(edit: Edit, index: number, ...shots: Segment[]): Edit {
   return result;
 }
 
+/** Offset and length are relative to the candidate's current shot. */
+export function sliceCandidate(candidate: Candidate, offset: number, length: number): Candidate {
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length < 1 ||
+      (candidate.cropPath && offset + length > candidate.cropPath.length)) throw new RangeError("Outside shot");
+  const result = { ...candidate, sourceStart: candidate.sourceStart + offset };
+  if (candidate.cropPath) result.cropPath = candidate.cropPath.slice(offset, offset + length);
+  return result;
+}
+
 export function splitAt(edit: Edit, index: number, frame: number): Edit {
   const shot = edit.segments[index];
   if (!(frame > shot.start && frame < shot.end)) throw new RangeError("Outside shot");
-  const trim = (c: Candidate) => ({ ...c, sourceStart: c.sourceStart + frame - shot.start });
-  return replace(edit, index, { ...shot, end: frame }, {
-    ...shot, start: frame, match: shot.match && trim(shot.match), alternatives: shot.alternatives.map(trim),
-  });
+  function piece(start: number, end: number): Segment {
+    const trim = (c: Candidate) => sliceCandidate(c, start - shot.start, end - start);
+    return { ...shot, start, end, match: shot.match && trim(shot.match), alternatives: shot.alternatives.map(trim) };
+  }
+  return replace(edit, index, piece(shot.start, frame), piece(frame, shot.end));
 }
 
 export function assign(edit: Edit, index: number, match: Candidate | null): Edit {
@@ -40,9 +50,12 @@ export function assign(edit: Edit, index: number, match: Candidate | null): Edit
     const alternatives = segment.match ? [segment.match, ...segment.alternatives].slice(0, MAX_ALTERNATIVES) : segment.alternatives;
     return replace(edit, index, { ...segment, match, alternatives, status: "kept" });
   }
-  const alternatives = [segment.match, ...segment.alternatives].filter(
-    (c): c is Candidate => !!c && !c.manual &&
-      !(c.sourceId === match.sourceId && c.sourceStart === match.sourceStart && !match.manual)
-  ).slice(0, MAX_ALTERNATIVES);
+  const alternatives = [segment.match, ...segment.alternatives].filter((c): c is Candidate => {
+    if (!c) return false;
+    const same = c.sourceId === match.sourceId && c.sourceStart === match.sourceStart;
+    // A moving crop can share its timing with an automatic, fixed crop.
+    if (c.cropPath) return !(same && match.cropPath);
+    return !c.manual && !(same && !match.manual);
+  }).slice(0, MAX_ALTERNATIVES);
   return replace(edit, index, { ...segment, match, alternatives, status: "matched" });
 }

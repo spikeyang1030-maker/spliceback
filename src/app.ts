@@ -13,7 +13,8 @@ import { button, dialog, el, explain, input, save, show, t, translate, video, wr
 declare const WORKER_SOURCE: string;
 declare const MEDIA_LICENSE: string;
 
-const findGeese = wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
+const movingDemo = wideExercise() && new URLSearchParams(location.search).get("track")==="1";
+const findGeese = !movingDemo && wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
 let loaded: Project | undefined;
 let reference: File | undefined;
 let sources: File[] = [];
@@ -114,13 +115,14 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
           stop();
           const launch = findGeese && sample && !session && !loaded && !files.some(f=>f.name==="geese.mp4");
           const edit:Project["edit"] = data.edit;
+          const track = sample && !session && edit.portrait && edit.reference.name==="tracking.mp4";
           const frame = session?.frame ?? (launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
           load({files, sample, edit, joins:data.joins, stills:data.stills, mix:data.mix, frame, trims:session?.trims});
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
           state();
-          if (launch && edit.segments.some(needsReview)) button("addTakes").click();
+          if ((launch || track) && edit.segments.some(needsReview)) button(track?"findMotion":"addTakes").click();
           break;
         case "error": fail(data.message, data.file); break;
       }
@@ -171,6 +173,10 @@ button("open").onclick = button("retry").onclick = openFiles;
 button("start").onclick = () => recover([reference!,...sources],false);
 button("loadDemo").onclick = button("example").onclick = () => recover(sampleMedia(),true);
 button("zip").onclick = button("media").onclick = sampleZip;
+button("movingDemo").onclick = () => {
+  if (!loaded?.sample || !wideExercise() || task) return;
+  recover(sampleMedia(undefined,false,currentEdit().reference.name!=="tracking.mp4"),true);
+};
 button("omitTake").onclick = () => {
   if (!loaded?.sample || !wideExercise() || task) return;
   recover(sampleMedia(undefined,loaded.files.some(f=>f.name==="geese.mp4")),true);
@@ -179,6 +185,11 @@ button("addTakes").onclick = () => {
   if (!loaded || task) return;
   video("ref").pause();
   showAddTakes(loaded);
+};
+button("findMotion").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  showAddTakes(loaded,true);
 };
 button("rough").onclick = () => {
   if (!loaded || task) return;
@@ -317,7 +328,7 @@ input("portrait").checked = wideExercise();
 
 export function startReview() {
   translate();
-  recover(sampleMedia(undefined,findGeese),true);
+  recover(sampleMedia(undefined,findGeese,movingDemo),true);
 }
 
 export function enterReview(project: Project) {

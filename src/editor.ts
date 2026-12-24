@@ -1,3 +1,4 @@
+import { motionIssue } from "./core/motion-search.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
@@ -48,12 +49,15 @@ function seek(v: HTMLVideoElement, id: string, pos: number) {
 }
 // A cue for comparing the two monitors. It never crops a rendered frame.
 let drawCrop = true;
-function drawWindow(id:string, selection?:Candidate | null) {
+function cropAt(selection:Candidate|null|undefined, offset:number) {
+  return selection?.cropPath?.[offset] ?? selection?.cropX;
+}
+function drawWindow(id:string, selection:Candidate|null, x:number|undefined) {
   const box=el(id);
-  box.hidden=!edit.portrait || selection?.cropX===undefined || (id==="cropBox" && !drawCrop);
-  if (box.hidden || !selection || selection.cropX===undefined) return;
+  box.hidden=!edit.portrait || !selection || x===undefined || (id==="cropBox" && !drawCrop);
+  if (box.hidden || !selection || x===undefined) return;
   const {width,height}=source(selection.sourceId);
-  box.style.left=100*selection.cropX/width+"%";
+  box.style.left=100*x/width+"%";
   box.style.width=100*cropWidth(height)/width+"%";
 }
 
@@ -66,13 +70,16 @@ function renderSource() {
   const shot = edit.segments[index];
   const kept = shot.status === "kept";
   const selection = kept ? null : shot.match ?? shot.alternatives[0];
-  drawWindow("cropBox",selection);
+  // When browsing outside the take's linked interval there is no known path.
+  const offset=inspect===null || !selection ? frame-shot.start : inspect-selection.sourceStart;
+  const x=cropAt(selection,offset);
+  drawWindow("cropBox",selection,x);
   if (edit.portrait) {
-    const x=selection?.cropX;
     show("toggleCrop",x!==undefined);
     button("toggleCrop").setAttribute("aria-pressed",String(drawCrop));
     write("toggleCrop",drawCrop?t("Hide crop","隐藏取景框"):t("Show crop","显示取景框"));
     write("wideNote",x===undefined ? t("No estimated crop for this shot.","这段没有取景区域估计。") :
+      selection?.cropPath ? t("Moving crop · "+x+" px from the left","移动取景 · 距原片左侧 "+x+" 像素") :
       t("Portrait crop · "+x+" px from the left","竖屏取景 · 距原片左侧 "+x+" 像素"));
   }
   show("empty", !selection && !kept);
@@ -269,7 +276,7 @@ function drawRows() {
     row.onclick = () => jump(shot.start);
     for (const text of [n, time(shot.start), shot.status === "kept" ? edit.reference.name : name,
       start === null ? "—" : time(start), start === null ? "—" : time(start + shot.end - shot.start),
-      !m ? altText(shot) : m.manual ? t("Manual", "手动") : (100*m.score).toFixed(1)+"%"]) {
+      !m ? altText(shot) : m.cropPath ? t("Tracked","移动取景") : m.manual ? t("Manual", "手动") : (100*m.score).toFixed(1)+"%"]) {
       row.insertCell().textContent = text;
     }
     const dot = document.createElement("i");
@@ -286,14 +293,18 @@ export function redraw() {
   if (!edit) return;
   const {reference:r, sources, segments} = edit;
   show("zip", isSample);
-  show("omitTake", isSample && wideExercise() && !!edit.portrait);
+  const moving = isSample && wideExercise() && r.name==="tracking.mp4";
+  show("omitTake", isSample && wideExercise() && !!edit.portrait && !moving);
+  show("movingDemo", isSample && wideExercise() && sources.some(s=>s.name==="geese.mp4"));
+  write("movingDemo", moving ? t("Fixed crop demo","固定取景示例") : t("Moving crop demo","移动取景示例"));
   write("omitTake",sources.some(s=>s.name==="geese.mp4") ?
     t("Try without geese.mp4","试试缺少雁群原片") : t("Reset sample","重置示例"));
   show("example", !isSample);
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
   const demoGap = isSample && wideExercise() && !sources.some(s=>s.name==="geese.mp4");
-  show("addTakes", !!edit.portrait && !!pending);
+  show("findMotion", !!pending && !motionIssue(edit) && !demoGap);
+  show("addTakes", !!edit.portrait && !!pending && !moving);
   write("addTakes",demoGap ? t("Find the missing take","找回雁群原片") : t("Add missing takes","补入缺失原片"));
   const clockSample = isSample && clockExercise();
   document.title = edit.portrait ? t("Recover a landscape cut from a vertical edit · SpliceBack","竖屏成片找回横屏画面 · SpliceBack") :
@@ -308,7 +319,7 @@ export function redraw() {
   button("goCut").classList.toggle("accent",wideReady);
   button("export").classList.toggle("accent",!wideReady && !rough);
   write("goCut",wideReady?t("Make wide MP4","制作横屏 MP4"):t("Trim shots","改剪"));
-  write("title", !isSample ? r.name : edit.portrait ? t("City to station","从城市到车站") : clockSample ? t("Pendulum clock","机械钟") :
+  write("title", !isSample ? r.name : moving ? t("Moving crop","移动取景") : edit.portrait ? t("City to station","从城市到车站") : clockSample ? t("Pendulum clock","机械钟") :
     r.name === "crossing.mp4" ? t("Street crossing", "雁群过马路") : t("The coastal drive", "一路向海"));
   write("spec", r.width + " × " + r.height + "   ·   " + Number(r.fps.toFixed(3)) + " fps");
   write("total", time(r.frameCount));
@@ -325,7 +336,9 @@ export function redraw() {
   write("editorTitle",edit.portrait ? t("What’s outside the vertical cut?","竖屏之外，原来还有什么？") :
     clockSample && pending ? t("Did the clock skip a frame?", "钟摆这里跳了一帧吗？") :
     solved ? t("One linked shot", "已关联成一个镜头") : t("Recover your timeline","找回剪辑时间线"));
-  write("introHint", edit.portrait ?
+  write("introHint", moving && pending ?
+    t("Track the moving crops and check each range. The green box follows the vertical frame.",
+      "点击「查找移动取景」，逐段核对绿色框是否跟着竖屏画面移动。") : edit.portrait ?
     rough ? t("Try a wide rough cut. Unlinked shots stay vertical with black sides.",
       "可以先导出横屏粗剪。未关联的片段保留竖屏画面，两侧留黑。") :
     hasTrims() ? t("Timeline export uses the original timing. Choose "+button("goCut").textContent+" to return to your trims.",
@@ -613,7 +626,7 @@ function openReview() {
   }
   for (const c of [s.match,...s.alternatives]) {
     if (c) add(source(c.sourceId).name + "  ·  " + time(c.sourceStart) + "  ·  " +
-      (c.manual ? t("Manual","手动") : (100*c.score).toFixed(1)+"%"), c);
+      (c.cropPath ? t("Moving crop","移动取景") : c.manual ? t("Manual","手动") : (100*c.score).toFixed(1)+"%"), c);
   }
   add(t("Use the finished export","沿用成片"), null);
   if (s.status === "kept") choice.selectedIndex = options.length - 1;
@@ -636,10 +649,15 @@ function select() {
   button("diff").disabled = !c;
   preview();
 }
+function reviewedCrop() {
+  const c=options[choice.selectedIndex];
+  if (c?.cropPath && c.sourceStart!==input("frame").valueAsNumber) return;
+  return cropAt(c,probe.valueAsNumber);
+}
 function compareFrames() {
   if (!button("diff").disabled && button("diff").getAttribute("aria-pressed") === "true" &&
       !first.seeking && !compare.seeking && first.readyState >= 2 && compare.readyState >= 2) {
-    difference(first, compare, delta, options[choice.selectedIndex]?.cropX);
+    difference(first, compare, delta, reviewedCrop());
     delta.hidden = false;
   }
 }
@@ -648,9 +666,13 @@ function compareHint() {
   const diff = button("diff").getAttribute("aria-pressed") === "true";
   if (!diff) delta.hidden = true;
   const focused=options[choice.selectedIndex];
-  drawWindow("reviewCrop",diff ? null : focused);
+  const x=reviewedCrop();
+  drawWindow("reviewCrop",diff ? null : focused,x);
   if (edit.portrait && focused) {
-    write("compareHint",focused.cropX===undefined ?
+    write("compareHint",focused.cropPath && x===undefined ?
+      t("Changing the in point removes the tracked crop. Restore the original in point to keep it.",
+        "更改入点会移除此取景轨迹，恢复原入点可保留。") :
+      x===undefined ?
       t("No crop estimate. Compare the two frames directly.","没有估计取景位置。请直接对照两个画面。") :
       diff ? t("Difference inside the estimated crop · amplified 4×","只显示取景框内的差异，放大 4 倍。") :
         t("The green box estimates the original crop. Check the timing at both ends.",
@@ -679,7 +701,7 @@ function preview() {
   const length = (combined?.parts.at(-1)?.end ?? shot.end) - shot.start;
   probe.disabled = !combined && !!c && (!field.value || !field.validity.valid);
   button("apply").disabled = button("applyNext").disabled = probe.disabled;
-  button("diff").disabled = !c || probe.disabled || (!!edit.portrait && c.cropX===undefined);
+  button("diff").disabled = !c || probe.disabled || (!!edit.portrait && reviewedCrop()===undefined);
   if (button("diff").disabled && !probe.disabled) button("diff").setAttribute("aria-pressed","false");
   if (probe.disabled) {
     delta.hidden = true;
@@ -714,7 +736,9 @@ function applyShot(advance: boolean) {
   if (combined || !dialog("review").open) return;
   const c = options[choice.selectedIndex];
   const pos = input("frame").valueAsNumber;
-  const match = c && (pos === c.sourceStart ? c : { ...c, sourceStart:pos, score:0, manual:true });
+  const match = c && (pos === c.sourceStart ? c :
+    {sourceId:c.sourceId, sourceStart:pos, score:0, manual:true,
+      ...(c.cropX===undefined ? {} : {cropX:c.cropX})});
   revise(assign(edit,index,match));
   if (advance) reviewNext();
   else dialog("review").close();

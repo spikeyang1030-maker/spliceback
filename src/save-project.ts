@@ -1,6 +1,6 @@
 import { wideExercise, clockExercise } from "./sample.ts";
 import type { Edit } from "./core/types.ts";
-import { saveSession } from "./core/session.ts";
+import { saveSession, hasCropPaths } from "./core/session.ts";
 import { controls, explain, save, t } from "./controls.ts";
 import { planTrims, savedProject, type Project } from "./workspace.ts";
 
@@ -26,6 +26,8 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
       "要使用内置素材，请重新打开「" + exercise + "」示例或 " + filename + "。"));
     show("trimNote", !!(trimmed || dropped || edit.portrait));
     write("trimNote", [
+      hasCropPaths(edit) ? t("Moving crops use version 4. Reopen in a preview with motion tracking.",
+        "移动取景轨迹使用第 4 版格式，请用支持移动取景的预览版打开。") :
       edit.portrait && t("Landscape projects use version 3. Reopen with the landscape preview.",
         "横屏项目使用第 3 版格式，请用支持找回横屏的预览版打开。"),
       trimmed && edit.portrait && t("Includes trims on " + trimmed + " shot(s).","包含 " + trimmed + " 段修剪。"),

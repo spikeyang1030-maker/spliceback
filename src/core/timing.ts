@@ -1,3 +1,4 @@
+import { cropWidth, isPortrait, isWide } from "./portrait-geometry.ts";
 import type { Clip, Edit } from "./types.ts";
 
 export const MAX_FRAMES = 120_000;
@@ -72,6 +73,16 @@ export function validateEdit(edit: Edit): void {
       if (!src || !Number.isSafeInteger(c.sourceStart) || c.sourceStart < 0 ||
           c.sourceStart + part.end - part.start > src.frameCount ||
           !(c.score >= 0 && c.score <= 1)) throw new Error("DATA");
+      if (c.cropPath !== undefined) {
+        if (edit.portrait !== true || !isPortrait(reference.width, reference.height) ||
+            !isWide(src.width, src.height) || c.cropX !== undefined || c.manual !== true || c.score !== 0 ||
+            !Array.isArray(c.cropPath) || c.cropPath.length !== part.end - part.start) throw new Error("DATA");
+        const limit = src.width - cropWidth(src.height);
+        // Array.every would skip holes in a sparse path.
+        for (const x of c.cropPath) {
+          if (!Number.isSafeInteger(x) || x < 0 || x > limit) throw new Error("DATA");
+        }
+      }
     }
     cursor = part.end;
   }

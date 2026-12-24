@@ -1,5 +1,5 @@
 import { cropWidth, isPortrait, isWide } from "./portrait-geometry.ts";
-import { MAX_ALTERNATIVES, needsReview } from "./review.ts";
+import { MAX_ALTERNATIVES, needsReview, sliceCandidate } from "./review.ts";
 import { MAX_SHOTS, nameKey, validName } from "./session.ts";
 import { MAX_FRAMES, MAX_SOURCES, validateEdit } from "./timing.ts";
 import type { Candidate, Clip, Edit, Segment } from "./types.ts";
@@ -58,10 +58,6 @@ function checkPair(current: Edit, fresh: Edit, reuse: boolean) {
   if (media.reduce((sum, c) => sum + c.frameCount, 0) > MAX_FRAMES) throw new Error("LIMIT");
 }
 
-function shifted(candidate: Candidate, frames: number): Candidate {
-  return { ...candidate, sourceStart: candidate.sourceStart + frames };
-}
-
 /** Intersect two ordered timelines. Every old cut remains a decision boundary. */
 export function proposeAdditions(current: Edit, fresh: Edit, reuse = false): Offer[] {
   checkPair(current, fresh, reuse);
@@ -71,7 +67,8 @@ export function proposeAdditions(current: Edit, fresh: Edit, reuse = false): Off
     const old = current.segments[i], next = fresh.segments[j];
     if (needsReview(old) && next.match && !next.match.manual) {
       const start = Math.max(old.start, next.start);
-      offers.push({ start, end: Math.min(old.end, next.end), match: shifted(next.match, start - next.start) });
+      const end = Math.min(old.end, next.end);
+      offers.push({ start, end, match: sliceCandidate(next.match, start - next.start, end - start) });
     }
     if (old.end <= next.end) i++;
     if (next.end <= old.end) j++;
@@ -119,8 +116,8 @@ export function applyAdditions(current: Edit, fresh: Edit, selected: ReadonlySet
     function append(end: number, match: Candidate | null) {
       if (start === end) return;
       if (segments.length >= MAX_SHOTS) throw new Error("SESSION_LIMIT");
-      const alternatives = old.alternatives.map(c => shifted(c, start - old.start))
-        .filter(c => !match || c.sourceId !== match.sourceId || c.sourceStart !== match.sourceStart);
+      const alternatives = old.alternatives.map(c => sliceCandidate(c, start - old.start, end - start))
+        .filter(c => c.cropPath || !match || c.sourceId !== match.sourceId || c.sourceStart !== match.sourceStart);
       segments.push({ start, end, match, alternatives, status: match ? "matched" : old.status });
       start = end;
     }

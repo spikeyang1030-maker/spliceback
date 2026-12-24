@@ -56,11 +56,12 @@ function clip(value: unknown): Clip {
   };
 }
 
-function candidate(value: unknown, cropLimits?: ReadonlyMap<string, number>): Candidate {
+function candidate(value: unknown, duration: number, cropLimits?: ReadonlyMap<string, number>): Candidate {
   const keys = ["sourceId", "sourceStart", "score"];
   if (value && typeof value === "object") {
     if (Object.hasOwn(value, "manual")) keys.push("manual");
     if (cropLimits && Object.hasOwn(value, "cropX")) keys.push("cropX");
+    if (cropLimits && Object.hasOwn(value, "cropPath")) keys.push("cropPath");
   }
   const c = fields(value, keys);
   check(typeof c.score === "number" && c.score >= 0 && c.score <= 1);
@@ -72,6 +73,11 @@ function candidate(value: unknown, cropLimits?: ReadonlyMap<string, number>): Ca
   if (cropLimits && Object.hasOwn(c, "cropX")) {
     result.cropX = integer(c.cropX, 0, cropLimits.get(result.sourceId) ?? -1);
   }
+  if (cropLimits && Object.hasOwn(c, "cropPath")) {
+    check(Array.isArray(c.cropPath) && c.cropPath.length === duration);
+    // Snapshot the path before fingerprinting files. validateEdit checks every pixel.
+    result.cropPath = c.cropPath.slice();
+  }
   return result;
 }
 
@@ -79,11 +85,17 @@ function segment(value: unknown, cropLimits?: ReadonlyMap<string, number>): Segm
   const s = fields(value, ["start", "end", "status", "match", "alternatives"]);
   check(s.status === "matched" || s.status === "missing" || s.status === "ambiguous" || s.status === "kept");
   check(Array.isArray(s.alternatives) && s.alternatives.length <= MAX_ALTERNATIVES);
+  const start = integer(s.start, 0), end = integer(s.end, 1);
+  const read = (item: unknown) => candidate(item, end - start, cropLimits);
   return {
-    start: integer(s.start, 0), end: integer(s.end, 1), status: s.status,
-    match: s.match === null ? null : candidate(s.match, cropLimits),
-    alternatives: s.alternatives.map(item => candidate(item, cropLimits)),
+    start, end, status: s.status,
+    match: s.match === null ? null : read(s.match),
+    alternatives: s.alternatives.map(read),
   };
+}
+
+export function hasCropPaths(edit: Edit): boolean {
+  return edit.segments.some(s => s.match?.cropPath || s.alternatives.some(c => c.cropPath));
 }
 
 function checkedEdit(value: unknown, portrait: boolean): Edit {
@@ -143,11 +155,11 @@ function checkSize(text: string, code = "SESSION") {
 }
 
 // Avoid allocating millions of nested/empty arrays before the schema checks.
-// JSON.parse still handles syntax. The deepest field is a shot alternative.
+// JSON.parse still handles syntax. The deepest field is an alternative's path.
 function checkStructure(text: string) {
   let depth = 0, quoted = false;
-  // Version 2 adds one trims array and one adjustment per shot.
-  let containers = 6 + 2 * (MAX_SOURCES + 1) + MAX_SHOTS * (4 + MAX_ALTERNATIVES);
+  // Shot, adjustment, alternatives array, plus one candidate and optional path per choice.
+  let containers = 6 + 2 * (MAX_SOURCES + 1) + MAX_SHOTS * (3 + 2 * (1 + MAX_ALTERNATIVES));
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted && ch === "\\") i++;
@@ -155,7 +167,7 @@ function checkStructure(text: string) {
     else if (!quoted && (ch === "[" || ch === "{")) {
       depth++;
       containers--;
-      check(depth <= 6 && containers >= 0);
+      check(depth <= 7 && containers >= 0);
     } else if (!quoted && (ch === "]" || ch === "}")) depth--;
   }
 }
@@ -171,11 +183,13 @@ function parse(contents: string) {
   }
   const keys = ["format", "version", "edit", "frame", "fingerprints"];
   check(data && typeof data === "object" && "version" in data);
-  const hasTrims = data.version === 2 || (data.version === 3 && Object.hasOwn(data, "trims"));
+  const portrait = data.version === 3 || data.version === 4;
+  const hasTrims = data.version === 2 || (portrait && Object.hasOwn(data, "trims"));
   if (hasTrims) keys.push("trims");
   const p = fields(data, keys);
-  check(p.format === "SpliceBack" && (p.version === 1 || p.version === 2 || p.version === 3));
-  const edit = checkedEdit(p.edit, p.version === 3);
+  check(p.format === "SpliceBack" && (p.version === 1 || p.version === 2 || portrait));
+  const edit = checkedEdit(p.edit, portrait);
+  check((p.version === 4) === hasCropPaths(edit));
   const trims = hasTrims ? checkedTrims(p.trims, edit) : undefined;
   const frame = integer(p.frame, 0, edit.reference.frameCount - 1);
   check(Array.isArray(p.fingerprints) && p.fingerprints.length === 1 + edit.sources.length);
@@ -244,7 +258,7 @@ export async function saveSession(input: Edit, files: File[], frame: number, tri
     check(file, "SESSION_FILES");
     fingerprints.push(await fingerprint(file));
   }
-  const version = edit.portrait ? 3 : changes ? 2 : 1;
+  const version = edit.portrait ? (hasCropPaths(edit) ? 4 : 3) : changes ? 2 : 1;
   const text = JSON.stringify({ format: "SpliceBack", version, edit, frame, fingerprints, trims: changes });
   checkSize(text, "SESSION_LIMIT");
   return text;

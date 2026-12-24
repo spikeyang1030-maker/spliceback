@@ -265,7 +265,7 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
 #wideStrip{flex-wrap:wrap;gap:7px}
 #wideNote{margin-right:auto}
-#addTakes{color:var(--lime);border-color:#4a6141;background:#273326}
+#findMotion,#addTakes{color:var(--lime);border-color:#4a6141;background:#273326}
 #fillDialog{width:min(668px,95%);max-height:94dvh}
 #fillDialog .bar{gap:9px;flex-wrap:wrap}
 #fillNote{margin:7px 0 12px}
@@ -280,7 +280,7 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #fillGuide{margin:0 0 12px}
 #fillError:empty{display:none}
 #fillWarning{color:#ffcc83;margin:8px 0 0}
-#fillBulk{display:flex;align-items:center;font-size:13px;gap:9px;margin:0 0 0 10px;cursor:pointer}
+#preserveLabel,#fillBulk{display:flex;align-items:center;font-size:13px;gap:9px;margin:0 0 0 10px;cursor:pointer}
 #fillCount{margin-left:auto;font-size:13px;color:var(--lime);font-weight:550}
 #fillList{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;max-height:clamp(92px,21dvh,210px);overflow:auto}
 #fillList li{display:flex;align-items:center;gap:8px;background:#24282e;border-radius:8px;border:1px solid var(--edge)}
@@ -289,7 +289,7 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #fillList button:hover{text-decoration:underline}
 #fillList b{font-weight:550;overflow-wrap:anywhere;flex:1 1 12ch}
 #fillList span{color:#c8d0d5}
-#fillList input,#fillBulk input{accent-color:var(--lime);width:16px;height:16px;cursor:pointer;flex:none;margin:0}
+#fillList input,#fillBulk input,#preserveCuts{accent-color:var(--lime);width:16px;height:16px;cursor:pointer;flex:none;margin:0}
 #fillList input{margin-left:9px}
 #fillList :focus-visible{outline-offset:-2px}
 #fillDialog .buttons{margin-top:12px}
@@ -300,3 +300,10 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   #fillDialog h2{font-size:18px}
   #fillDialog .bar{gap:5px}
 }
+
+#motionSteps{display:flex;align-items:center;gap:8px}
+#motionTrace{background:#141a1e;border-radius:5px;flex:1;min-width:28px;overflow:hidden}
+#motionTrace svg{display:block;width:100%;height:36px;color:var(--lime)}
+#motionGuide{margin:10px 0}
+#motionX{font:12px var(--mono);color:var(--lime);min-width:6ch;text-align:right}
+@media(max-width:420px){#motionSteps button{font-size:11px;padding:6px}}

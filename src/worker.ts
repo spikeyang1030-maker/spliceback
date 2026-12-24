@@ -1,3 +1,4 @@
+import { movingFrames } from "./read-motion.ts";
 import { landscapeViews } from "./read-wide.ts";
 import { isPortrait } from "./core/portrait-geometry.ts";
 import { sourcePlacements } from "./core/portrait.ts";
@@ -13,7 +14,7 @@ function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
 // A separate instance checks only the takes used by the current recut.
 // A slow or missing soundtrack must never hold up picture recovery.
-self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:true, scanRate?:number} | {files:File[], edit:Edit, rescan?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
+self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:true, scanRate?:number} | {files:File[], edit:Edit, rescan?:boolean, motion?:boolean} | {probe:{file:File,clip:Clip}[]}>) => {
   if ("probe" in event.data) {
     const results = [];
     for (const {file,clip} of event.data.probe) {
@@ -69,6 +70,12 @@ self.onmessage = async (event: MessageEvent<File[] | {files:File[], portrait:tru
     if (!Array.isArray(event.data)) {
       const {edit} = event.data;
       validateEdit(edit);
+      if (event.data.motion) {
+        const picks = await movingFrames(edit, files[0], files.slice(1),
+          p=>self.postMessage({type:"tracking",p}));
+        self.postMessage({type:"motion",picks});
+        return;
+      }
       const clips = [edit.reference,...edit.sources];
       const pending = edit.portrait ? [] : joinGroups(edit.segments);
       // Reopening only checks metadata and rebuilds the filmstrip. A user
