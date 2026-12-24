@@ -2,7 +2,7 @@ import type { Join } from "./core/join.ts";
 import type { Edit, Still } from "./core/types.ts";
 import type { Mix } from "./core/mix.ts";
 import type { Adjustment } from "./core/recut.ts";
-import { carryAdjustments } from "./core/carry.ts";
+import { adjustmentsChanged, carryAdjustments } from "./core/carry.ts";
 import { t } from "./controls.ts";
 
 export interface Project {
@@ -27,7 +27,7 @@ other.remove();
 document.body.prepend(document.querySelector("head style")!);
 let active: Project | undefined;
 let reviewDirty = () => false;
-let saved: Adjustment[] = [];
+let saved: Pick<Project, "edit" | "trims"> | undefined;
 let savedReview = () => {};
 let discardReview = () => {};
 let discardCut = () => {};
@@ -42,9 +42,11 @@ export function onCutReady(release: () => void) { discardCut = release; }
 export function hasTrims() {
   return !!active?.trims?.some(a => a.before || a.after);
 }
+function rememberTrims(project: Project) {
+  saved = {edit: project.edit, trims: project.trims?.map(trim => ({...trim}))};
+}
 export function trimsChanged() {
-  return !!active?.trims?.some((a,i) =>
-    a.before !== (saved[i]?.before ?? 0) || a.after !== (saved[i]?.after ?? 0));
+  return !!active && !!saved && adjustmentsChanged(saved, active);
 }
 export function unsaved() { return trimsChanged() || reviewDirty(); }
 
@@ -59,7 +61,7 @@ export function savedProject(project: Project, edit: Edit, changes?: Adjustment[
   if (project !== active) return;
   project.edit = edit;
   project.trims = changes;
-  saved = changes?.slice() ?? [];
+  rememberTrims(project);
   savedReview();
 }
 
@@ -68,7 +70,7 @@ export function activate(project: Project, from: "review" | "cut") {
     if (from === "review") discardCut();
     else discardReview();
     active = project;
-    saved = project.trims?.slice() ?? [];
+    rememberTrims(project);
   }
 }
 
