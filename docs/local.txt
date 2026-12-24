@@ -8,6 +8,8 @@ SpliceBack · Local
    check the landscape recovery option.
    Check files shows the frame rates and sizes. Review flagged files before
    removing them from the list. Removal leaves the files on disk untouched.
+   A trimmed MP4 or MOV can keep hidden frames. For multiple playback ranges
+   or speed changes, export the visible section as a constant-rate MP4 first.
 3. Recover the timeline and check the cuts. Repeated pictures can confuse
    matching. If a portrait crop moves, try Track moving crops.
 4. Save project before closing. Keep the JSON and all the unchanged media
@@ -23,6 +25,8 @@ SpliceBack · 离线剪辑器
    请勾选找回横屏原片的选项。
    点「检查素材」查看帧率和尺寸。确认后可将问题原片从列表移除，
    也可撤销移除。磁盘上的文件不会被删除。
+   裁短的 MP4 或 MOV 可能保留隐藏画面。如果文件指定了多段播放范围或变速，
+   请先把需要的部分导出为固定帧率 MP4。
 3. 重建时间线后逐个核对剪点。重复画面可能误配。竖屏取景框一直在移动时，
    可以试试「查找移动取景」。
 4. 关闭前请「保存进度」。保留 JSON、成片和原片，不要改名或替换。

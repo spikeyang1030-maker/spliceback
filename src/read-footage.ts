@@ -1,4 +1,5 @@
-import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, WEBM } from "mediabunny";
+import { pictureTimes } from "./picture.ts";
+import { BlobSource, Input, MP4, QTFF, WEBM } from "mediabunny";
 import { packetRates, type FileInfo } from "./core/footage.ts";
 import { MAX_FRAMES } from "./core/timing.ts";
 
@@ -13,18 +14,14 @@ async function inspectFile(file: File, budget: number) {
     info.width = await video.getDisplayWidth();
     info.height = await video.getDisplayHeight();
     if (!await video.canDecode()) return {...info, issue:"CODEC"};
-    const sink = new EncodedPacketSink(video);
-    const times: number[] = [];
-    for await (const packet of sink.packets(undefined,undefined,{metadataOnly:true})) {
-      if (times.length >= budget) return {...info, issue:"LIMIT"};
-      times.push(packet.timestamp);
-    }
+    const times = await pictureTimes(file,video,budget,"LIMIT");
     info.count = times.length;
     try { info.rates = packetRates(times); }
     catch (error) { info.issue = (error as Error).message; }
     return info;
-  } catch {
-    return {...info, issue:"UNREADABLE"};
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    return {...info, issue:code === "LIMIT" || code === "PRESENTATION" ? code : "UNREADABLE"};
   } finally { input.dispose(); }
 }
 

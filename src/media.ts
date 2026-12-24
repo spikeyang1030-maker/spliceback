@@ -6,6 +6,7 @@ import { packetRates } from "./core/footage.ts";
 import { DetailSampler, DETAIL_STRIDE } from "./core/detail.ts";
 import { checkMix } from "./core/mix.ts";
 import type { Mix } from "./core/mix.ts";
+import { pictureTimes, pictures } from "./picture.ts";
 import { coversPicture } from "./core/presentation.ts";
 
 /** Recheck on reopen too. A saved session cannot opt into audio or supply
@@ -40,12 +41,7 @@ export async function reopen(file: File, clip: Clip, stills?: Still[]): Promise<
     if (await video.getDisplayWidth() !== clip.width || await video.getDisplayHeight() !== clip.height) {
       throw new Error("SESSION_FILES");
     }
-    const timestamps: number[] = [];
-    const sink = new EncodedPacketSink(video);
-    for await (const packet of sink.packets(undefined, undefined, { metadataOnly:true })) {
-      if (timestamps.length >= clip.frameCount) throw new Error("SESSION_FILES");
-      timestamps.push(packet.timestamp);
-    }
+    const timestamps = await pictureTimes(file,video,clip.frameCount,"SESSION_FILES");
     if (timestamps.length !== clip.frameCount || !packetRates(timestamps).includes(clip.fps)) {
       throw new Error("SESSION_FILES");
     }
@@ -85,14 +81,13 @@ export async function decode(file: File, id: string, budget: number, progress: (
     const ctx = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true, alpha: false });
     if (!ctx) throw new Error("BROWSER");
     ctx.imageSmoothingQuality = "high";
-    const sink = new VideoSampleSink(video);
     const timestamps: number[] = [];
     const pages: Uint8Array[] = [];
     const details: Uint8Array[] = [];
     const sampler = new DetailSampler();
     const batch = 512;
     let width = 0, height = 0;
-    for await (const sample of sink.samples()) {
+    for await (const sample of pictures(file,video)) {
       try {
         const i = timestamps.length;
         if (i >= budget) throw new Error("LIMIT");

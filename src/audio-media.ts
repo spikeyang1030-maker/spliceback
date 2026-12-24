@@ -1,3 +1,4 @@
+import { pictureTimes } from "./picture.ts";
 import { AudioSampleSink, BlobSource, EncodedPacketSink, Input, MP3, MP4, QTFF, WAVE } from "mediabunny";
 import type { InputAudioTrack, InputVideoTrack } from "mediabunny";
 import { frameRates } from "./core/timing.ts";
@@ -8,17 +9,13 @@ const LIMIT = 3600;
 const MP3_DECODER_DELAY = 529;
 class GuideError extends Error {}
 
-async function camera(track: InputVideoTrack, name: string): Promise<Clip> {
-  const timestamps: number[] = [];
-  const sink = new EncodedPacketSink(track);
-  for await (const packet of sink.packets(undefined, undefined, { metadataOnly:true })) {
-    if (timestamps.length >= LIMIT * 120 || packet.timestamp >= LIMIT) throw new GuideError("AUDIO_LIMIT");
-    timestamps.push(packet.timestamp);
-  }
+async function camera(track: InputVideoTrack, file: File): Promise<Clip> {
+  const timestamps = await pictureTimes(file,track,LIMIT*120,"AUDIO_LIMIT");
+  if (timestamps.some(t => t >= LIMIT)) throw new GuideError("AUDIO_LIMIT");
   timestamps.sort((a, b) => a - b); // B-frames arrive in decode order.
   const fps = frameRates(timestamps)[0];
   if (timestamps.length / fps > LIMIT) throw new GuideError("AUDIO_LIMIT");
-  return { id:"camera", name, fps, frameCount:timestamps.length,
+  return { id:"camera", name:file.name, fps, frameCount:timestamps.length,
     width:await track.getDisplayWidth(), height:await track.getDisplayHeight() };
 }
 
@@ -130,13 +127,13 @@ export async function readAudioGuide(file: File, role: "video" | "mix", progress
     }
     if (!await track.canDecode()) throw new GuideError(globalThis.AudioDecoder ? error : "BROWSER");
     error = "AUDIO_DECODE";
-    const video = picture ? await camera(picture, file.name) : undefined;
+    const video = picture ? await camera(picture, file) : undefined;
     const duration = format === MP3 ? await mp3Duration(file, track, rate) : await track.computeDuration();
     const samples = await decode(track, duration, progress);
     return { samples, duration, video };
   } catch (cause) {
     if (cause instanceof GuideError || cause instanceof Error &&
-        ["SHORT", "START", "RATE", "VFR"].includes(cause.message)) throw cause;
+        ["SHORT", "START", "RATE", "VFR", "PRESENTATION", "AUDIO_LIMIT"].includes(cause.message)) throw cause;
     throw new GuideError(error, { cause });
   } finally { input.dispose(); }
 }

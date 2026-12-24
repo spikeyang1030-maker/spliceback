@@ -1,4 +1,5 @@
-import { BlobSource, Input, MP4, VideoSampleSink, type Rotation } from "mediabunny";
+import { pictures } from "./picture.ts";
+import { BlobSource, Input, MP4, type Rotation } from "mediabunny";
 import { motionGrid, type MotionGrid } from "./core/motion-grid.ts";
 import { motionIssue, searchMotion, type MotionPick } from "./core/motion-search.ts";
 import { nameKey, validName } from "./core/session.ts";
@@ -63,7 +64,7 @@ async function read(file: File, clip: Clip, columns: number, grid: MotionGrid, p
     const sums = new Int32Array(width);
     const times: number[] = [], frames: Uint8Array[] = [];
     let bytes = new Uint8Array();
-    for await (const sample of new VideoSampleSink(video).samples()) {
+    for await (const sample of pictures(file,video)) {
       try {
         // Never allocate a summary beyond this clip's share of the budget.
         if (frames.length >= frameCount) throw new Error("DATA");

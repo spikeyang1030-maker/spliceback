@@ -61,6 +61,8 @@ export function explain(code: string) {
       "移动取景需要 8 位 4:2:0 的 MP4，帧率统一为 23.976、24、25、29.97 或 30 fps。成片为 360×640、720×1280 或 1080×1920，原片统一为 1280×720 或 1920×1080。"),
     MIXED: t("The frame rates differ. Use one constant rate across all files.", "帧率不同。所有文件需要相同的固定帧率。"),
     SHORT: t("Each video needs at least three frames.", "每段视频至少需要三帧。"),
+    PRESENTATION: t("Cannot read this video's playback range. Export the visible section as a new constant-rate MP4.",
+      "无法确定这段视频的播放范围。请将需要的画面重新导出为固定帧率的 MP4。"),
     START: t("Video timestamps need to start at zero.", "视频时间戳应从零开始。"),
     RATE: t("Use a frame rate between 1 and 120 fps.", "请使用 1 至 120 fps 的视频。"),
     VFR: t("Uneven timestamps. Convert to a constant frame rate first.", "时间戳不均匀。请先转换为固定帧率。"),

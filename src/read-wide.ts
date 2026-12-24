@@ -1,3 +1,4 @@
+import { pictures } from "./picture.ts";
 import { BlobSource, Input, MP4, QTFF, WEBM, VideoSampleSink } from "mediabunny";
 import { createView, CropSearch, SAMPLE_STEP, STRIP_HEIGHT, Strips, type View } from "./core/crop-search.ts";
 import { isWide } from "./core/portrait-geometry.ts";
@@ -21,8 +22,7 @@ async function read(file:File, budget:number, every:number, progress:(n:number)=
     ctx.imageSmoothingQuality = "high";
     const duration = await video.getDurationFromMetadata() ?? await video.computeDuration();
     const timestamps:number[] = [];
-    const sink = new VideoSampleSink(video);
-    for await (const sample of sink.samples()) {
+    for await (const sample of pictures(file,video)) {
       try {
         const i = timestamps.length;
         if (i>=budget) throw new Error("LIMIT");
