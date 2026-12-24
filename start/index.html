@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SpliceBack · Turn one video into editable shots</title>
+<meta name="description" content="Pick a new opening for a ten-second video. Watch the edit, get the Shotcut project or try your own MP4 offline in SpliceBack.">
+<meta property="og:title" content="SpliceBack · One MP4, four ways to start">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/start/open-1.jpg">
+<meta property="og:image:alt" content="The opening shot of Shanghai at night.">
+<meta property="og:description" content="Which shot would you put first? Play the result and download the editable timeline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151819'/%3E%3Cpath d='M5 6h16l-6 8H5zM11 26l6-8h10v8z' fill='%23beef89'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="screen.css">
+<script defer src="start.js"></script>
+</head>
+<body>
+<header>
+  <a class="word" href="https://github.com/spikeyang1030-maker/spliceback">
+    <svg viewBox="0 0 38 32" width="34" height="30" aria-hidden="true"><path fill="#beef89" d="M0 3h26L17 14H0zM12 29l9-11h17v11z"/><path fill="#668854" d="M31 3h7l-9 11h-7zM9 18h7L7 29H0z"/></svg>SpliceBack
+  </a>
+  <button id="lang">中文</button>
+  <a class="git" href="https://github.com/spikeyang1030-maker/spliceback">GitHub ↗</a>
+  <a class="primary" href="../local/#en" data-app data-zh="用自己的视频">Use my video</a>
+</header>
+<main>
+  <div class="intro">
+    <div class="eyebrow"><i></i><span data-zh="交互示例">Interactive example</span><b> / </b> 10 s</div>
+    <h1><span data-zh="只剩一个 MP4？">One MP4 left?</span> <em data-zh="还能接着剪。">Edit it again.</em></h1>
+    <p data-zh="SpliceBack 从一条成片里找到了四个镜头。选一个当开场，看看这十秒有什么变化。">SpliceBack found four shots in a finished video. Pick the opening shot and watch how the ten seconds change.</p>
+  </div>
+  <article>
+    <div class="stage">
+      <div class="screen">
+        <video controls muted playsinline preload="none" poster="open-1.jpg" src="cut-1.mp4" id="film" aria-label="Ten-second silent edit"></video>
+        <button id="play" hidden aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
+      </div>
+      <div id="rail" aria-hidden="true"><div id="parts"></div><i></i></div>
+      <div class="meta"><span id="state" role="status" aria-live="polite" data-zh="原片顺序">Original order</span><span id="range">01 → 02 → 03 → 04</span></div>
+    </div>
+    <div class="picker">
+      <h2 id="choice" data-zh="哪个镜头先出场？">Which shot goes first?</h2>
+      <div id="shots" role="group" aria-labelledby="choice">
+        <button type="button" aria-pressed="true"><span class="thumb"></span><span class="label"><b data-zh="夜幕">Nightfall</b><small>0:00.00</small></span><span class="id">01</span></button>
+        <button type="button" aria-pressed="false"><span class="thumb"></span><span class="label"><b data-zh="雁群">Geese</b><small>0:02.29</small></span><span class="id">02</span></button>
+        <button type="button" aria-pressed="false"><span class="thumb"></span><span class="label"><b data-zh="车站">Railway</b><small>0:04.92</small></span><span class="id">03</span></button>
+        <button type="button" aria-pressed="false"><span class="thumb"></span><span class="label"><b data-zh="灯火">City lights</b><small>0:07.71</small></span><span class="id">04</span></button>
+      </div>
+      <div class="downloads">
+        <a id="movie" href="cut-1.mp4" download="SpliceBack-01.mp4"><span data-zh="下载 MP4">Save MP4</span> ↓</a>
+        <a id="project" href="shots-1.zip" download="SpliceBack-01.zip"><span data-zh="下载工程">Get project</span> ↓</a>
+      </div>
+      <p class="sub" data-zh="预先导出的静音视频。工程 ZIP 含原片、Shotcut 时间线和剪辑表。">Pre-rendered silent clips. The project ZIP includes the original MP4, Shotcut timeline and CSV.</p>
+    </div>
+  </article>
+  <noscript>Open the <a href="../split/">single-video editor</a> with JavaScript enabled to change the cut.</noscript>
+  <p id="error" role="alert" hidden data-zh="此浏览器不能播放这条样片。可以下载 MP4，或在 Shotcut 中打开工程。">Playback failed. Download the MP4 or open the project in Shotcut.</p>
+  <section>
+    <div class="sectionTitle">
+      <h2 data-zh="手里还剩什么？">What files do you have?</h2>
+      <p data-zh="编辑请用桌面版 Chrome 或 Edge，视频留在本机。">Edit in desktop Chrome or Edge. Your files stay on your device.</p>
+    </div>
+    <div class="paths">
+      <a href="../split/?order=1#en" data-app>
+        <strong data-zh="一条成片">One finished video</strong>
+        <span data-zh="拖动镜头，自己排出新顺序。">Drag shots into any order in the editor.</span>
+      </a>
+      <a href="../find/#en" data-app>
+        <strong data-zh="一组编号文件">A folder of clips</strong>
+        <span data-zh="识别哪条是成片，再找回原片。">Identify the edit and reconnect the takes.</span>
+      </a>
+      <a href="../reveal/#en" data-app>
+        <strong data-zh="竖屏成片和横屏原片">A vertical cut and wide takes</strong>
+        <span data-zh="看见画框外，找回剪掉的两秒。">Reveal the sides and recover two cut seconds.</span>
+      </a>
+    </div>
+    <p class="note" data-zh="没有拍摄原片时，只能重排成片里已有的画面。相似镜头和转场要人工检查。">One video only gives you the pictures still in it. Check similar shots and transitions by hand.</p>
+  </section>
+</main>
+<footer>
+  <a class="release" href="https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.7.0" data-zh="下载离线版 0.7.0">Offline downloads · 0.7.0</a>
+  <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/split.md" data-zh="原理和实测">Method &amp; tests</a>
+  <a href="https://github.com/spikeyang1030-maker/spliceback/blob/main/docs/wide-credits.txt" data-zh="画面来源">Footage credits</a>
+  <a href="https://github.com/spikeyang1030-maker/spliceback/tree/gh-pages/start" data-zh="本页源码">Page source</a>
+</footer>
+</body>
+</html>

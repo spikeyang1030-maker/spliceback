@@ -1,0 +1,115 @@
+*{box-sizing:border-box}
+:root{--ink:#f4f6f6;--muted:#adb6bc;--line:#34393b;--lime:#beef89;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);background:#0e1011}
+body,h1,h2,p{margin:0}
+body{width:min(1080px,92%);margin:auto}
+a,button{color:inherit;text-decoration:none}
+button{font:inherit;border:0;background:none;cursor:pointer;padding:0}
+a:hover,button:hover{color:var(--lime)}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+[hidden]{display:none!important}
+header,footer,.word,.sectionTitle,.meta,.downloads,.eyebrow{display:flex;align-items:center}
+header{gap:22px;min-height:76px;border-bottom:1px solid var(--line);font-size:14px;color:#d6dada}
+.word{color:var(--ink);letter-spacing:-.8px;font-size:21px;font-weight:780;gap:9px;margin-right:auto}
+.primary,#project{color:#14210b;background:var(--lime);font-weight:670;border-radius:8px}
+.primary:hover,#project:hover,#play:hover{background:#d6ffad;color:#091603}
+.primary{padding:10px 17px}
+#lang,.git{padding:9px 0}
+.intro{margin:32px 0 28px}
+.eyebrow{gap:10px;color:var(--lime);letter-spacing:1.1px;text-transform:uppercase;font:600 12px var(--mono)}
+.eyebrow i{background:var(--lime);height:7px;width:7px;border-radius:50%}
+.eyebrow b{opacity:.45}
+h1{font-size:clamp(28px,4.35vw,54px);line-height:1.12;letter-spacing:-.045em;margin:13px 0 10px}
+h1 em{color:var(--lime);font-style:normal;white-space:nowrap}
+h1 span{white-space:nowrap}
+.intro p{color:#c4cace;font-size:clamp(15px,1.54vw,17px);text-wrap:pretty}
+article{display:grid;grid-template-columns:1.94fr 1fr;gap:clamp(24px,3.6vw,50px);align-items:center}
+.stage,.picker{min-width:0}
+.screen{aspect-ratio:16/9;position:relative;background:black;border-radius:14px;overflow:hidden}
+video{width:100%;height:100%;display:block}
+#play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--lime);border-radius:100%;width:clamp(48px,6vw,68px);aspect-ratio:1;color:#14210b;box-shadow:0 4px 18px #0005;display:grid;place-items:center}
+#play svg{width:43%}
+#rail{position:relative;margin:13px 0 9px}
+#parts{display:flex;gap:3px}
+#parts b{background:#293135;color:#cdd5d9;text-align:center;font:12px/26px var(--mono);border-radius:4px}
+#parts b.on{background:var(--lime);color:#151b0e;font-weight:700}
+#rail i{position:absolute;top:-3px;bottom:-3px;width:2px;background:white;box-shadow:0 0 2px #0008;left:0}
+.meta{font-size:13px;color:#c4cace;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#range{font:12px var(--mono);color:#a2abaf}
+h2{font-size:20px;line-height:1.3;letter-spacing:-.02em}
+#shots{display:grid;gap:8px;margin:15px 0 18px}
+#shots button{display:flex;text-align:left;align-items:center;gap:14px;background:#181b1c;border:1px solid var(--line);border-radius:10px;padding:7px;min-width:0}
+#shots button:hover{background:#23272a}
+#shots button[aria-pressed=true]{background:#1e291a;border-color:var(--lime);color:var(--lime)}
+.thumb{width:30%;max-width:95px;aspect-ratio:16/9;background:url(shots.jpg) 0 0/400% 100%;border-radius:5px;flex:none}
+#shots button:nth-child(2) .thumb{background-position:33.3333% 0}
+#shots button:nth-child(3) .thumb{background-position:66.6667% 0}
+#shots button:nth-child(4) .thumb{background-position:100% 0}
+.label b{font-size:15px;font-weight:620}
+.label small{display:block;color:var(--muted);font:12px/1.5 var(--mono)}
+.id{margin-left:auto;padding:0 9px;font:15px var(--mono);opacity:.8}
+.downloads{gap:10px}
+.downloads a{padding:10px 4px;text-align:center;flex:1;white-space:nowrap;font-size:14px}
+#movie{border:1px solid #495051;border-radius:8px}
+.sub,.note,footer,.sectionTitle p{color:var(--muted);font-size:13px}
+.sub{margin-top:10px}
+section{border-top:1px solid var(--line);padding-top:24px;margin:30px 0 28px}
+.sectionTitle{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.paths a{position:relative;padding:16px 25px 16px 16px;border-radius:9px;background:#1b1f21}
+.paths a:hover{background:#242a2c}
+.paths a:after{content:"↗";position:absolute;right:12px;top:13px;color:var(--lime)}
+.paths a strong{font-size:15px}
+.paths a span{display:block;color:#b7bec2;font-size:13px;margin-top:4px}
+footer{border-top:1px solid var(--line);padding:20px 0 28px;gap:12px 20px;flex-wrap:wrap}
+.release{margin-right:auto;color:var(--lime)}
+#error,noscript{color:#ffca90}
+@media(max-width:920px){
+  article{grid-template-columns:1.65fr 1fr;gap:23px}
+  #shots button{gap:9px;padding:5px}
+  #shots{gap:6px;margin:9px 0}
+  .downloads a{font-size:13px}
+  .sub{font-size:12px}
+}
+@media(max-width:760px){
+  body{max-width:620px}
+  header{gap:14px;min-height:62px}
+  .word{gap:6px;font-size:18px}
+  .word svg{width:27px}
+  .primary{padding:8px 11px;font-size:13px}
+  .git{font-size:12px}
+  .intro{margin:20px 0 16px}
+  .eyebrow{font-size:10px}
+  h1{margin:9px 0 8px;font-size:clamp(25px,6.75vw,37px)}
+  .intro p{font-size:14px}
+  article{display:block}
+  .screen{border-radius:9px}
+  #rail{margin:9px 0 6px}
+  #parts b{line-height:19px;font-size:10px}
+  .meta,#range{font-size:11px}
+  .picker{margin-top:15px}
+  h2{font-size:17px}
+  #shots{grid-template-columns:repeat(4,minmax(0,1fr));margin:9px 0 13px}
+  #shots button{display:block;text-align:center;position:relative;border-radius:6px;padding:3px}
+  #shots .thumb{display:block;width:100%;max-width:none;border-radius:3px}
+  .label b{display:block;font-size:clamp(11px,2.95vw,14px);margin-top:4px;line-height:1.45}
+  .label small{display:none}
+  .id{position:absolute;left:4px;top:4px;font-size:10px;background:#101212c9;border-radius:3px;opacity:1;padding:2px 3px}
+  .downloads a{font-size:14px}
+  .sub{margin-top:8px}
+  .paths{grid-template-columns:1fr;gap:8px;margin:12px 0}
+  .paths a{padding:12px 24px 12px 14px}
+  section{padding-top:17px;margin:19px 0}
+  .sectionTitle{gap:4px}
+}
+@media(max-width:365px){
+  .word{font-size:16px}
+  .word svg{width:22px}
+  header{gap:7px}
+  .git{font-size:11px}
+  #lang{font-size:12px}
+  .intro h1{font-size:23px}
+  .primary{font-size:11px;padding:8px 7px}
+  .downloads a{font-size:13px}
+  #shots{gap:4px}
+  .label b{font-size:10px}
+}
