@@ -185,7 +185,9 @@ picture.onpointerup = e => {
 };
 picture.onlostpointercapture = picture.onpointercancel = () => { pointer = undefined; };
 
+let cancelStill;
 function seekTo(n) {
+  cancelStill?.();
   $("explore").disabled = true;
   target = n;
   if (film.readyState >= 1) film.currentTime = (target+.25)/rate;
@@ -220,6 +222,34 @@ function pausedFrame(event) {
     if (event?.type === "seeked") void recoverSeek();
     return;
   }
+  cancelStill?.();
+  if (!film.paused) { present(n); return; }
+  // seeked can precede the new image on the video surface. Match its
+  // presentation timestamp before copying it into the persistent buffer.
+  // A repeated seek may have no callback. In that case allow a paint cycle,
+  // as in src/presented.ts. A newer request owns the frame from then on.
+  let next, callback;
+  function cancel() {
+    cancelAnimationFrame(next);
+    if (callback !== undefined) film.cancelVideoFrameCallback(callback);
+    cancelStill = undefined;
+  }
+  function finish() {
+    if (cancelStill !== cancel) return;
+    cancel();
+    if (film.seeking || film.error || film.readyState < 2) return;
+    if (film.paused) present(n);
+    else present(Math.min(last,Math.floor(film.currentTime*rate)));
+  }
+  cancelStill = cancel;
+  if (typeof film.requestVideoFrameCallback === "function") {
+    callback = film.requestVideoFrameCallback((_,meta)=>{
+      if (Math.round(meta.mediaTime*rate)===n) finish();
+    });
+  }
+  next = requestAnimationFrame(()=>{ next = requestAnimationFrame(finish); });
+}
+function present(n) {
   target = null;
   clearTimeout(slowTimer);
   playable = true;
@@ -242,7 +272,7 @@ shots.forEach((button,i) => { button.onclick = () => jump(cuts[i].start); });
 let animation;
 function follow() {
   if (film.paused || film.ended) return;
-  if ("requestVideoFrameCallback" in film) {
+  if (typeof film.requestVideoFrameCallback === "function") {
     animation = film.requestVideoFrameCallback((_,meta) => {
       if (!film.paused && !film.seeking && target === null)
         show(film,Math.min(last,Math.round(meta.mediaTime*rate)));
@@ -276,6 +306,7 @@ function waitForVideo() {
   slowTimer = setTimeout(()=>{ if (!playable && !film.error) status("loading"); },4500);
 }
 function failed() {
+  cancelStill?.();
   clearTimeout(slowTimer);
   stopFollowing();
   status("error");
@@ -289,6 +320,7 @@ film.onended = () => { identifyPlay(); pausedFrame(); };
 film.onerror = failed;
 still.onload = poster;
 $("retry").onclick = () => {
+  cancelStill?.();
   if (objectUrl) {
     URL.revokeObjectURL(objectUrl);
     objectUrl = "";
@@ -302,7 +334,7 @@ $("retry").onclick = () => {
 };
 play.onclick = async () => {
   if (!film.paused) { film.pause(); return; }
-  if (film.ended || frame === last) seekTo(0);
+  if (film.ended || (target ?? frame) === last) seekTo(0);
   try {
     await film.play();
     if (!film.error) status("");

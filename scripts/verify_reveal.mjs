@@ -74,6 +74,54 @@ async function measure({video, frame, amount, left}) {
   return {mae:error / (width * 360 * 3), badBars, overflow:document.documentElement.scrollWidth - innerWidth};
 }
 
+// A seeked event announces a time change, but the first canvas read can
+// still see the previous picture. Simulate this delayed surface separately
+// from the real decoder and leave the reference video untouched.
+async function delayedPicture(page) {
+  await page.evaluate(()=>{
+    const film = document.querySelector("#film");
+    const prior = document.createElement("canvas");
+    prior.width = 842;
+    prior.height = 360;
+    prior.getContext("2d").drawImage(film,0,0);
+    // Also exercise platforms that do not report a presentation timestamp.
+    Object.defineProperty(film,"requestVideoFrameCallback",{value:undefined});
+    let busy = false;
+    film.addEventListener("seeked",()=>{
+      busy = true;
+      requestAnimationFrame(()=>{ busy = false; });
+    },true);
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function(image,...args) {
+      return draw.call(this, image===film && busy ? prior : image, ...args);
+    };
+  });
+  await input(page,"#seek",185);
+  await page.waitForSelector('#picture[data-frame="185"]');
+  const film = await page.locator("#film").elementHandle();
+  const {mae} = await page.evaluate(measure,{video:film,frame:185,amount:100,left:398});
+  assert.ok(mae<=2,"After a delayed seek, still showing the preceding shot. RGB MAE "+mae);
+
+  // Supersede a paused seek before it gets to paint. A callback from that
+  // request must never overwrite the final choice, even on a repeated seek.
+  await page.evaluate(()=>{
+    const film=document.querySelector("#film");
+    const seek=document.querySelector("#seek");
+    function jump(n) {
+      seek.value=String(n);
+      seek.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    film.addEventListener("seeked",()=>jump(55),{once:true});
+    jump(118);
+  });
+  await page.waitForSelector('#picture[data-frame="55"]');
+  await input(page,"#seek",55);
+  await page.waitForFunction(()=>!document.querySelector("#film").seeking && !document.querySelector("#explore").disabled);
+  const final = await page.evaluate(measure,{video:film,frame:55,amount:100,left:159});
+  assert.ok(final.mae<=2,"Overlapping seek or same-frame seek left stale pixels");
+  assert.equal(await page.inputValue("#seek"),"55");
+}
+
 async function check(context, width, lang) {
   const page = await context.newPage();
   const issues = [];
@@ -127,6 +175,7 @@ async function check(context, width, lang) {
       }
     }
   }
+  if (width===320 && lang==="zh") await delayedPicture(page);
   assert.deepEqual(issues, []);
   await page.close();
 }
