@@ -24,6 +24,7 @@ jobs:
       - run: npm run test:browser
       - run: node scripts/verify_recut.mjs
       - run: node scripts/verify_restore.mjs
+      - run: node scripts/verify_reveal.mjs docs/reveal
       - run: node scripts/verify_audio_preview.mjs
       - name: Recover, trim and export a movie in offline Chrome
         run: node scripts/verify_cut.mjs

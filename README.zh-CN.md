@@ -2,11 +2,13 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**试试把竖屏短片变回横屏 →**](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载稳定版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [English](README.md)
+[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [打开桌面剪辑器](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载稳定版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [English](README.md)
 
-用桌面版 Chrome 或 Edge 打开**横屏恢复预览版**，点时间线上的第 **02** 段。绿色框里是竖屏成片保留的部分，框外还能看到另一只大雁。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
+在手机上打开样片，拖动绿色滑块，就能看到竖屏取景框外的另一只大雁。点下方四个镜头，看看取景范围如何随剪点移动。
 
-[![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)
+要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开**桌面剪辑器**，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
+
+[![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
 也可以点「选择视频」，放入自己的 9:16 成片和 16:9 横屏原片。每段镜头可以有不同的固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 

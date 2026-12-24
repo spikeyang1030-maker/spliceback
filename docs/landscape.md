@@ -4,6 +4,20 @@
 
 If you still have the wide takes, the missing sides of a vertical video are already on disk. The problem is figuring out **which recording, which frames, and which part of the image** went into each shot. SpliceBack uses the visible strip to identify the take and time. It then cuts the full original frames together. It cannot recover scenery from the portrait file alone.
 
+## Swipe between the two edits
+
+[Open the 10-second comparison](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) on a phone or computer. The sample starts paused at frame 55. Drag the green slider, or tap the **9:16** and **16:9** endpoints. Both views use the same instant. Try the first and last skyline shots to see how far the crop moved. The white slider scrubs time. The four thumbnails jump to the cut points.
+
+The comparison plays a pre-rendered example. To run recovery, [try the missing shot](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en) in desktop Chrome or Edge. After the page has loaded you can disconnect, inspect the proposal, link the recording and export a new movie.
+
+**Copy frame link** shares the displayed frame, slider value and language. If clipboard access fails, copy the URL from the text box. For example, compare [the last station frame](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=184&wide=0#en) with [the start of the skyline shot](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=185&wide=100#en). The page only shows the built-in public sample.
+
+### One decoder, two views
+
+The [small player](reveal/) decodes a silent 842 × 360 H.264 video. Each frame contains a 640 × 360 copy of the recovered movie and a 202 × 360 copy of the vertical export. This keeps the two pictures together during playback and seeking. The page places the vertical picture at the crop position from the recovered timeline. As you move the slider, the sides brighten. At **16:9**, the entire picture comes from the recovered movie.
+
+The [media preparation script](../scripts/field/reveal.py) checks timestamps and compares both halves against the corresponding input frames and their neighbors. The [browser check](../scripts/verify_reveal.mjs) uses a second decoder as a reference at the first and last frame of each shot. It checks the canvas pixels and crop outline at both slider endpoints, in English and Chinese, at 320, 390 and 1280 CSS pixels. It also exercises touch, keyboard controls, replay, a failed video request and servers without byte ranges. Chrome's mobile emulation covers screen dimensions and touch input. Physical phones and mobile Safari still need testing.
+
 ## Try it in a minute
 
 1. In desktop Chrome or Edge, open the preview (about 10.4 MiB, including the media). It runs the search on the device. Pick the second shot in the filmstrip. Play the two views or hide the green outline to see the full picture.
@@ -148,6 +162,20 @@ python scripts/field/portrait.py .cache/long-confirm --long --seed 8954039 --out
 python scripts/field/portrait.py .cache/long-final --long --seed 1505952 --output .cache/portrait-final
 node scripts/measure_portrait.mjs .cache/portrait-dev .cache/portrait-confirm .cache/portrait-final
 ```
+
+### Rebuild the comparison
+
+The [comparison files](reveal/) are ready to open offline. Keep the six files together and open `index.html`. To check them in Chrome without downloading the original recordings, run `node scripts/verify_reveal.mjs docs/reveal` after `npm ci --ignore-scripts`.
+
+To regenerate the video, poster and thumbnails, run the four-shot build above and the following commands. They use the actual movie exported after linking the missing take. The packer also accepts the full render from `verify_wide.mjs` as its first argument. Both inputs must be silent, 240 frames at 24 fps and in the same shot order. This comparison is specific to the four-shot fixture.
+
+```sh
+python -m pip install imageio-ffmpeg==0.8.2
+node scripts/verify_add_takes.mjs
+python scripts/field/reveal.py .cache/add-takes/restored.mp4 .cache/wide-demo/offset.mp4 .cache/reveal
+```
+
+To inspect the regenerated files, copy `index.html`, `reveal.css` and `reveal.js` from `docs/reveal` into `.cache/reveal` and run `node scripts/verify_reveal.mjs .cache/reveal`. The poster is frame 55. The thumbnails use frames 0, 55, 118 and 185.
 
 ### Check later additions
 

@@ -24,3 +24,7 @@ edit. Its README includes the original file links and credits.
 The [comparison](docs/restore/)
 includes six decoded frames derived from three recordings by Tomtoom03,
 E1754 and Packer1028. [Credits and source links](docs/long-edit.md#inspect-the-restored-frames)
+The [interactive crop comparison](docs/reveal/) uses ten seconds of
+re-encoded silent footage and still frames from three CC0 recordings by
+Tomtoom03, Packer1028 and Taurus Media Technik.
+[Credits and source links](docs/wide-credits.txt)

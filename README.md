@@ -2,11 +2,13 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Turn a vertical edit back into a landscape cut →**](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Download the stable app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [中文说明](README.zh-CN.md)
+[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Open the desktop editor](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Download the stable app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [中文说明](README.zh-CN.md)
 
-Open the **landscape preview** in desktop Chrome or Edge. Pick shot **02**. The green box shows what survived the vertical crop. The second goose is still in the original recording. Choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
+On a phone, drag the green slider. The second goose is in the original recording, just outside the vertical crop. Tap any of the four shots to see how the framing changes.
 
-[![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/wide/#en)
+To run the recovery yourself, open the **desktop editor** in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
+
+[![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
 Try your own 9:16 export and 16:9 takes with **Open footage**. The preview matches a different fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
 
