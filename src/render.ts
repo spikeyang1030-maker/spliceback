@@ -8,8 +8,9 @@ import { aacDelay, encodeTakes } from "./encode-takes.ts";
 import { takePcm } from "./take-pcm.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
+import { comparisonPlan } from "./core/comparison.ts";
 import { validateEdit } from "./core/timing.ts";
-import type { Clip, Edit } from "./core/types.ts";
+import type { Clip, Edit, Segment } from "./core/types.ts";
 
 interface Shot {
   clip: Clip;
@@ -17,7 +18,7 @@ interface Shot {
   sourceStart: number;
   length: number;
   assume601?: boolean;
-  target709?: {width: number; height: number};
+  target709?: {width: number; height: number} | "composite";
 }
 
 function plan(edit: Edit, files: readonly File[], rough: boolean) {
@@ -32,6 +33,16 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
   const limit = wide?.limit ?? mp4Limit(edit);
   if (limit) throw new Error(limit);
   const media = wide ? [reference, ...sources] : sources;
+  const shots = timelineShots(segments, media, files, wide ? reference : undefined);
+  // A rotated take can decode through RGB. Give every landscape shot
+  // the same output range, even after the final gap has been linked.
+  for (const shot of shots) shot.target709 = wide ?? (edit.portrait ? shot.clip : undefined);
+  const {fps, frameCount} = reference;
+  const {width,height} = wide ?? shots[0].clip;
+  return {width, height, fps, frameCount, shots};
+}
+
+function timelineShots(segments: Segment[], media: Clip[], files: readonly File[], fallback?: Clip) {
   if (files.length !== media.length || media.some((s,i) => files[i]?.name !== s.name)) {
     throw new Error("RENDER_SOURCE");
   }
@@ -40,33 +51,29 @@ function plan(edit: Edit, files: readonly File[], rough: boolean) {
   for (const {start, end, match} of segments) {
     // Only the rough cut permits fallback. Keep the reference clock for
     // every unlinked interval, including shots with ranked alternatives.
-    const sourceId = match?.sourceId ?? reference.id;
+    const sourceId = match?.sourceId ?? fallback?.id;
+    if (sourceId === undefined) throw new Error("RENDER_MATCH");
     const sourceStart = match?.sourceStart ?? start;
     const previous = shots.at(-1);
     if (previous?.clip.id === sourceId && previous.sourceStart + previous.length === sourceStart) {
       previous.length += end - start; // No new seek for adjacent pieces of one take.
     } else {
-      const input = byId.get(sourceId)!;
-      // A rotated take can decode through RGB. Give every landscape shot
-      // the same output range, even after the final gap has been linked.
-      shots.push({...input, sourceStart, length:end - start,
-        target709: wide ?? (edit.portrait ? input.clip : undefined)});
+      shots.push({...byId.get(sourceId)!, sourceStart, length:end - start});
     }
   }
-  const {fps, frameCount} = reference;
-  const {width,height} = wide ?? shots[0].clip;
-  return {width, height, fps, frameCount, shots};
+  return shots;
 }
 
 class SourceError extends Error {}
 
 // AVC exports signal one matrix for the whole movie. Plan from just the
 // used takes so changing the first cut cannot recolour the remaining ones.
-async function planColor(shots: Shot[], signal: AbortSignal) {
+async function planColor(shots: Shot[], signal: AbortSignal, comparison?: Shot) {
+  const inputs = comparison ? [...shots, comparison] : shots;
   const profiles = new Set<string | null>();
   const untagged = new Set<File>();
   let transform = false;
-  for (const file of new Set(shots.map(shot => shot.file))) {
+  for (const file of new Set(inputs.map(shot => shot.file))) {
     signal.throwIfAborted();
     const input = new Input({formats:[MP4, QTFF, WEBM], source:new BlobSource(file)});
     const dispose = () => input.dispose();
@@ -88,11 +95,25 @@ async function planColor(shots: Shot[], signal: AbortSignal) {
       input.dispose();
     }
   }
+  if (comparison && profiles.has(null)) throw new SourceError("RENDER_COLOR");
   const normalize = !profiles.has(null) && (profiles.size > 1 || transform);
-  for (const shot of shots) {
+  for (const shot of inputs) {
     shot.assume601 = untagged.has(shot.file);
-    if (normalize) shot.target709 ??= shot.clip;
+    if (comparison) shot.target709 = "composite";
+    else if (normalize) shot.target709 ??= shot.clip;
   }
+}
+
+function needsPrimaryConversion({colorSpace}: VideoSample) {
+  return colorSpace.primaries === "smpte170m" &&
+    (colorSpace.transfer === "smpte170m" || colorSpace.transfer === "bt709");
+}
+
+function picture709(pixels: Uint8ClampedArray, width: number, height: number, canvasWidth: number, sample: VideoSample) {
+  return new VideoSample(pack709(pixels,width,height,canvasWidth),{
+    format:"I420",codedWidth:canvasWidth,codedHeight:height,timestamp:sample.timestamp,duration:sample.duration,
+    colorSpace:{primaries:"bt709",transfer:"bt709",matrix:"bt709",fullRange:false},
+  });
 }
 
 // Reinterpret the visible planes without a lossy trip through RGB. Preserve
@@ -146,7 +167,10 @@ async function* decodeRange({clip, file, sourceStart, length, target709, assume6
         }
         if (assume601) sample = await tag601(frame);
         const transform = sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height;
-        if (target709 && (clip.width!==target709.width || clip.height!==target709.height ||
+        if (target709 === "composite") {
+          // Let draw() apply the display transform directly at the panel size.
+          yield sample;
+        } else if (target709 && (clip.width!==target709.width || clip.height!==target709.height ||
             transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709" ||
             sample.colorSpace.primaries==="smpte170m")) {
           const {width,height}=target709;
@@ -159,14 +183,8 @@ async function* decodeRange({clip, file, sourceStart, length, target709, assume6
           }
           sample.draw(context,0,0,drawWidth,height);
           const pixels=context.getImageData(0,0,drawWidth,height).data;
-          if (sample.colorSpace.primaries === "smpte170m" &&
-              (sample.colorSpace.transfer === "smpte170m" || sample.colorSpace.transfer === "bt709")) {
-            convert170To709(pixels);
-          }
-          const picture=new VideoSample(pack709(pixels,drawWidth,height,width),{
-            format:"I420",codedWidth:width,codedHeight:height,timestamp:sample.timestamp,duration:sample.duration,
-            colorSpace:{primaries:"bt709",transfer:"bt709",matrix:"bt709",fullRange:false},
-          });
+          if (needsPrimaryConversion(sample)) convert170To709(pixels);
+          const picture=picture709(pixels,drawWidth,height,width,sample);
           try { yield picture; } finally { picture.close(); }
         } else if (transform) {
           const picture = await sample.transform({alpha:"discard"});
@@ -207,6 +225,46 @@ async function* pictures(shot: Shot, signal: AbortSignal) {
   }
 }
 
+async function* timeline(shots: Shot[], signal: AbortSignal) {
+  for (const shot of shots) yield* pictures(shot,signal);
+}
+
+const wideWidth = 640, portraitWidth = 202;
+const comparisonSize = {width:wideWidth + portraitWidth, height:360};
+
+// The reference runs continuously across take changes. Borrow one sample
+// from each decoder, draw both directly at the output size, and pack once.
+async function* pairedPictures(shots: Shot[], reference: Shot, signal: AbortSignal) {
+  const {width,height} = comparisonSize;
+  const context = new OffscreenCanvas(width,height).getContext("2d",{alpha:false,willReadFrequently:true});
+  if (!context) throw new SourceError("RENDER_CODEC");
+  context.imageSmoothingQuality = "high";
+  const portrait = pictures(reference,signal);
+  try {
+    for await (const take of timeline(shots,signal)) {
+      const next = await portrait.next();
+      if (next.done) throw new SourceError("RENDER_SOURCE");
+      signal.throwIfAborted();
+      context.clearRect(0,0,width,height);
+      take.draw(context,0,0,wideWidth,height);
+      next.value.draw(context,wideWidth,0,portraitWidth,height);
+      const pixels = context.getImageData(0,0,width,height).data;
+      const left = needsPrimaryConversion(take), right = needsPrimaryConversion(next.value);
+      if (left && right) convert170To709(pixels);
+      else if (left || right) {
+        for (let row = 0; row < pixels.length; row += width*4) {
+          const split = row + wideWidth*4;
+          convert170To709(left ? pixels.subarray(row,split) : pixels.subarray(split,row+width*4));
+        }
+      }
+      const picture = picture709(pixels,width,height,width,take);
+      try { yield picture; } finally { picture.close(); }
+    }
+  } finally {
+    await portrait.return();
+  }
+}
+
 // Finish the audio pass first so an unsupported encoder fails immediately.
 // Only the compressed packets survive into the video pass.
 async function soundtrack(shots: Shot[], fps: number, signal: AbortSignal, progress: (fraction: number) => void) {
@@ -231,11 +289,24 @@ export async function renderRoughCut(edit: Edit, files: readonly File[], progres
   return encode(plan(edit, files, true), progress, signal, false);
 }
 
+/** One silent track containing only the selected take and reference pictures. */
+export async function renderComparison(edit: Edit, files: readonly File[], index: number | null,
+                                       progress: (fraction: number) => void, signal: AbortSignal): Promise<Blob> {
+  signal.throwIfAborted();
+  const selection = comparisonPlan(edit,index);
+  if (!selection) throw new Error("RENDER_MATCH");
+  const {segments,start,frameCount,fps} = selection;
+  const shots = timelineShots(segments,[edit.reference,...edit.sources],files);
+  const reference = {clip:edit.reference,file:files[0],sourceStart:start,length:frameCount};
+  return encode({...comparisonSize, fps, frameCount, shots},progress,signal,false,reference);
+}
+
 async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof plan>,
-                      progress: (fraction: number) => void, signal: AbortSignal, sourceSound: boolean): Promise<Blob> {
+                      progress: (fraction: number) => void, signal: AbortSignal, sourceSound: boolean,
+                      comparison?: Shot): Promise<Blob> {
   if (!globalThis.VideoDecoder || !globalThis.VideoEncoder) throw new Error("RENDER_CODEC");
   progress(0);
-  await planColor(shots,signal);
+  await planColor(shots,signal,comparison);
   const audio = sourceSound ? await soundtrack(shots, fps, signal, progress) : undefined;
   const target = new BufferTarget();
   const output = new Output({format:new Mp4OutputFormat({fastStart:false}), target});
@@ -258,23 +329,22 @@ async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof
   try {
     await output.start();
     let frame = 0;
-    for (const shot of shots) {
-      for await (const picture of pictures(shot, signal)) {
-        signal.throwIfAborted();
-        picture.setTimestamp(frame / fps);
-        picture.setDuration(1 / fps);
-        await encoder.add(picture);
-        frame++;
-        if (audio && track) {
-          while (soundIndex < audio.packets.length && audio.packets[soundIndex].timestamp < frame / fps) {
-            await track.add(audio.packets[soundIndex], soundIndex ? undefined : {decoderConfig:audio.decoderConfig});
-            soundIndex++;
-          }
+    const frames = comparison ? pairedPictures(shots,comparison,signal) : timeline(shots,signal);
+    for await (const picture of frames) {
+      signal.throwIfAborted();
+      picture.setTimestamp(frame / fps);
+      picture.setDuration(1 / fps);
+      await encoder.add(picture);
+      frame++;
+      if (audio && track) {
+        while (soundIndex < audio.packets.length && audio.packets[soundIndex].timestamp < frame / fps) {
+          await track.add(audio.packets[soundIndex], soundIndex ? undefined : {decoderConfig:audio.decoderConfig});
+          soundIndex++;
         }
-        if (frame % 6 === 0 || frame === frameCount) {
-          const fraction = frame / (frameCount + 1);
-          progress(audio ? .2 + .8 * fraction : fraction);
-        }
+      }
+      if (frame % 6 === 0 || frame === frameCount) {
+        const fraction = frame / (frameCount + 1);
+        progress(audio ? .2 + .8 * fraction : fraction);
       }
     }
     signal.throwIfAborted();

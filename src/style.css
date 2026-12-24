@@ -311,6 +311,15 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   .wide .badge{font-size:10px;left:5px;top:5px;padding:3px 5px}
 }
 
+#comparison{width:min(660px,95%);max-height:94dvh}
+#comparison p{margin:10px 0;line-height:1.4}
+#compareNotice{padding:9px 12px;border-left:3px solid #ffbc7c;background:#ffbc7c0b;color:#ffd1a2;font-size:13px}
+#comparePreview{width:100%;display:block;height:clamp(320px,53dvh,515px);background:#111;border:0;border-radius:9px}
+#compareWorking,.compareChoices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#compareWorking progress,.compareChoices button{flex:1;min-width:0}
+.compareChoices button{height:auto;min-height:36px;white-space:normal}
+.compareChoices button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+#compareRange{font-variant-numeric:tabular-nums;font-size:13px}
 #roughCut{width:min(624px,95%);max-height:92dvh}
 #roughCut .bar,#roughHead,#roughWorking,.roughLegend{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #roughHead{font-size:14px;border-top:1px solid var(--edge);padding-block:16px 10px;flex-wrap:wrap}

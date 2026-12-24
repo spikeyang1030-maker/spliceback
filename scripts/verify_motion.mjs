@@ -131,6 +131,29 @@ try {
   assert.ok(project.includes(`frame_rate_num="${num}" frame_rate_den="${den}"`));
   assert.equal(project.match(/affineSizePosition/g)?.length, 1);
   assert.ok(!project.includes("moving.mp4"));
+  if (local && (rate === undefined || num === 30000)) {
+    // Cover the rotated files and a fractional clock in the offline build.
+    // Reopening the HTML must never need the local project or the app.
+    await page.fill("#playhead","55");
+    await page.click("#compareExport");
+    assert.equal(await page.getAttribute("#compareShot","aria-pressed"),"true");
+    await page.click("#compareStart");
+    await page.waitForSelector("#compareSave:visible", {timeout:60000});
+    const [fileDownload] = await Promise.all([page.waitForEvent("download"),page.click("#compareSave")]);
+    await fileDownload.saveAs(file("compare.html"));
+    const preview = await browser.newPage({offline:true});
+    preview.on("pageerror",e=>errors.push(e.message));
+    preview.on("request",r=>{ if (/^https?:/i.test(r.url())) errors.push(r.url()); });
+    await preview.goto(pathToFileURL(file("compare.html")).href);
+    await preview.waitForSelector("#picture[data-frame='0']");
+    const timing = JSON.parse(await preview.textContent("#timing"));
+    const path = edit.segments[1].match.cropPath;
+    assert.deepEqual(timing,{cuts:[0],fps,zh:false,offsets:path.map(x=>Math.round(x/2))});
+    await preview.fill("#seek",String(path.length-1));
+    await preview.waitForSelector("#picture[data-frame='47']");
+    await preview.close();
+    await page.locator("#comparison .close").click();
+  }
   if (width === 1080 || process.argv.includes("--render")) {
     await page.click("#goCut");
     await page.click("#render");

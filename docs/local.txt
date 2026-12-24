@@ -12,6 +12,8 @@ SpliceBack · Local
    or speed changes, export the visible section as a constant-rate MP4 first.
 3. Recover the timeline and check the cuts. Repeated pictures can confuse
    matching. If a portrait crop moves, try Track moving crops.
+   Export comparison makes an offline HTML player for a linked shot.
+   Recipients can extract everything outside the crop. Check before sharing.
 4. Save project before closing. Keep the JSON and all the unchanged media
    together. Open a saved project and select all the videos to resume.
    For an embedded demo project, use the matching demo or supply its files.
@@ -29,6 +31,8 @@ SpliceBack · 离线剪辑器
    请先把需要的部分导出为固定帧率 MP4。
 3. 重建时间线后逐个核对剪点。重复画面可能误配。竖屏取景框一直在移动时，
    可以试试「查找移动取景」。
+   在有关联且有取景位置的镜头点「导出互动对照」，即可生成离线 HTML。
+   收件人可以提取裁掉的画面，分享前请检查完整横屏。
 4. 关闭前请「保存进度」。保留 JSON、成片和原片，不要改名或替换。
    下次点「打开保存的项目」，选择 JSON 和全部视频。内置示例的项目需要
    打开对应的示例版，或自行提供那组视频文件。

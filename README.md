@@ -12,6 +12,8 @@ To run the recovery yourself, open the [desktop demo](https://spikeyang1030-make
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
+**[Open a comparison made in the editor →](https://spikeyang1030-maker.github.io/spliceback/compare/#en)** Drag across the picture or jump to shot 02. To [make your own](docs/landscape.md#make-your-own-interactive-comparison), choose **Export comparison** in the current browser editor. The offline HTML includes both views, even what the crop hides. This preview came after 0.6.0.
+
 [Recover your own portrait edit](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) from the original 16:9 takes. The first pass looks for a fixed, full-height crop in each shot. All processing stays on your computer. [How it works, footage credits and measured limits](docs/landscape.md)
 
 **Want to change the pan?** [Download the Shotcut project and three original takes](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) (6.1 MiB). Unzip it, open `portrait.mlt` and click the **V1 track header**. Under **Filters → Size, Position & Rotate**, inspect the keyframes that follow the geese in shot 02. The ten-second edit uses 38 position keys across four shots. You can recreate it entirely from the wide recordings. [Make your own](docs/landscape.md#edit-the-portrait-framing-in-shotcut)

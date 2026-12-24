@@ -1,6 +1,6 @@
 {
   "name": "spliceback",
-  "version": "0.6.0",
+  "version": "0.7.0-dev",
   "private": true,
   "description": "Reconstruct a video edit from a finished export and its source footage, locally.",
   "type": "module",

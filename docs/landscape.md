@@ -18,6 +18,28 @@ The [small player](reveal/) decodes a silent 842 × 360 H.264 video. Each frame 
 
 The [media preparation script](../scripts/field/reveal.py) checks timestamps and compares both halves against the corresponding input frames and their neighbors. The [browser check](../scripts/verify_reveal.mjs) uses a second decoder as a reference at the first and last frame of each shot. It checks the canvas pixels and crop outline at both slider endpoints, in English and Chinese, at 320, 390 and 1280 CSS pixels. It also exercises touch, keyboard controls, replay, a failed video request and servers without byte ranges. Chrome's mobile emulation covers screen dimensions and touch input. Physical phones and mobile Safari still need testing.
 
+## Make your own interactive comparison
+
+Use the [current editor](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) or build from source. The 0.6.0 release predates this preview.
+
+1. Open a vertical edit and its original recordings. Recover the timeline. For a moving crop, review the proposed ranges and link the ones you have checked.
+2. In **Review timeline**, select a linked shot with a visible crop and choose **Export comparison**. It starts with just that shot. Check the first and last frame numbers. You can select **Entire edit** when every shot has a confirmed link and a crop.
+3. Choose **Build local preview**. Drag across the picture, step through frames and check the full **16:9** view. **Download interactive HTML** saves a single file. Open it directly in Chrome or Edge. No server or upload is required.
+
+**Check what you are sharing.** A recipient can extract both views, including anything hidden by a crop, blur or overlay in the portrait edit. The file embeds the selected interval as a new silent video. It includes the frame rate, crop positions, relative cut points and initial language. Source filenames, project JSON and audio stay out of the player. Images can still identify people and places.
+
+The export uses the original review timing. Trimming in the other pane does not change this interval. Select up to 30 seconds at up to 60 fps. Each used picture must be 1080p or smaller by area. Use a full-height 9:16 crop of a 16:9 original, supported SDR colour and a browser with H.264 encoding. The output pairs both views at 360 pixels high in one video track. The vertical view comes from the actual finished edit. Each crop position is rounded to the nearest pixel at preview size.
+
+To reproduce the [moving example](https://spikeyang1030-maker.github.io/spliceback/compare/#en), first build the Wide edition with the moving fixture as described below. Run these checks in the project root.
+
+```sh
+node scripts/verify_comparison.mjs
+python scripts/verify_comparison.py .cache/wide-demo .cache/comparison/shot.html --shot 1
+python scripts/verify_comparison.py .cache/wide-demo .cache/comparison/edit.html
+```
+
+The browser downloads the second shot and the entire edit, checks cancellation, then reopens both files offline. The decoder checks all 63 and 240 frames against both source videos and their neighbors, along with the timing table and the single silent video track. For each shot it compares the portrait view to a fresh crop of the original as a negative control. This test uses one controlled edit.
+
 ## Try it in a minute
 
 1. In desktop Chrome or Edge, open the preview (about 11.9 MiB, including the media). It runs the search on the device. Pick the second shot in the filmstrip. Play the two views or hide the green outline to see the full picture.

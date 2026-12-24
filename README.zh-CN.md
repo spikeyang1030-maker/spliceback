@@ -12,6 +12,8 @@
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
+**[打开编辑器实际导出的互动对照 →](https://spikeyang1030-maker.github.io/spliceback/compare/#zh)** 拖动画面或跳到第 02 段。用自己的素材时，在当前网页版复核镜头，点「导出互动对照」→「生成本机预览」。离线 HTML 含裁掉的画面，分享前请检查完整横屏。此功能在 0.6.0 之后加入。[查看限制与复现步骤](docs/landscape.md#make-your-own-interactive-comparison)
+
 也可以[直接找回自己的横屏画面](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#zh)，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 
 **想让镜头跟着另一只大雁走？** [下载 Shotcut 工程和三份横屏原片](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip)（6.1 MiB）。解压后打开 `portrait.mlt`，点击 **V1 轨道头**，在「滤镜 → 大小、位置和旋转」里查看第二段的关键帧。十秒钟的四段移动取景只用了 38 个位置关键帧，工程里没有竖屏成片。用自己的素材时，在桌面剪辑器里选择「导出时间线 → Shotcut · 可编辑的竖屏取景」。

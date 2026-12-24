@@ -1,5 +1,6 @@
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
+import { showComparison } from "./comparison.ts";
 import { showRoughCut } from "./rough-cut.ts";
 import { hasSample, sampleMedia, wideExercise } from "./sample.ts";
 import { nameKey, validName } from "./core/session.ts";
@@ -98,6 +99,7 @@ function state() {
   }
   button("export").disabled = !ready;
   button("rough").disabled = !ready;
+  button("compareExport").disabled = !ready;
   button("goCut").disabled = !ready || currentEdit().segments.some(s => !s.match);
   button("open").disabled = busy;
   button("lang").disabled = busy;
@@ -347,6 +349,11 @@ button("findMotion").onclick = () => {
   if (!loaded || task) return;
   video("ref").pause();
   showAddTakes(loaded,true);
+};
+button("compareExport").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  showComparison(currentEdit(),loaded.files,currentFrame());
 };
 button("rough").onclick = () => {
   if (!loaded || task) return;

@@ -23,6 +23,11 @@ await mkdir("dist", {recursive: true});
 
 // One copy of the takes and workers per file, regardless of the initial
 // pane. Inactive markup stays in an inert template until the first switch.
+const [viewerJS, viewerCSS] = await Promise.all([
+  bundle("src/comparison-viewer.ts"), read("src/comparison-viewer.css"),
+]);
+// The downloadable player has no bundled dependencies or access to the project.
+const viewer = {js:viewerJS, css:viewerCSS, license:mit};
 const [renderWorker, cutPage, cutCss] = await Promise.all([
   bundle("src/cut/render-worker.ts"), read("src/cut/index.html"), read("src/cut/style.css"),
 ]);
@@ -40,6 +45,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
   }
   const script = [
     "const WORKER_SOURCE=" + JSON.stringify(worker) + ";",
+    "const VIEWER=" + JSON.stringify(viewer) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
     "const TRACKING=" + JSON.stringify(wide ?

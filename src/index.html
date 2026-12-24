@@ -55,6 +55,7 @@
       <span id="wideNote"></span>
       <button id="findMotion" class="small" data-zh="查找移动取景" hidden>Track moving crops</button>
       <button id="addTakes" class="small" hidden></button>
+      <button class="small" id="compareExport" data-zh="导出互动对照">Export comparison</button>
       <button id="toggleCrop" class="small" aria-pressed="true"></button>
         <small id="trackingLimit" hidden></small>
     </div>
@@ -161,6 +162,27 @@
   <div class="buttons">
     <button id="fillAgain" class="flat" data-zh="重新选片" hidden>Choose again</button>
     <button class="accent" id="fillApply" data-zh="补入勾选片段" disabled>Link selected</button>
+  </div>
+</dialog>
+
+<dialog id="comparison" aria-labelledby="compareTitle">
+  <div class="bar"><h2 id="compareTitle" data-zh="导出互动对照">Export comparison</h2><button class="close" aria-label="Close">×</button></div>
+  <p data-zh="导出一个能离线打开的 HTML，拖动滑块看竖屏外的画面。使用复核时间线，静音，保留原剪点。">Make a standalone HTML file with a slider to reveal the sides. It uses the review timeline at its original timing, without sound.</p>
+  <div class="compareChoices">
+    <button id="compareShot"></button>
+    <button id="compareAll" data-zh="整条成片">Entire edit</button>
+  </div>
+  <p id="compareRange"></p>
+  <p id="compareNotice" data-zh="接收者可提取这段时间内的完整横屏画面，包括竖屏裁掉、打码或遮住的内容。发送前请检查两侧和所有镜头。">Anyone with the file can extract the full wide frames, including areas cropped, blurred or covered in the vertical edit. Review every shot before sharing.</p>
+  <iframe id="comparePreview" title="SpliceBack" sandbox="allow-scripts" hidden></iframe>
+  <div id="compareWorking" hidden>
+    <progress id="compareMeter" max="1" value="0" aria-labelledby="compareTitle"></progress>
+    <button class="small" id="compareCancel" data-zh="取消生成">Cancel render</button>
+  </div>
+  <p class="fine" id="compareStatus" role="status"></p>
+  <div class="buttons">
+    <button id="compareStart" class="accent" data-zh="生成本机预览">Build local preview</button>
+    <button id="compareSave" class="accent" hidden data-zh="下载互动 HTML">Download interactive HTML</button>
   </div>
 </dialog>
 

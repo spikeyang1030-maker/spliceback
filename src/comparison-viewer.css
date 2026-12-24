@@ -1,0 +1,148 @@
+:root {
+  color-scheme: dark;
+  --lime: #baf18a;
+  --muted: #adb7bd;
+  --line: #32393e;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  padding: 12px clamp(12px, 4vw, 48px);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: #101316;
+  color: #f6f7f4;
+  font: 15px/1.4 system-ui, "Microsoft YaHei", sans-serif;
+}
+#app { width: min(100%, 960px, max(550px, calc((100svh - 240px) * 16 / 9))); min-width: 0 }
+header, h1, nav, button, #compare, #controls, #timeline, #frames {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+header { margin-bottom: 12px; gap: 16px }
+h1 { font-size: clamp(17px, 2.5vw, 21px); margin: 0 auto 0 0; font-weight: 650; gap: 11px; letter-spacing: -.025em }
+svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+h1 svg { width: 30px; color: var(--lime) }
+button {
+  color: inherit;
+  background: none;
+  border: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  font: inherit;
+}
+button:disabled { opacity: .3; cursor: default }
+button:enabled:hover, button[aria-pressed=true] { color: var(--lime) }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 4px }
+#language { color: var(--muted); font-size: 14px; font-weight: 600 }
+#language:hover { color: var(--lime) }
+#shot, #counter, #timeline, #compare { font: 14px var(--mono); font-variant-numeric: tabular-nums }
+#shot { color: #dce3e6; text-align: center }
+#screen { background: #101316; position: relative; overflow: hidden; border-radius: 12px 12px 0 0 }
+#picture { width: 100%; display: block; touch-action: pan-y pinch-zoom; cursor: ew-resize }
+#guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 31.5625%;
+  pointer-events: none;
+  border: 2px solid var(--lime);
+  box-shadow: 0 0 0 1px #14270f55, inset 0 0 0 1px #14270f55;
+}
+#status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #101316cc;
+  pointer-events: none;
+}
+#compare {
+  padding: 6px 18px;
+  gap: 18px;
+  border-radius: 0 0 12px 12px;
+  background: #20252a;
+  border: 1px solid var(--line);
+  border-top: 0;
+}
+#compare button { flex: none; gap: 9px; font-weight: 600 }
+#compare i { width: 11px; height: 18px; border: 1.6px solid currentColor; border-radius: 2px }
+#wide i { width: 18px; height: 11px }
+input {
+  --knob: 20px;
+  --bar: 5px;
+  --ink: var(--lime);
+  --fill: linear-gradient(to right, var(--ink) var(--pos), #49545c var(--pos));
+  appearance: none;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  height: 44px;
+  background: transparent;
+  touch-action: pan-y;
+}
+input::-webkit-slider-runnable-track { height: var(--bar); border-radius: 4px; background: var(--fill) }
+input::-moz-range-track { height: var(--bar); border-radius: 4px; background: var(--fill) }
+input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--ink);
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  margin-top: calc((var(--bar) - var(--knob)) / 2);
+  box-shadow: 0 1px 5px #0005;
+}
+input::-moz-range-thumb { width: var(--knob); height: var(--knob); border: 0; border-radius: 50%; background: var(--ink) }
+#controls { margin-top: 14px; gap: 18px }
+#play { width: 44px; background: var(--lime); color: #122309; border-radius: 50% }
+#play:hover { background: #d2ffb0 }
+#play svg { fill: currentColor; stroke: none; width: 22px }
+#timeline { flex: 1; gap: 12px; color: var(--muted) }
+#track { flex: 1; position: relative }
+#seek { display: block; --knob: 14px; --ink: #f6f7f4; --bar: 4px; --pos: 0% }
+#marks { position: absolute; inset: 0 7px; pointer-events: none }
+#marks i { position: absolute; bottom: 10px; width: 1px; height: 5px; background: #889299 }
+#counter { min-width: 9ch; text-align: center }
+#frames { border-left: 1px solid var(--line) }
+#frames svg { width: 18px }
+@media (max-width: 620px) {
+  header { gap: 4px; margin-bottom: 8px }
+  h1 { gap: 7px }
+  h1 svg { width: 24px }
+  #shot, #counter, #timeline, #compare { font-size: 13px }
+  #compare { gap: 12px; padding: 3px 12px }
+  #timeline { gap: 10px }
+}
+@media (max-width: 620px) and (min-height: 561px) {
+  #controls { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; margin-top: 10px }
+  #frames { grid-column: 1 / -1; border: 0; justify-content: center; margin-top: 4px }
+  #counter { min-width: 12ch }
+}
+@media (max-width: 460px), (max-height: 410px) {
+  h1 svg { display: none }
+  h1 { font-size: 16px; white-space: normal }
+  #shot { font-size: 12px }
+  #language { font-size: 13px }
+}
+/* Leave every control visible in the editor's compact preview as well. */
+@media (max-height: 560px) {
+  body { padding-block: 4px }
+  #app { width: min(100%, max(280px, calc((100svh - 152px) * 16 / 9))) }
+  header { margin-bottom: 0; gap: 4px }
+  #controls { margin-top: 4px; gap: 8px }
+  #compare { padding-block: 0 }
+}
+@media (max-height: 410px), (max-height: 560px) and (max-width: 460px) {
+  #timeline span { display: none }
+  #counter { min-width: 8ch }
+}
