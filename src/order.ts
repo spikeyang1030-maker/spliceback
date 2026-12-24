@@ -1,10 +1,10 @@
+import { MAX_ORDERED_SHOTS as maxShots, type ShotLayout } from "./core/scene-progress.ts";
 import { movieLimit } from "./core/recut.ts";
 import { splitMovie } from "./core/scenes.ts";
 import type { Clip, Still } from "./core/types.ts";
 import { button, el, save, show, t, video, write } from "./view.ts";
 
 declare const RENDER: string;
-const maxShots = 256;
 
 /** The cut editor stays on the original movie's clock. Reordering gets
  * its own undo stack and never modifies the reviewed boundaries. */
@@ -140,11 +140,12 @@ export function shotOrder(file: File, reference: Clip, stills: Still[], signal: 
       card.focus({preventScroll:true});
     };
   }
-  listen("sceneReorder",()=>{
+  function start(layout?: ShotLayout) {
     const {segments}=splitMovie(reference,getCuts());
     if (segments.length<2 || segments.length>maxShots) return;
-    order=segments.map((_,i)=>i);
-    for (const [i,{start,end}] of segments.entries()) {
+    order=layout?.order.slice() ?? segments.map((_,i)=>i);
+    for (const i of order) {
+      const {start,end}=segments[i];
       const card=document.createElement("button");
       const canvas=document.createElement("canvas");
       canvas.width=192;
@@ -181,10 +182,11 @@ export function shotOrder(file: File, reference: Clip, stills: Still[], signal: 
     show("sceneReorder",false);
     show("sceneError",false);
     write("sceneTitle",t("One video · "+order.length+" shots to reorder","一条视频 · "+order.length+" 个镜头，重新排列"));
-    choose(segments.findIndex(s=>s.end>position()),true);
+    choose(layout?.selected ?? segments.findIndex(s=>s.end>position()),true);
     output();
     audioNote();
-  });
+  }
+  listen("sceneReorder",()=>start());
   listen("orderEarlier",()=>move(selected,selected-1));
   listen("orderLater",()=>move(selected,selected+1));
   listen("orderFirst",()=>move(selected,0));
@@ -243,5 +245,7 @@ export function shotOrder(file: File, reference: Clip, stills: Still[], signal: 
       run.postMessage({edit,files:[file],split:true});
     } catch { failure(); }
   });
-  return {availability,changed,current:()=>order};
+  const layout=():ShotLayout|null=>order ? {order,selected} : null;
+  const hasPreviewOrUndo=()=>!!(task || movie || undo.length);
+  return {availability,changed,current:()=>order,layout,start,clear,hasPreviewOrUndo};
 }

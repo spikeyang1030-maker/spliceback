@@ -17,11 +17,27 @@ To try the same thing in Shotcut, extract the example ZIP above. Put `shots.mlt`
 3. Green ticks are cuts. Orange ticks are possible jumps. Visit them with **Check possible cuts**. Until you choose **Add cut**, they do not change the exported project. Check timelapses, quick pans, flashes and changes of exposure.
 4. For two to 256 shots, choose **Reorder shots**. Drag a card or use **Earlier**, **Later** and **Move to start**. Cards keep their original numbers and inclusive frame labels. Very short shots may have no thumbnail. Undo remembers 50 moves. To adjust cuts again, confirm a return to the original order. Your cut corrections will stay.
 5. **Make silent MP4** renders the picture in the current order. Watch and save this version before moving another shot. Moving a card discards the preview or cancels an unfinished render. The MP4 needs a browser with H.264 encoding, even dimensions up to 2,073,600 pixels in area, 1–60 fps and at most two minutes. Longer movies can still export a timeline.
-6. Download the timeline and keep it beside the unchanged video. If the editor cannot resolve the relative filename, relink it to that video. A personal export contains references to the video. The demo bundles its original CC0 movie, the chosen format, a CSV and credits. The project references the original file in the new order. Save the silent preview separately. Verify your download before closing. This view does not save a review session or restore a CSV.
+6. Download the timeline and keep it beside the unchanged video. If the editor cannot resolve the relative filename, relink it to that video. A personal export contains references to the video. The demo bundles its original CC0 movie, the chosen format, a CSV and credits. The project references the original file in the new order. Save the silent preview separately. Verify your download before closing. To keep editing in SpliceBack, see the progress preview below.
 
 Shotcut / MLT and OpenTimelineIO include a continuous A1 track when the existing [audio timing check](audio.md) accepts a single AAC-LC mix. Moving a clip on V1 leaves that track in place. XML and CSV describe picture timing. All ranges in the CSV start at zero and exclude the end frame. Each segment is marked `kept` because it uses the finished movie. In MLT the out point is inclusive.
 
 One file cannot restore frames removed before export, reveal a crop or separate layers that have already been composited. If you find the original recordings, use [source matching](discovery.md) on them and the export. That starts a new analysis.
+
+## Resume a single-video edit
+
+[Open the progress preview](https://spikeyang1030-maker.github.io/spliceback/resume/?order=1#en) · [中文预览](https://spikeyang1030-maker.github.io/spliceback/resume/?order=1#zh)
+
+The preview and current source builds support this workflow. The 0.7.0 release predates it.
+
+1. Move the geese to the start and choose **Save progress**. Keep `SpliceBack.cuts.json`. This edit takes 258 bytes. Check that the download finished before closing the tab.
+2. Open the same preview again, choose **Load progress**, and select that JSON. The geese should be selected first, followed by the skyline, railway and city lights. Choose **Make silent MP4** or keep editing.
+3. For a personal movie, choose **Use my video**. To continue on another computer, transfer both the unchanged movie and the JSON. Run **Detect cuts** on the movie first, then **Load progress**. The scan recreates the pictures and suggestions. The file restores the saved cuts, frame, shot order and selected card. Save again after making changes.
+
+The JSON holds edit decisions, dimensions, timing, file size and a sampled media fingerprint. It leaves out filenames, footage, undo history and the rendered preview. The fingerprint helps catch accidental substitutions. Files up to 192 KiB are checked in full. Larger files use 64 KiB each at the start, middle and end, so changes elsewhere can go undetected. Keep the original. A renamed copy works.
+
+The loader checks the file format, frame ranges and shot order before replacing any edits. Progress files are limited to 1 MiB. Changing the order back to the original counts as an edit if the saved order was different. The [multi-file review](session.md) uses a separate `.spliceback.json` format. A CSV or Shotcut project cannot be loaded as progress.
+
+The [offline test](../scripts/verify_split.mjs) saves a corrected cut and shot order, closes the page and loads the JSON into a fresh browser context. The CSV and Shotcut exports must match byte for byte. A mismatched fingerprint, a truncated file and a cancelled replacement must leave the current edit and undo history intact.
 
 ## Can we verify a longer reorder?
 

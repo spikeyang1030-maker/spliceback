@@ -2,6 +2,10 @@
 
 **剪辑工程丢了？** 只剩一条成片，也能把它拆回可以单独移动的镜头。还有原片时，SpliceBack 能逐段找到镜头来源，找回剪掉的画面。用桌面版 Chrome 或 Edge 就能操作，视频留在本机。
 
+[**哪一个镜头先出场？ →**](https://spikeyang1030-maker.github.io/spliceback/start/#zh) 同一条十秒短片，试试四种开场。每一版都能下载 MP4 和对应的 Shotcut 工程。
+
+[![夜景、雁群、车站、灯火，点击选择开场](docs/reveal/shots.jpg)](https://spikeyang1030-maker.github.io/spliceback/start/#zh)
+
 [**用自己的视频 →**](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
 
 | 手里还剩什么 | 在浏览器里试试 |
@@ -93,6 +97,8 @@
 ## 用自己的视频
 
 **只剩一条视频？** [打开十秒样片](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，或把自己的成片拖到「整组视频一起选」区域。查看剪点两侧的画面。绿色标记会将镜头切开，橙色位置需要手动确认。点「重排镜头」，把第二个镜头拖到最左边，再点「生成静音 MP4」。想接着剪，可以下载工程，和原视频放在同一个文件夹。这个模式只能使用成片里仍有的画面。[实测结果、失败案例和导出格式](docs/split.md)
+
+**[换台电脑接着剪 · 功能预览 →](https://spikeyang1030-maker.github.io/spliceback/resume/?order=1#zh)** 将雁群移到开头，点「保存剪点和顺序」。这次改剪的进度文件只有 258 字节。重开同一示例后点「载入进度」，选回 JSON 就能继续。用自己的视频时，请保留原视频，下次先检测同一条视频的剪点，再载入 JSON。这个功能在预览版和当前源码中提供。[进度文件说明](docs/split.md#resume-a-single-video-edit)
 
 [![从一条成片拆出四个镜头，把雁群移到开头，播放并下载新顺序](docs/order-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#zh)
 

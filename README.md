@@ -2,6 +2,10 @@
 
 **Lost your editing project?** Turn one finished video into editable shots. If you still have the original recordings, SpliceBack can also find the source frames and bring back footage you cut. Runs locally in desktop Chrome and Edge.
 
+[**Pick the opening shot →**](https://spikeyang1030-maker.github.io/spliceback/start/#en) Watch the same ten seconds four ways. Download the MP4 and matching Shotcut project.
+
+[![Shanghai at night, geese, a railway and city lights. Pick a shot to start the film.](docs/reveal/shots.jpg)](https://spikeyang1030-maker.github.io/spliceback/start/#en)
+
 [**Use my footage →**](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
 
 | What do you still have? | Try it in the browser |
@@ -89,6 +93,8 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 ## Recover your own cut
 
 **Only have one video?** [Open the 10-second exercise](https://spikeyang1030-maker.github.io/spliceback/split/#en) or drop one movie onto **Open videos together**. Check the frames on either side of each cut. Green marks will split the picture. Orange suggestions need confirmation. Choose **Reorder shots**, drag a shot to its new position, then **Make silent MP4**. Export the project beside your original video. This creates an editable timeline using the footage still in the file. [Measurements, failure cases and export formats](docs/split.md)
+
+**[Continue on another computer · preview →](https://spikeyang1030-maker.github.io/spliceback/resume/?order=1#en)** Move the geese to the start and choose **Save progress**. That edit fits in 258 bytes. Reopen the same demo and choose **Load progress**. For your own footage, keep the original movie with the JSON. [How to resume](docs/split.md#resume-a-single-video-edit)
 
 [![A family of geese moves to the start of a four-shot edit. Download a silent MP4 or keep the shots editable.](docs/order-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#en)
 

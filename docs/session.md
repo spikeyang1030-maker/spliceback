@@ -1,5 +1,7 @@
 # Save and resume a review or recut
 
+For a single movie without the takes, see [Resume a single-video edit](split.md#resume-a-single-video-edit).
+
 Choose **Save project → Download project** before closing the tab. Keep the
 downloaded `.spliceback.json` file together with the finished video and
 **all** original takes, including any that are currently unused. For another

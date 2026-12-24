@@ -508,6 +508,9 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #scenes #sceneOwn{color:var(--lime);padding:7px 10px}
 #scenes .close{flex:none}
 #sceneName{font:12px/1.6 var(--mono);color:#acb5bb;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sceneFiles{display:flex;gap:5px;flex-wrap:wrap}
+#scenes #sceneNotice{font-size:13px;color:var(--lime);margin-top:8px}
+#scenes #sceneNotice.error{color:#ffb681}
 #sceneBusy{padding-top:16px}
 #sceneProgress{width:100%;margin-top:10px}
 .sceneBar,#sceneNav,#sceneAdjust,#sceneAdjust>div,#scenePair>div>div,#sceneActions,#sceneDiscard{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -562,6 +565,7 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   #scenes h2{font-size:18px}
   #scenes .bar{gap:5px;flex-wrap:wrap}
   #scenes .bar>div{flex-basis:calc(100% - 48px)}
+  #sceneFiles{order:2}
   #scenes #sceneOwn{order:3;padding:3px 7px}
   #scenes .close{padding:4px 7px}
   #sceneNav{gap:4px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;width:100%}

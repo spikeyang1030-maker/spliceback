@@ -45,6 +45,77 @@ async function timeline(page,ext) {
   if (await page.isVisible("#sceneKitNote")) return Buffer.from(unzipSync(file)["shots."+ext]).toString();
   return file.toString();
 }
+async function checkProgress() {
+  const file=".cache/find-demo/MOV_0820.mp4";
+  const first=await open(local,"en");
+  await first.setInputFiles("#singleFile",file);
+  await ready(first);
+  await first.click("#sceneNext");
+  await first.click("#sceneForward");
+  await first.click("#sceneMove");
+  const plain=await download(first,"sceneSave");
+  await first.click("#sceneReorder");
+  await first.click("#orderFirst");
+  await first.click("#orderCards button:last-child");
+  const saved=await download(first,"sceneSave");
+  const csv=await timeline(first,"csv");
+  const mlt=await timeline(first,"mlt");
+  assert.deepEqual(JSON.parse(saved).progress,{cuts:[55,119,185],frame:119,layout:{order:[2,0,1,3],selected:3}});
+  await first.close();
+
+  // A fresh link to the reorder exercise has no changes to discard.
+  const exercise=await open(sample+"?order=1","en");
+  await exercise.waitForSelector("#orderCards button");
+  await exercise.setInputFiles("#sceneInput",{name:"cross-window.cuts.json",mimeType:"application/json",buffer:saved});
+  await exercise.waitForFunction(()=>document.getElementById("sceneNotice").textContent.includes("Loaded the saved"));
+  assert.equal(await timeline(exercise,"csv"),csv);
+  await exercise.click("#sceneClose");
+  assert.ok(await exercise.isHidden("#scenes"));
+  await exercise.close();
+
+  // A new, offline browser context has no access to the previous tab.
+  const page=await open(local,"zh");
+  await page.setInputFiles("#singleFile",file);
+  await ready(page);
+  async function load(buffer,expected,confirm) {
+    if (confirm!==undefined) page.once("dialog",d=>confirm?d.accept():d.dismiss());
+    const [picker]=await Promise.all([page.waitForEvent("filechooser"),page.click("#sceneOpen")]);
+    await picker.setFiles({name:"SpliceBack.cuts.json",mimeType:"application/json",buffer});
+    await page.waitForFunction(expected=>!document.getElementById("sceneOpen").disabled &&
+      (expected?document.getElementById("sceneNotice").textContent.includes(expected):
+        document.getElementById("sceneNotice").hidden),expected);
+  }
+  await load(saved,"已载入");
+  assert.deepEqual(await cuts(page),[55,119,185]);
+  assert.equal(await page.locator("#orderCards button[aria-pressed=true] b").textContent(),"镜头 04");
+  assert.ok(await page.isDisabled("#orderUndo"));
+  assert.equal(await timeline(page,"csv"),csv);
+  assert.equal(await timeline(page,"mlt"),mlt);
+  await page.click("#orderEarlier");
+  const modified=await timeline(page,"csv");
+  assert.notEqual(modified,csv);
+  const wrong={...JSON.parse(saved),sha256:"0".repeat(64)};
+  await load(Buffer.from(JSON.stringify(wrong)),"不符");
+  await load(Buffer.from("{"),"cuts.json");
+  await load(plain,"",false);
+  assert.equal(await timeline(page,"csv"),modified);
+  await page.click("#orderUndo");
+  assert.equal(await timeline(page,"csv"),csv);
+  await page.click("#orderBack");
+  await page.click("#orderLeave");
+  await page.click("#sceneClose");
+  assert.ok(await page.isVisible("#sceneDiscard"),"resetting a restored order must warn");
+  await page.click("#sceneKeep");
+  await load(plain,"已载入",true);
+  await at(page,119);
+  assert.ok(await page.isDisabled("#sceneUndo"));
+  assert.ok(await page.isHidden("#orderWork"));
+  assert.deepEqual(await cuts(page),[55,119,185]);
+  await page.click("#sceneClose");
+  assert.ok(await page.isHidden("#scenes"),"no changes after loading");
+  await page.close();
+  console.log("Offline cuts, order, cursor, selection, identical CSV/MLT, mismatch, cancellation and reset verified.");
+}
 async function reorder(page,name,shots) {
   await page.click("#sceneReorder");
   const cards = page.locator("#orderCards button");
@@ -110,6 +181,7 @@ async function reorder(page,name,shots) {
 const boundaries = [55,118,185];
 try {
   await mkdir(folder,{recursive:true});
+  await checkProgress();
   const p=await open(sample,"zh");
   await ready(p);
   assert.deepEqual(await cuts(p),boundaries);

@@ -222,7 +222,7 @@ function selected(files: File[], count: number) {
 
 // Sample sequentially to bound live buffers even when many files are selected.
 // This checks for accidental substitutions, not authenticity.
-async function fingerprint(file: File): Promise<Fingerprint> {
+export async function fingerprint(file: File): Promise<Fingerprint> {
   const subtle = globalThis.crypto?.subtle;
   check(subtle, "SESSION_CRYPTO");
   const size = file.size;

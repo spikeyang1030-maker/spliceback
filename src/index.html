@@ -326,6 +326,11 @@
       <h2 id="sceneTitle" data-zh="从一条视频找回剪点">Find cuts in one video</h2>
       <div id="sceneName" dir="auto"></div>
     </div>
+    <span id="sceneFiles" hidden>
+      <button class="small" id="sceneSave" data-zh="保存剪点和顺序">Save progress</button>
+      <button class="small" id="sceneOpen" data-zh="载入进度">Load progress</button>
+      <input id="sceneInput" type="file" accept=".json" hidden>
+    </span>
     <button class="small" id="sceneOwn" hidden data-zh="用自己的视频">Use my video</button>
     <button class="close" id="sceneClose" aria-label="Close">×</button>
   </div>
@@ -333,6 +338,7 @@
     <p id="sceneStage" role="status"></p>
     <progress id="sceneProgress" max="1" value="0"></progress>
   </div>
+  <p id="sceneNotice" role="status" hidden></p>
   <div id="sceneWork" hidden>
     <div id="sceneReview">
       <div class="sceneBar">

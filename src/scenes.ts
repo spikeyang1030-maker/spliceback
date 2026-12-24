@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
 import type { Mix } from "./core/mix.ts";
+import { openSceneProgress, saveSceneProgress } from "./core/scene-progress.ts";
 import { shotOrder } from "./order.ts";
 import { splitMovie } from "./core/scenes.ts";
 import { clock } from "./core/timing.ts";
@@ -69,6 +70,10 @@ export function findCuts(file: File, sample = false) {
     if (changed()) { e.preventDefault(); e.returnValue=true; }
   },{signal});
   show("sceneWork",false);
+  show("sceneFiles",false);
+  show("sceneNotice",false);
+  input("sceneInput").value="";
+  button("sceneSave").disabled=button("sceneOpen").disabled=false;
   show("sceneBusy",true);
   show("sceneDiscard",false);
   show("sceneVideoError",false);
@@ -143,7 +148,12 @@ export function findCuts(file: File, sample = false) {
       }
     }
     const order=shotOrder(file,reference,stills,signal,()=>cuts,()=>pos,note);
-    orderChanged=order.changed;
+    let initialOrder:number[]|undefined;
+    orderChanged=()=>{
+      const current=order.current();
+      if (!initialOrder) return order.changed();
+      return initialOrder.some((id,i)=>id!==(current?.[i] ?? i));
+    };
     function display() {
       order.availability();
       write("sceneCount",t(cuts.length+" cuts · "+(cuts.length+1)+" shots",
@@ -271,6 +281,65 @@ export function findCuts(file: File, sample = false) {
         if (!signal.aborted) { show("sceneError",true); write("sceneError",explain("DATA")); }
       } finally { if (!signal.aborted) download.disabled=false; }
     });
+    function notice(message:string,error=false) {
+      el("sceneNotice").classList.toggle("error",error);
+      write("sceneNotice",message);
+      show("sceneNotice",true);
+    }
+    async function transfer(action:()=>Promise<void>) {
+      if (button("sceneSave").disabled) return;
+      button("sceneSave").disabled=button("sceneOpen").disabled=true;
+      notice(t("Checking the video…","正在核对视频…"));
+      try { await action(); }
+      catch (error) {
+        if (signal.aborted) return;
+        const code=error instanceof Error ? error.message : "";
+        notice(code==="CUT_VIDEO" ? t("This progress belongs to another video. Open the original video first.",
+          "进度与当前视频不符。请先打开保存时使用的原视频。") :
+          code==="SESSION_CRYPTO" || code==="SESSION_FILES" ? explain(code) :
+          t("Use the cuts.json progress file saved from this view (up to 1 MiB).",
+            "请选择在此窗口保存的 cuts.json 进度文件，最大 1 MiB。"),true);
+      } finally {
+        if (!signal.aborted) button("sceneSave").disabled=button("sceneOpen").disabled=false;
+      }
+    }
+    listen("sceneSave",()=>void transfer(async()=>{
+      const text=await saveSceneProgress(file,reference,{cuts,frame:pos,layout:order.layout()});
+      if (signal.aborted) return;
+      save("SpliceBack.cuts.json",text,"application/json");
+      notice(t("Keep the JSON and video together. To resume, detect cuts on the same video and choose Load progress.",
+        "请保留 JSON 和原视频。下次先对同一视频检测剪点，再点「载入进度」。"));
+    }));
+    const picker=input("sceneInput");
+    listen("sceneOpen",()=>picker.click());
+    picker.addEventListener("change",()=>{
+      const saved=picker.files?.[0];
+      picker.value="";
+      if (!saved) return;
+      void transfer(async()=>{
+        const restored=await openSceneProgress(saved,file,reference);
+        if (signal.aborted) return;
+        // Ask only after validating the file. A failed or cancelled import
+        // must preserve even a running preview and both undo stacks.
+        if ((changed() || history.length || order.hasPreviewOrUndo()) && !confirm(t(
+          "Replace the current cuts and order? This clears undo history and any MP4 preview.",
+          "用保存的剪点和顺序替换当前内容？撤销记录和 MP4 预览将清空。"))) {
+          show("sceneNotice",false);
+          return;
+        }
+        order.clear();
+        history.length=0;
+        initial=cuts=restored.cuts;
+        initialOrder=restored.layout?.order;
+        pos=restored.frame;
+        anchor=0;
+        display();
+        if (restored.layout) order.start(restored.layout);
+        else { note(); scrub.focus({preventScroll:true}); }
+        notice(t("Loaded the saved cuts and shot order.","已载入保存的剪点和镜头顺序。"));
+      });
+    },{signal});
+    show("sceneFiles",true);
     show("sceneBusy",false);
     show("sceneWork",true);
     note();
