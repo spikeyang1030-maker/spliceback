@@ -6,7 +6,7 @@
 
 | What do you still have? | Try it in the browser |
 | --- | --- |
-| One finished MP4 | [Find the cuts](https://spikeyang1030-maker.github.io/spliceback/split/#en) and open four editable shots in Shotcut. [Download the example project](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
+| One finished MP4 | [Move the geese to the start](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#en) and save a silent MP4. [Download the example project](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
 | A folder of numbered files | [Find the finished movie](https://spikeyang1030-maker.github.io/spliceback/find/#en) by comparing the footage. |
 | A vertical edit and its wide takes | [Reveal the missing sides](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) and recover frames before a cut. |
 
@@ -88,9 +88,9 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 
 ## Recover your own cut
 
-**Only have one video?** [Open the 10-second exercise](https://spikeyang1030-maker.github.io/spliceback/split/#en) or drop one movie onto **Open videos together**. Check the frames on either side of each cut. Green marks will split the picture. Orange suggestions need confirmation. Export the project beside your original video. This creates an editable timeline using the footage still in the file. [Measurements, failure cases and export formats](docs/split.md)
+**Only have one video?** [Open the 10-second exercise](https://spikeyang1030-maker.github.io/spliceback/split/#en) or drop one movie onto **Open videos together**. Check the frames on either side of each cut. Green marks will split the picture. Orange suggestions need confirmation. Choose **Reorder shots**, drag a shot to its new position, then **Make silent MP4**. Export the project beside your original video. This creates an editable timeline using the footage still in the file. [Measurements, failure cases and export formats](docs/split.md)
 
-[![Check both frames at a cut between the Shanghai skyline and a family of geese](docs/split-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/#en)
+[![A family of geese moves to the start of a four-shot edit. Download a silent MP4 or keep the shots editable.](docs/order-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#en)
 
 **Not sure which file is the finished movie?** [Try four unlabeled videos](https://spikeyang1030-maker.github.io/spliceback/find/#en). Click the suggested source names to preview matching sequences, then confirm the edit. For your own files, choose **Open videos together** in the Local preview. You can always override the suggestion. [What the picture search checks and when it abstains](docs/discovery.md)
 

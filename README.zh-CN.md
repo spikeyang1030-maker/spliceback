@@ -6,7 +6,7 @@
 
 | 手里还剩什么 | 在浏览器里试试 |
 | --- | --- |
-| 一条 MP4 成片 | [找出剪点](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，在 Shotcut 里单独移动四个镜头。[下载示例工程](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
+| 一条 MP4 成片 | [让雁群先出场](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#zh)，直接生成静音 MP4。[下载示例工程](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
 | 一堆只有编号的文件 | [从四份视频里认出成片](https://spikeyang1030-maker.github.io/spliceback/find/#zh)，再重建时间线。 |
 | 竖屏成片和横屏原片 | [拖出竖屏外的画面](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)，把剪点前的画面加回来。 |
 
@@ -92,9 +92,9 @@
 
 ## 用自己的视频
 
-**只剩一条视频？** [打开十秒样片](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，或把自己的成片拖到「整组视频一起选」区域。查看剪点两侧的画面。绿色标记会将镜头切开，橙色位置需要手动确认。下载工程后和原视频放在同一个文件夹。这个模式只能使用成片里仍有的画面。[实测结果、失败案例和导出格式](docs/split.md)
+**只剩一条视频？** [打开十秒样片](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，或把自己的成片拖到「整组视频一起选」区域。查看剪点两侧的画面。绿色标记会将镜头切开，橙色位置需要手动确认。点「重排镜头」，把第二个镜头拖到最左边，再点「生成静音 MP4」。想接着剪，可以下载工程，和原视频放在同一个文件夹。这个模式只能使用成片里仍有的画面。[实测结果、失败案例和导出格式](docs/split.md)
 
-[![第 54 帧的上海夜景和第 55 帧的雁群，下面是标出三个剪点的时间线](docs/split-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/#zh)
+[![从一条成片拆出四个镜头，把雁群移到开头，播放并下载新顺序](docs/order-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#zh)
 
 **文件名都是编号，哪一份才是成片？** [用四个视频试一下](https://spikeyang1030-maker.github.io/spliceback/find/#zh)。点击预览下的文件名，检查成片里的对应画面。核对后点「重建时间线」。用自己的素材时，在当前预览版点「整组视频一起选」。可以手动改选，证据不足时由你指定。若只有一份竖屏视频，其余都是 16:9 原片，工具会先按尺寸推荐并提供横屏恢复选项。[测试结果与适用范围](docs/discovery.md)
 

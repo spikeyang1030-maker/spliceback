@@ -45,6 +45,68 @@ async function timeline(page,ext) {
   if (await page.isVisible("#sceneKitNote")) return Buffer.from(unzipSync(file)["shots."+ext]).toString();
   return file.toString();
 }
+async function reorder(page,name,shots) {
+  await page.click("#sceneReorder");
+  const cards = page.locator("#orderCards button");
+  assert.equal(await cards.count(),shots);
+  const order = ()=>cards.evaluateAll(nodes=>nodes.map(node=>Number(node.querySelector("b").textContent.slice(-2))));
+  const original = Array.from({length:shots},(_,i)=>i+1);
+  const moved = [2,1,...original.slice(2)];
+  if (name==="shots") {
+    assert.equal(await cards.nth(1).getAttribute("aria-pressed"),"true");
+    await page.click("#orderLater");
+    assert.deepEqual(await order(),[1,3,2,4]);
+    await page.click("#orderEarlier");
+    assert.deepEqual(await order(),original);
+    await cards.last().dragTo(cards.first());
+    assert.deepEqual(await order(),[4,1,2,3]);
+    await page.click("#orderUndo");
+    assert.deepEqual(await order(),original);
+    // Start, cancel, and reorder mid-render without waiting for the
+    // encoder. A result from an obsolete worker must not become available.
+    await page.evaluate(()=>{
+      for (const id of ["orderRender","orderCancel","orderRender","orderFirst"]) document.getElementById(id).click();
+    });
+    assert.ok(await page.isHidden("#orderProgress"));
+    assert.ok(await page.isHidden("#orderSave"));
+    await page.click("#orderUndo");
+    await page.setViewportSize({width:320,height:710});
+    assert.ok(await page.locator("#scenes").evaluate(d=>d.scrollWidth<=d.clientWidth));
+    assert.ok(await cards.evaluateAll(nodes=>nodes.every(c=>c.scrollWidth<=c.clientWidth && c.lastElementChild.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom)));
+    await page.setViewportSize({width:1160,height:820});
+    await cards.nth(1).click();
+  }
+  await page.click("#orderFirst");
+  assert.deepEqual(await order(),moved);
+  await page.click("#orderBack");
+  assert.ok(await page.isVisible("#orderReset"));
+  await page.click("#orderStay");
+  const mlt = await timeline(page,"mlt");
+  await writeFile(resolve(folder,name+"-reordered.mlt"),mlt);
+  if (name!=="shots") {
+    assert.ok((await page.textContent("#sceneAudio")).includes("A1"));
+    assert.match(mlt,/<entry producer="mix" in="0" out="239"/);
+  }
+  await page.click("#orderRender");
+  await page.waitForSelector("#orderSave:visible,#orderRender:visible");
+  assert.ok(await page.isVisible("#orderSave"),await page.textContent("#orderHint"));
+  await page.waitForFunction(()=>document.getElementById("orderVideo").readyState>=2);
+  await writeFile(resolve(folder,name+"-silent.mp4"),await download(page,"orderSave"));
+  await page.keyboard.press("Escape");
+  assert.ok(await page.isVisible("#sceneDiscard"));
+  await page.click("#sceneKeep");
+  await page.click("#orderLater");
+  assert.ok(await page.isHidden("#orderSave"));
+  assert.equal(await page.getAttribute("#orderVideo","src"),null);
+  await page.click("#orderUndo");
+  assert.deepEqual(await order(),moved);
+  await page.click("#orderBack");
+  await page.click("#orderLeave");
+  assert.ok(await page.isVisible("#sceneReview"));
+  await page.click("#sceneReorder");
+  assert.deepEqual(await order(),original);
+  await page.click("#orderBack");
+}
 const boundaries = [55,118,185];
 try {
   await mkdir(folder,{recursive:true});
@@ -92,6 +154,12 @@ try {
   const otio=JSON.parse(await timeline(p,"otio"));
   assert.equal(otio.tracks.children.length,1);
   assert.deepEqual(otio.tracks.children[0].children.map(c=>c.source_range.start_time.value),[0,...boundaries]);
+  await p.setViewportSize({width:1160,height:820});
+  await at(p,54);
+  await p.click("#sceneForward");
+  await at(p,55);
+  await reorder(p,"shots",4);
+  assert.equal(await timeline(p,"mlt"),mlt);
   const [picker]=await Promise.all([p.waitForEvent("filechooser"),p.click("#sceneOwn")]);
   await picker.setFiles({name:"a & b.mp4",mimeType:"video/mp4",buffer:movie});
   await ready(p);
@@ -103,6 +171,14 @@ try {
   await p.click("#sceneLeave");
   assert.equal(await p.getAttribute("#sceneAfter","src"),null);
   await p.close();
+
+  const jump=await open(sample+"?order=1","en");
+  await jump.waitForSelector("#orderCards button");
+  assert.equal(await jump.locator("#orderCards button").count(),4);
+  assert.ok(await jump.isEnabled("#orderFirst"));
+  await jump.click("#orderBack");
+  await at(jump,55);
+  await jump.close();
 
   const page=await open(local,"en");
   assert.ok(await page.isHidden("#singleAgain"));
@@ -117,6 +193,12 @@ try {
   await page.click("#sceneNext");
   await page.keyboard.press("ArrowRight");
   await page.click("#sceneMove");
+  await page.click("#sceneReorder");
+  await page.click("#orderFirst");
+  assert.match(await timeline(page,"csv"),/0,66,kept,"MOV_0820.mp4",119,185,/);
+  await page.click("#orderBack");
+  await page.click("#orderLeave");
+  assert.deepEqual(await cuts(page),[55,119,185]);
   const csv=await timeline(page,"csv");
   assert.deepEqual(csv.trim().split(/\r?\n/).slice(1).map(line=>line.split(",").slice(0,3)),
     [["0","55","kept"],["55","119","kept"],["119","185","kept"],["185","240","kept"]]);
@@ -131,9 +213,15 @@ try {
   await page.setInputFiles("#singleFile",".cache/find-demo/MOV_0712.mp4");
   await ready(page);
   assert.deepEqual(await cuts(page),[]);
+  assert.ok(await page.isHidden("#sceneReorder"));
   assert.ok(await page.isDisabled("#sceneNext"));
   await page.click("#sceneToggle");
   assert.deepEqual(await cuts(page),[1]);
+  await page.click("#sceneReorder");
+  await page.click("#orderFirst");
+  assert.match(await timeline(page,"mlt"),/<entry producer="chain0" in="0" out="0"\/>/);
+  await page.click("#orderUndo");
+  await page.click("#orderBack");
   await page.click("#sceneUndo");
   await page.click("#sceneClose");
   if (process.argv.includes("--jumps")) {
@@ -167,10 +255,11 @@ try {
       assert.equal(otio.tracks.children[1].children.length,1);
       assert.deepEqual(await cuts(page),[42,94,142,184]);
       await writeFile(resolve(folder,name+".mlt"),mlt);
+      await reorder(page,name,5);
       await page.click("#sceneClose");
     }
   }
   await page.close();
   assert.deepEqual(issues,[]);
-  console.log("Single-file import, review, move/add/remove, undo, four formats, discard and sample bundle passed.");
+  console.log("Single-file import, review, move/add/remove, drag, reorder, cancel, silent MP4, undo, four formats, discard and sample bundle passed.");
 } finally { await browser.close(); }

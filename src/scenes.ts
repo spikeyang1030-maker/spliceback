@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
 import type { Mix } from "./core/mix.ts";
+import { shotOrder } from "./order.ts";
 import { splitMovie } from "./core/scenes.ts";
 import { clock } from "./core/timing.ts";
 import type { Clip, Still } from "./core/types.ts";
@@ -46,10 +47,12 @@ export function findCuts(file: File, sample = false) {
     write("sceneName","");
     panel.close();
   }
-  function changed() { return cuts.length!==initial.length || cuts.some((n,i)=>n!==initial[i]); }
+  let orderChanged=()=>false;
+  function changed() { return orderChanged() || cuts.length!==initial.length || cuts.some((n,i)=>n!==initial[i]); }
   let openAnother=false;
   function requestClose() {
     if (!changed()) { leave(); return; }
+    show("orderReset",false);
     show("sceneDiscard",true);
     button("sceneKeep").focus();
   }
@@ -139,7 +142,10 @@ export function findCuts(file: File, sample = false) {
         g.fillRect(x-7,0,14,10);
       }
     }
+    const order=shotOrder(file,reference,stills,signal,()=>cuts,()=>pos,note);
+    orderChanged=order.changed;
     function display() {
+      order.availability();
       write("sceneCount",t(cuts.length+" cuts · "+(cuts.length+1)+" shots",
         cuts.length+" 个剪点 · "+(cuts.length+1)+" 个镜头"));
       const accepted=new Set(cuts);
@@ -212,7 +218,7 @@ export function findCuts(file: File, sample = false) {
     scrub.addEventListener("input",()=>move(scrub.valueAsNumber),{signal});
     list.addEventListener("change",()=>move(Number(list.value)),{signal});
     panel.addEventListener("keydown",e=>{
-      if (e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (order.current() || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
       const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
       if (!d) return;
       e.preventDefault();
@@ -221,9 +227,15 @@ export function findCuts(file: File, sample = false) {
     },{signal});
 
     function note() {
+      write("sceneExport",sample ? order.changed() ?
+        t("Original + reordered project ZIP","下载原片和重排工程 ZIP") :
+        t("Download video + project ZIP","下载样片和工程 ZIP") :
+        t("Download timeline","下载时间线"));
       const audio = format.value==="mlt" || format.value==="otio";
       const mixNote = !audio ? t("Picture timing only.","仅含画面时间信息。") :
-        mix.status==="ready" ? t("One continuous audio track on A1.","声音完整保留在 A1 轨道。") :
+        mix.status==="ready" ? order.current() ?
+        t("A1 stays in the original order. Only the picture moves.","A1 声音保持原顺序，只有画面改变位置。") :
+        t("One continuous audio track on A1.","声音完整保留在 A1 轨道。") :
         mix.status==="silent" ? t("Silent video.","静音视频。") :
         t("Audio timing or format unsupported. Picture only.","声音格式或时间不兼容，仅导出画面。");
       write("sceneAudio",mixNote+" "+t("Keep the project beside this video. Only footage in this file is available.",
@@ -234,7 +246,7 @@ export function findCuts(file: File, sample = false) {
       const download=button("sceneExport");
       download.disabled=true;
       try {
-        const edit=splitMovie(reference,cuts);
+        const edit=splitMovie(reference,cuts,order.current());
         const mixOk=mix.status==="ready";
         const ext=format.value;
         const text=ext==="mlt"?toMlt(edit,"",mixOk):ext==="otio"?toOtio(edit,"",mixOk):
@@ -263,6 +275,7 @@ export function findCuts(file: File, sample = false) {
     show("sceneWork",true);
     note();
     display();
+    if (sample && new URLSearchParams(location.search).get("order")==="1") button("sceneReorder").click();
   }
   try {
     workerUrl=URL.createObjectURL(new Blob([WORKER_SOURCE],{type:"text/javascript"}));

@@ -334,42 +334,73 @@
     <progress id="sceneProgress" max="1" value="0"></progress>
   </div>
   <div id="sceneWork" hidden>
-    <div class="sceneBar">
-      <div id="sceneTotals">
-        <strong id="sceneCount" role="status"></strong>
-        <button id="sceneSuggest" class="small" hidden></button>
+    <div id="sceneReview">
+      <div class="sceneBar">
+        <div id="sceneTotals">
+          <strong id="sceneCount" role="status"></strong>
+          <button id="sceneSuggest" class="small" hidden></button>
+        </div>
+        <div id="sceneNav">
+          <button class="small" id="scenePrev" data-zh="上一剪点">Previous cut</button>
+          <select id="sceneList"></select>
+          <button class="small" id="sceneNext" data-zh="下一剪点">Next cut</button>
+        </div>
       </div>
-      <div id="sceneNav">
-        <button class="small" id="scenePrev" data-zh="上一剪点">Previous cut</button>
-        <select id="sceneList"></select>
-        <button class="small" id="sceneNext" data-zh="下一剪点">Next cut</button>
+      <div id="scenePair">
+        <div><video id="sceneBefore" muted playsinline disablepictureinpicture preload="auto"></video>
+          <div><span data-zh="前一帧">Before</span><b id="sceneA"></b></div></div>
+        <div><video id="sceneAfter" muted playsinline disablepictureinpicture preload="auto"></video>
+          <div><span data-zh="当前帧">Current</span><b id="sceneB"></b></div></div>
+      </div>
+      <p id="sceneVideoError" hidden class="error" data-zh="浏览器无法预览这段画面。请在剪辑软件里检查导出的剪点。">Preview unavailable. Check the exported cuts in your editor.</p>
+      <div id="sceneRail">
+        <canvas id="sceneStrip" width="1440" height="90" aria-hidden="true"></canvas>
+        <input type="range" id="sceneFrame" min="1" step="1">
+      </div>
+      <div id="sceneAdjust">
+        <div>
+          <button class="small" id="sceneBack">−1</button>
+          <output for="sceneFrame" id="sceneTime"></output>
+          <button class="small" id="sceneForward">+1</button>
+        </div>
+        <div>
+          <button class="small" id="sceneToggle"></button>
+          <button class="small" id="sceneMove" hidden data-zh="移动剪点到这里">Move cut here</button>
+          <button class="small" id="sceneUndo" data-zh="撤销">Undo</button>
+        </div>
+      </div>
+      <p id="sceneHint"></p>
+    </div>
+    <div id="orderWork" hidden>
+      <div class="sceneBar">
+        <strong id="orderSummary" role="status"></strong>
+        <button class="small" id="orderBack" data-zh="返回剪点">Back to cuts</button>
+      </div>
+      <div id="orderReset" hidden>
+        <span data-zh="返回会还原镜头顺序，已调整的剪点会保留。">Returning resets the shot order. Your cuts will stay.</span>
+        <button class="small" id="orderStay" data-zh="继续重排">Keep editing</button>
+        <button class="small" id="orderLeave" data-zh="还原顺序并返回">Reset and go back</button>
+      </div>
+      <div id="orderCards"></div>
+      <div id="orderTools">
+        <button class="small" id="orderEarlier" data-zh="← 前移">← Earlier</button>
+        <button class="small" id="orderLater" data-zh="后移 →">Later →</button>
+        <button class="small" id="orderFirst" data-zh="移到开头">Move to start</button>
+        <button class="small" id="orderUndo" data-zh="撤销移动">Undo move</button>
+      </div>
+      <div id="orderWatch" hidden>
+        <video id="orderVideo" muted controls playsinline disablepictureinpicture></video>
+      </div>
+      <div id="orderOutput">
+        <span id="orderHint"></span>
+        <button id="orderRender" class="accent" data-zh="生成静音 MP4">Make silent MP4</button>
+        <progress id="orderProgress" max="1" value="0" hidden></progress>
+        <button id="orderCancel" class="small" hidden data-zh="取消生成">Cancel render</button>
+        <button id="orderSave" class="accent" hidden data-zh="下载静音 MP4">Save silent MP4</button>
       </div>
     </div>
-    <div id="scenePair">
-      <div><video id="sceneBefore" muted playsinline disablepictureinpicture preload="auto"></video>
-        <div><span data-zh="前一帧">Before</span><b id="sceneA"></b></div></div>
-      <div><video id="sceneAfter" muted playsinline disablepictureinpicture preload="auto"></video>
-        <div><span data-zh="当前帧">Current</span><b id="sceneB"></b></div></div>
-    </div>
-    <p id="sceneVideoError" hidden class="error" data-zh="浏览器无法预览这段画面。请在剪辑软件里检查导出的剪点。">Preview unavailable. Check the exported cuts in your editor.</p>
-    <div id="sceneRail">
-      <canvas id="sceneStrip" width="1440" height="90" aria-hidden="true"></canvas>
-      <input type="range" id="sceneFrame" min="1" step="1">
-    </div>
-    <div id="sceneAdjust">
-      <div>
-        <button class="small" id="sceneBack">−1</button>
-        <output for="sceneFrame" id="sceneTime"></output>
-        <button class="small" id="sceneForward">+1</button>
-      </div>
-      <div>
-        <button class="small" id="sceneToggle"></button>
-        <button class="small" id="sceneMove" hidden data-zh="移动剪点到这里">Move cut here</button>
-        <button class="small" id="sceneUndo" data-zh="撤销">Undo</button>
-      </div>
-    </div>
-    <p id="sceneHint"></p>
     <div id="sceneActions">
+      <button id="sceneReorder" data-zh="重排镜头 →">Reorder shots →</button>
       <span id="sceneKitNote" hidden data-zh="解压后打开工程">Extract the ZIP to open the project</span>
       <select id="sceneFormat">
         <option value="mlt">Shotcut / MLT</option>

@@ -1,4 +1,4 @@
-"""Render the browser's one-file Shotcut projects, then reorder their V1 clips."""
+"""Check browser MP4s and render the browser's one-file Shotcut projects in both orders."""
 import argparse
 from fractions import Fraction
 from pathlib import Path
@@ -53,18 +53,29 @@ def check(melt, name, movie, cuts, fps, channels):
         playlist.remove(entries[-1])
         playlist.insert(list(playlist).index(entries[0]), entries[-1])
         project.write(work / "moved.mlt", encoding="utf-8", xml_declaration=True)
+        # Also render the browser's own reorder. It moves the second shot
+        # to the front. Its A1, when present, must still be continuous.
+        shutil.copyfile(OUTPUT / f"{name}-reordered.mlt", work / "second.mlt")
         original = list(pictures(movie, fps))
         sums = np.stack([blocks(image) for image in original])
         assert len(original) == cuts[-1]
         frames = list(range(len(original)))
-        for project_name in ("split", "moved"):
+        second = frames[cuts[1]:cuts[2]] + frames[:cuts[1]] + frames[cuts[2]:]
+        silent = OUTPUT / f"{name}-silent.mp4"
+        with av.open(str(silent)) as media:
+            assert len(media.streams.audio) == 0
+        for i, (picture, expected) in enumerate(zip(pictures(silent, fps), second, strict=True)):
+            winner = nearest(original, sums, picture, expected)
+            assert winner == [expected], (name, "silent", i, winner, expected)
+        print(f"{name}/browser verified {len(second)} silent frames at {fps} fps")
+        orders = {"split": frames, "moved": frames[cuts[-2]:] + frames[:cuts[-2]], "second": second}
+        for project_name, order in orders.items():
             render = project_name + ".mkv"
             audio = ["acodec=pcm_f32le", f"ar={RATE}", "channels=2"] if channels else ["an=1"]
             subprocess.run([melt, "-silent", project_name + ".mlt", "-consumer", "avformat:" + render,
                             "vcodec=ffv1", "pix_fmt=yuv420p", *audio, "real_time=-1", "threads=2"],
                            cwd=work, check=True, timeout=90)
             output = pictures(work / render, fps)
-            order = frames if project_name == "split" else frames[cuts[-2]:] + frames[:cuts[-2]]
             for i, (picture, expected) in enumerate(zip(output, order, strict=True)):
                 winner = nearest(original, sums, picture, expected)
                 assert winner == [expected], (name, project_name, i, winner, expected)

@@ -84,14 +84,14 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
   const full = prepare(single ? template
     .replace("SpliceBack · Recover a video timeline","Turn one video into editable shots · SpliceBack")
     .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
-      "Find hard cuts in one video. Review the frames on either side and download an editable Shotcut project. Runs locally.")
+      "Find cuts in one video. Rearrange the shots and save a silent MP4 or an editable timeline. Runs locally.")
     .replace("SpliceBack-Local.html","SpliceBack-Split.html")
     .replace("<style>", `<meta property="og:type" content="website">
 <meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/split/">
 <meta property="og:title" content="One video. Four editable shots. · SpliceBack">
-<meta property="og:description" content="See how a finished MP4 becomes a Shotcut timeline. Check both sides of a cut and try your own video locally.">
+<meta property="og:description" content="Move the geese ahead of the skyline. Save a silent MP4 or an editable Shotcut timeline, all in your browser.">
 <meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/split/preview.jpg">
-<meta property="og:image:alt" content="A recovered cut between the Shanghai skyline and a family of geese at frame 55.">
+<meta property="og:image:alt" content="Four shots from a single MP4, with the geese moved to the start of the movie.">
 <meta name="twitter:card" content="summary_large_image">
 <style>`)
     : find ? template

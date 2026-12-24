@@ -533,6 +533,27 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #sceneToggle,#sceneMove{color:var(--lime)}
 #scenes #sceneHint,#scenes #sceneAudio{font-size:13px;color:#c5ccd0;margin-top:10px}
 #sceneActions{border-top:1px solid #363d41;justify-content:flex-end;margin-top:14px;padding-top:14px}
+#sceneReorder{color:var(--lime);border-color:#587343;background:#24301d;margin-right:auto}
+#orderSummary{color:var(--lime);font-size:15px}
+#orderCards{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-height:43dvh;overflow:auto;padding:4px}
+#orderCards button{display:block;cursor:grab;user-select:none;background:#202629;border:2px solid #363e44;min-width:0;padding:4px;text-align:left;overflow:hidden}
+#orderCards button[aria-pressed=true]{color:var(--lime);background:#22331d;border-color:var(--lime)}
+#orderCards canvas{display:block;aspect-ratio:16/9;width:100%;height:auto;background:#101215;border-radius:4px;object-fit:contain}
+#orderCards b,#orderCards span{display:inline-block;margin:7px 4px 3px;overflow-wrap:anywhere;white-space:normal}
+#orderCards b{font-size:13px}
+#orderCards span{font:11px var(--mono);color:#c0c9ce}
+#orderCards button:hover{border-color:#929d9e}
+#orderCards button>*{pointer-events:none}
+#orderCards button.target{border-color:#eefeca;background:#384633}
+#orderCards button[aria-pressed=true]:hover{border-color:var(--lime)}
+#orderTools,#orderOutput,#orderReset{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#orderTools,#orderOutput,#orderWatch{margin-top:12px}
+#orderFirst{color:var(--lime)}
+#orderFirst:not(:disabled){background:#283820;border-color:#67844e}
+#orderOutput span,#orderReset span{flex:1 1 220px;font-size:13px;color:#c5ccd0}
+#orderReset{background:#392a20;padding:10px;border-radius:7px;margin-bottom:8px}
+#orderVideo{height:min(30dvh,295px);border-radius:7px}
+#orderProgress{width:min(170px,100%)}
 #sceneKitNote{margin-right:auto;color:var(--dim);font-size:13px}
 #sceneDiscard{background:#392a20;margin-top:12px;padding:10px;border-radius:7px}
 #sceneDiscard span{margin-right:auto}
@@ -551,4 +572,10 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
   #sceneActions>*{flex:1 0 auto}
   #scenes #sceneHint,#scenes #sceneAudio{font-size:12px}
   #sceneKitNote{width:100%}
+  #orderCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #orderCards b,#orderCards span{display:block;margin:4px 2px}
+  #orderCards span{font-size:10px}
+  #orderTools{display:grid;grid-template-columns:1fr 1fr}
+  #orderTools button{font-size:12px;padding:7px}
+  #orderVideo{height:min(25dvh,52vw)}
 }

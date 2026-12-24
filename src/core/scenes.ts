@@ -69,9 +69,10 @@ export function detectCuts(track: Track) {
 
 /** Every piece still points into the original export, on its own clock.
  * No imaginary camera file, handles, or synthetic similarity scores. */
-export function splitMovie(reference: Clip, cuts: readonly number[]): Edit {
+export function splitMovie(reference: Clip, cuts: readonly number[], order?: readonly number[]): Edit {
   const edit: Edit = {
     reference, sources: [], splitOnly: true,
+    ...(order === undefined ? {} : {splitOrder: [...order]}),
     segments: [...cuts,reference.frameCount].map((end,i)=>({
       start: i ? cuts[i-1] : 0, end, status: "kept", match: null, alternatives: [],
     })),

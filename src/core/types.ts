@@ -50,6 +50,8 @@ export interface Segment {
 export interface Edit {
   /** Export-only cut list from a single movie. Every segment stays on the reference. */
   splitOnly?: true;
+  /** For one movie, keep the segments in source order and permute their playback. */
+  splitOrder?: number[];
   /** A portrait reference matched against full-width landscape originals. */
   portrait?: true;
   reference: Clip;

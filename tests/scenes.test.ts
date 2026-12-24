@@ -78,3 +78,37 @@ test("export-only split mode can't invent sources, alternatives or recovered mat
   edit.segments[0].status="missing";
   assert.throws(()=>toCsv(edit),/DATA/);
 });
+
+test("a moved shot has separate timeline and media clocks in every export",()=>{
+  const order=[1,0,3,2];
+  const edit=splitMovie(clip,[12,55,95],order);
+  order.reverse();
+  assert.deepEqual(edit.segments.map(s=>s.start),[0,12,55,95]);
+  assert.deepEqual(toCsv(edit).trim().split("\r\n").slice(1),[
+    '0,43,kept,"one & only.mp4",12,55,',
+    '43,55,kept,"one & only.mp4",0,12,',
+    '55,56,kept,"one & only.mp4",95,96,',
+    '56,96,kept,"one & only.mp4",55,95,',
+  ]);
+  const tracks=JSON.parse(toOtio(edit,"",true)).tracks.children;
+  const ranges=(i:number)=>tracks[i].children.map((c:{source_range:{start_time:{value:number};duration:{value:number}}})=>
+    [c.source_range.start_time.value,c.source_range.duration.value]);
+  assert.deepEqual(ranges(0),[[12,43],[0,12],[95,1],[55,40]]);
+  assert.deepEqual(ranges(1),[[0,96]]);
+  assert.match(toXmeml(edit),/<start>55<\/start><end>56<\/end>\s*<in>95<\/in><out>96<\/out>/);
+  assert.deepEqual([...toMlt(edit,"",true).matchAll(/<entry producer="chain0" in="(\d+)" out="(\d+)"\/>/g)]
+    .slice(1).map(a=>[+a[1],+a[2]]),[[12,54],[0,11],[95,95],[55,94]]);
+});
+
+test("the output order must visit every shot exactly once, and only in split mode",()=>{
+  for (const order of [[],[0],[0,1,2],[1,1],[-1,1],[1,2],[1,0.5],[NaN,1],Array(2)]) {
+    assert.throws(()=>splitMovie(clip,[8],order),/DATA/);
+  }
+  const edit=splitMovie(clip,[9,64],[2,0,1]);
+  assert.throws(()=>toMlt({...edit,splitOnly:undefined}),/DATA/);
+  edit.splitOrder![0]=0;
+  assert.throws(()=>toCsv(edit),/DATA/);
+  for (const encode of [toCsv,toMlt,toXmeml,toOtio]) {
+    assert.equal(encode(splitMovie(clip,[6,9],[0,1,2])),encode(splitMovie(clip,[6,9])));
+  }
+});

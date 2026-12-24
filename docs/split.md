@@ -2,7 +2,11 @@
 
 [Try the 10-second video](https://spikeyang1030-maker.github.io/spliceback/split/#en) · [中文示例](https://spikeyang1030-maker.github.io/spliceback/split/#zh) · [Get the sample and Shotcut timeline](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) · [Use my video](https://spikeyang1030-maker.github.io/spliceback/local/#en)
 
-Open the ZIP and extract it. Put `shots.mlt` and `MOV_0820.mp4` in the same folder. Open the project in Shotcut and move the last clip to the front. There is only one media file. Its four shots can now move independently.
+[**Move the geese ahead of the skyline →**](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#en) The demo detects three cuts in one file and selects the second shot. Choose **Move to start**, then **Make silent MP4**. Watch the first transition. The geese now give way to the skyline at frame 63.
+
+[![The second shot now comes first in the browser export](order-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/?order=1#en)
+
+To try the same thing in Shotcut, extract the example ZIP above. Put `shots.mlt` and `MOV_0820.mp4` in the same folder. Open the project in Shotcut and move the second clip to the front. There is only one media file. Its four shots can now move independently.
 
 [![The last Shanghai frame at 54 beside the first goose frame at 55, with three cut marks on the filmstrip](split-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/#en)
 
@@ -11,7 +15,9 @@ Open the ZIP and extract it. Put `shots.mlt` and `MOV_0820.mp4` in the same fold
 1. In desktop Chrome or Edge, open the [local editor](https://spikeyang1030-maker.github.io/spliceback/local/#en) and choose **Detect cuts**. You can also drop one movie onto **Open videos together**. The [offline ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) needs no network or sample footage. Use a constant frame rate and start with a short H.264 MP4. The limit is 120,000 frames.
 2. The left picture is the last frame before the cursor. The right picture would become the first frame of the new shot. **Next cut** or **Shift + →** goes to the next split. Press **←** or **→** to step one frame. Check both sides, then move the cut, remove it or add a missing one. Undo remembers 50 changes. The filmstrip uses sparse thumbnails.
 3. Green ticks are cuts. Orange ticks are possible jumps. Visit them with **Check possible cuts**. Until you choose **Add cut**, they do not change the exported project. Check timelapses, quick pans, flashes and changes of exposure.
-4. Download the timeline and keep it beside the unchanged video. If the editor cannot resolve the relative filename, relink it to that video. A personal export contains references to the video. The bundled demonstration instead downloads a ZIP containing its CC0 movie, the chosen format, a CSV and credits. Verify your download before closing. This view does not save a review session or restore a CSV.
+4. For two to 256 shots, choose **Reorder shots**. Drag a card or use **Earlier**, **Later** and **Move to start**. Cards keep their original numbers and inclusive frame labels. Very short shots may have no thumbnail. Undo remembers 50 moves. To adjust cuts again, confirm a return to the original order. Your cut corrections will stay.
+5. **Make silent MP4** renders the picture in the current order. Watch and save this version before moving another shot. Moving a card discards the preview or cancels an unfinished render. The MP4 needs a browser with H.264 encoding, even dimensions up to 2,073,600 pixels in area, 1–60 fps and at most two minutes. Longer movies can still export a timeline.
+6. Download the timeline and keep it beside the unchanged video. If the editor cannot resolve the relative filename, relink it to that video. A personal export contains references to the video. The demo bundles its original CC0 movie, the chosen format, a CSV and credits. The project references the original file in the new order. Save the silent preview separately. Verify your download before closing. This view does not save a review session or restore a CSV.
 
 Shotcut / MLT and OpenTimelineIO include a continuous A1 track when the existing [audio timing check](audio.md) accepts a single AAC-LC mix. Moving a clip on V1 leaves that track in place. XML and CSV describe picture timing. All ranges in the CSV start at zero and exclude the end frame. Each segment is marked `kept` because it uses the finished movie. In MLT the out point is inclusive.
 
@@ -75,4 +81,4 @@ node scripts/verify_split.mjs --mix --jumps
 python scripts/verify_split_export.py --melt melt
 ```
 
-The [render test](../scripts/verify_split_export.py) exercises the silent demo, a 24 fps stereo fixture and a 30000/1001 fps mono fixture. It renders each browser project twice, then checks the pictures in the original order and with the last shot moved to the front. Each of the 1,440 output frames must have the expected unique closest grayscale picture among all 240 movie frames. The two audio fixtures also check the decoded signal in a window per video frame. This exercises the Shotcut rendering engine. Other NLE imports may still need relinking.
+The [render test](../scripts/verify_split_export.py) exercises the silent demo, a 24 fps stereo fixture and a 30000/1001 fps mono fixture. For each movie it checks the browser's silent MP4 with the second shot moved to the front. MLT renders the browser project in its original order, an independent edit moving the last shot to the front and the browser's reordered project. Each of the 2,880 output frames must have the expected unique closest grayscale picture among all 240 movie frames. The two audio fixtures also check the decoded signal in a window per video frame. This exercises the Shotcut rendering engine. Other NLE imports may still need relinking.

@@ -57,6 +57,14 @@ export function validateEdit(edit: Edit): void {
   const clips = [reference, ...sources];
   const ids = new Set(clips.map(c => c.id));
   const names = new Set(clips.map(c => c.name.toLowerCase()));
+  if (edit.splitOrder !== undefined) {
+    const order = edit.splitOrder;
+    if (edit.splitOnly !== true || !Array.isArray(order) || order.length !== segments.length ||
+        new Set(order).size !== segments.length) throw new Error("DATA");
+    for (const i of order) {
+      if (!Number.isInteger(i) || i < 0 || i >= segments.length) throw new Error("DATA");
+    }
+  }
   if (edit.splitOnly) {
     if (edit.splitOnly !== true || sources.length || edit.portrait ||
         segments.some(s=>s.status!=="kept" || s.match || s.alternatives.length)) throw new Error("DATA");
@@ -91,4 +99,11 @@ export function validateEdit(edit: Edit): void {
     cursor = part.end;
   }
   if (cursor !== reference.frameCount) throw new Error("DATA");
+}
+
+/** The segments keep their original frame numbers. Iterate them in the
+ * requested order when writing a project or rendering the picture track. */
+export function playbackSegments(edit: Edit) {
+  validateEdit(edit);
+  return edit.splitOrder?.map(i => edit.segments[i]) ?? edit.segments;
 }

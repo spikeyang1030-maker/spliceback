@@ -1,13 +1,13 @@
 import { framingFilter, portraitMltPlan } from "./portrait-mlt.ts";
 import { isPortrait, isWide } from "./portrait-geometry.ts";
 import { roughCutPlan } from "./rough-cut.ts";
-import { validateEdit } from "./timing.ts";
+import { playbackSegments } from "./timing.ts";
 import type { Clip, Edit } from "./types.ts";
 
 /** Resolve the cut list once for all formats. Never promote an alternative to a match. */
 function cuts(edit: Edit) {
-  validateEdit(edit);
-  const { reference, sources, segments } = edit;
+  const segments = playbackSegments(edit);
+  const { reference, sources } = edit;
   const byId = new Map(sources.map(source => [source.id, source]));
   for (const clip of [reference, ...sources]) {
     if (!clip.name || /[/\\\0]/.test(clip.name) || clip.name === "." || clip.name === "..") {
@@ -15,9 +15,13 @@ function cuts(edit: Edit) {
     }
   }
 
-  return segments.map(({ start, end, status, match }) => {
+  let cursor = 0;
+  return segments.map(({ start: original, end: stop, status, match }) => {
+    const start = cursor;
+    const end = start + (stop - original);
+    cursor = end;
     const clip = match ? byId.get(match.sourceId)! : reference;
-    const input = match?.sourceStart ?? start;
+    const input = match?.sourceStart ?? original;
     const output = input + (end - start);
     const name = match ? clip.name : `[${status.toUpperCase()}] ${clip.name}`;
     const manual = status === "kept" || !!match?.manual;

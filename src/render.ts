@@ -6,11 +6,11 @@ import {
 } from "mediabunny";
 import { aacDelay, encodeTakes } from "./encode-takes.ts";
 import { takePcm } from "./take-pcm.ts";
-import { mp4Limit } from "./core/recut.ts";
+import { movieLimit, mp4Limit } from "./core/recut.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { comparisonPlan } from "./core/comparison.ts";
 import { cropWidth, isUhd } from "./core/portrait-geometry.ts";
-import { validateEdit } from "./core/timing.ts";
+import { playbackSegments, validateEdit } from "./core/timing.ts";
 import type { Clip, Edit, Segment } from "./core/types.ts";
 
 interface Shot {
@@ -50,8 +50,8 @@ function timelineShots(segments: Segment[], media: Clip[], files: readonly File[
   const byId = new Map(media.map((clip,i) => [clip.id, {clip, file:files[i]}]));
   const shots: Shot[] = [];
   for (const {start, end, match} of segments) {
-    // Only the rough cut permits fallback. Keep the reference clock for
-    // every unlinked interval, including shots with ranked alternatives.
+    // Single-file edits and rough cuts may fall back to the export.
+    // Use its original clock even when the playback order has changed.
     const sourceId = match?.sourceId ?? fallback?.id;
     if (sourceId === undefined) throw new Error("RENDER_MATCH");
     const sourceStart = match?.sourceStart ?? start;
@@ -300,6 +300,20 @@ export async function renderMovie(edit: Edit, files: readonly File[], progress: 
                                   signal: AbortSignal, sourceSound = false): Promise<Blob> {
   signal.throwIfAborted();
   return encode(plan(edit, files, false), progress, signal, sourceSound);
+}
+
+/** All picture ranges are from one file. Reordering never implies that
+ * speech or music can be cut safely, so this preview has no audio track. */
+export async function renderSplit(edit: Edit, file: File, progress: (fraction: number) => void,
+                                  signal: AbortSignal): Promise<Blob> {
+  signal.throwIfAborted();
+  const clip = edit.reference;
+  if (!edit.splitOnly || file.name !== clip.name) throw new Error("RENDER_SOURCE");
+  const limit = movieLimit(clip, clip);
+  if (limit) throw new Error(limit);
+  const shots = timelineShots(playbackSegments(edit), [clip], [file], clip);
+  const {width,height,fps,frameCount} = clip;
+  return encode({width,height,fps,frameCount,shots},progress,signal,false);
 }
 
 /** Silent, original-timing preview. Files start with the portrait reference. */
