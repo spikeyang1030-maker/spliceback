@@ -282,6 +282,12 @@
     <button id="trySet" class="flat" data-zh="再试一次四个视频的示例">Try the four-file example again</button>
     <a id="findExample" href="https://spikeyang1030-maker.github.io/spliceback/find/" target="_blank" rel="noreferrer" data-zh="先试试四个视频的示例 ↗">Try four sample videos ↗</a>
   </div>
+  <div id="singleRow" hidden>
+    <button class="flat" id="singleOpen" data-zh="只有一条成片？检测剪点">Only have the finished video? Detect cuts</button>
+    <input hidden id="singleFile" type="file" accept=".mp4,.mov,.webm">
+    <button class="flat" id="singleAgain" hidden data-zh="再试一次单片示例">Replay one-video demo</button>
+    <a id="singleLink" hidden href="https://spikeyang1030-maker.github.io/spliceback/split/" target="_blank" rel="noreferrer" data-zh="试试十秒样片 ↗">Try a 10-second clip ↗</a>
+  </div>
   <label class="drop" id="refDrop">
     <svg viewBox="0 0 64 46" aria-hidden="true"><rect x="6" y="4" width="52" height="36" rx="5"/><path d="M27 14l13 8-13 8z"/></svg>
     <b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm">
@@ -312,6 +318,74 @@
     <button id="inspect" hidden data-zh="检查素材">Check files</button>
     <button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button>
   </div>
+  </div>
+</dialog>
+<dialog id="scenes" aria-labelledby="sceneTitle">
+  <div class="bar">
+    <div>
+      <h2 id="sceneTitle" data-zh="从一条视频找回剪点">Find cuts in one video</h2>
+      <div id="sceneName" dir="auto"></div>
+    </div>
+    <button class="small" id="sceneOwn" hidden data-zh="用自己的视频">Use my video</button>
+    <button class="close" id="sceneClose" aria-label="Close">×</button>
+  </div>
+  <div id="sceneBusy">
+    <p id="sceneStage" role="status"></p>
+    <progress id="sceneProgress" max="1" value="0"></progress>
+  </div>
+  <div id="sceneWork" hidden>
+    <div class="sceneBar">
+      <div id="sceneTotals">
+        <strong id="sceneCount" role="status"></strong>
+        <button id="sceneSuggest" class="small" hidden></button>
+      </div>
+      <div id="sceneNav">
+        <button class="small" id="scenePrev" data-zh="上一剪点">Previous cut</button>
+        <select id="sceneList"></select>
+        <button class="small" id="sceneNext" data-zh="下一剪点">Next cut</button>
+      </div>
+    </div>
+    <div id="scenePair">
+      <div><video id="sceneBefore" muted playsinline disablepictureinpicture preload="auto"></video>
+        <div><span data-zh="前一帧">Before</span><b id="sceneA"></b></div></div>
+      <div><video id="sceneAfter" muted playsinline disablepictureinpicture preload="auto"></video>
+        <div><span data-zh="当前帧">Current</span><b id="sceneB"></b></div></div>
+    </div>
+    <p id="sceneVideoError" hidden class="error" data-zh="浏览器无法预览这段画面。请在剪辑软件里检查导出的剪点。">Preview unavailable. Check the exported cuts in your editor.</p>
+    <div id="sceneRail">
+      <canvas id="sceneStrip" width="1440" height="90" aria-hidden="true"></canvas>
+      <input type="range" id="sceneFrame" min="1" step="1">
+    </div>
+    <div id="sceneAdjust">
+      <div>
+        <button class="small" id="sceneBack">−1</button>
+        <output for="sceneFrame" id="sceneTime"></output>
+        <button class="small" id="sceneForward">+1</button>
+      </div>
+      <div>
+        <button class="small" id="sceneToggle"></button>
+        <button class="small" id="sceneMove" hidden data-zh="移动剪点到这里">Move cut here</button>
+        <button class="small" id="sceneUndo" data-zh="撤销">Undo</button>
+      </div>
+    </div>
+    <p id="sceneHint"></p>
+    <div id="sceneActions">
+      <span id="sceneKitNote" hidden data-zh="解压后打开工程">Extract the ZIP to open the project</span>
+      <select id="sceneFormat">
+        <option value="mlt">Shotcut / MLT</option>
+        <option value="otio">OpenTimelineIO</option>
+        <option value="xml">Final Cut Pro 7 XML</option>
+        <option value="csv">CSV</option>
+      </select>
+      <button class="accent" id="sceneExport" data-zh="下载时间线">Download timeline</button>
+    </div>
+    <p id="sceneAudio"></p>
+    <p id="sceneError" class="error" role="status" hidden></p>
+  </div>
+  <div id="sceneDiscard" hidden>
+    <span data-zh="关闭前请确认已下载改动。">Check that you saved your changes before closing.</span>
+    <button class="small" id="sceneKeep" data-zh="继续编辑">Keep editing</button>
+    <button class="small" id="sceneLeave" data-zh="确认关闭">Close anyway</button>
   </div>
 </dialog>
 <dialog id="chooseEdit" aria-labelledby="chooseTitle" aria-describedby="setTip">

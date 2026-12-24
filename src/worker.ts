@@ -1,3 +1,4 @@
+import { detectCuts } from "./core/scenes.ts";
 import { findEdit } from "./core/find-edit.ts";
 import { checkFootage, portraitInSet } from "./core/footage.ts";
 import { movingFrames } from "./read-motion.ts";
@@ -15,7 +16,7 @@ import { decode, inspectMix, reopen } from "./media.ts";
 
 function clip({ pixels: _, detail: __, ...rest }: Track): Clip { return rest; }
 
-type Request = File[] | {discover:true,files:File[]} | {inspect:File[]} |
+type Request = File[] | {split:File} | {discover:true,files:File[]} | {inspect:File[]} |
   {files:File[], portrait:true, scanRate?:number} |
   {files:File[], edit:Edit, rescan?:boolean, motion?:boolean} |
   {probe:{file:File,clip:Clip}[]};
@@ -34,6 +35,22 @@ self.onmessage = async (event: MessageEvent<Request>) => {
       results.push([clip.id,(await inspectMix(file,clip)).status]);
     }
     self.postMessage(results);
+    return;
+  }
+  if ("split" in event.data) {
+    try {
+      const file = event.data.split;
+      if (!validName(file.name)) throw new Error("NAME");
+      const stills: Still[] = [];
+      const {rates, ...track} = await decode(file,"reference",MAX_FRAMES,p=>
+        self.postMessage({type:"decode",p}),stills);
+      const reference = clip(track);
+      const {cuts,suggestions} = detectCuts(track);
+      const mix = await inspectMix(file,reference);
+      self.postMessage({type:"split",reference,cuts,suggestions,stills,mix});
+    } catch (error) {
+      self.postMessage({type:"error",message:error instanceof Error ? error.message : "DATA"});
+    }
     return;
   }
   const files = Array.isArray(event.data) ? event.data : event.data.files;

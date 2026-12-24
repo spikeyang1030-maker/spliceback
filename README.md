@@ -1,8 +1,14 @@
 # SpliceBack
 
-**Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
+**Lost your editing project?** Turn one finished video into editable shots. If you still have the original recordings, SpliceBack can also find the source frames and bring back footage you cut. Runs locally in desktop Chrome and Edge.
 
-[**Reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Find the edit among four files](https://spikeyang1030-maker.github.io/spliceback/find/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
+[**Use my footage →**](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
+
+| What do you still have? | Try it in the browser |
+| --- | --- |
+| One finished MP4 | [Find the cuts](https://spikeyang1030-maker.github.io/spliceback/split/#en) and open four editable shots in Shotcut. [Download the example project](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
+| A folder of numbered files | [Find the finished movie](https://spikeyang1030-maker.github.io/spliceback/find/#en) by comparing the footage. |
+| A vertical edit and its wide takes | [Reveal the missing sides](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) and recover frames before a cut. |
 
 **Bring back two seconds.** [Open a frame that was cut](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#en). The geese enter the edit at source frame 52. The link starts at frame 4. In desktop Chrome or Edge, click **Add 48 frames at the start**. The editor recovers the cuts from the footage. Click **Make silent MP4** to turn the 10-second edit into a 12-second movie.
 
@@ -10,7 +16,7 @@
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
-[Download 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0) · Choose `SpliceBack-Local.zip` for your own footage or `SpliceBack-Wide.html` to try both portrait examples offline. See [how mixed SDR clips are exported](docs/cut.md#colour-in-mp4-exports).
+The links above use the **development preview**. [Download stable 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0) · Choose `SpliceBack-Local.zip` for your own footage or `SpliceBack-Wide.html` to try both portrait examples offline. See [how mixed SDR clips are exported](docs/cut.md#colour-in-mp4-exports).
 
 <details>
 <summary>More examples and limits · reframing, moving crops, 4K and missing footage</summary>
@@ -81,6 +87,10 @@ We made 43 cuts in each of [three spoken recordings](docs/voice-tests.md) and ex
 Try the same workflow with the small [example ZIP](https://github.com/spikeyang1030-maker/spliceback/releases/latest/download/SpliceBack-example.zip). Choose `proxy.mp4` as the finished edit and `mesa.mp4`, `alpine.mp4` and `moonrise.mp4` as sources. Recover the timeline, export to **Shotcut / MLT** and select **Use original footage resolution**. The dialog tells you how much of the movie still depends on the lower-resolution copy. [Resolution options and limits](docs/export.md#use-the-original-resolution)
 
 ## Recover your own cut
+
+**Only have one video?** [Open the 10-second exercise](https://spikeyang1030-maker.github.io/spliceback/split/#en) or drop one movie onto **Open videos together**. Check the frames on either side of each cut. Green marks will split the picture. Orange suggestions need confirmation. Export the project beside your original video. This creates an editable timeline using the footage still in the file. [Measurements, failure cases and export formats](docs/split.md)
+
+[![Check both frames at a cut between the Shanghai skyline and a family of geese](docs/split-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/#en)
 
 **Not sure which file is the finished movie?** [Try four unlabeled videos](https://spikeyang1030-maker.github.io/spliceback/find/#en). Click the suggested source names to preview matching sequences, then confirm the edit. For your own files, choose **Open videos together** in the Local preview. You can always override the suggestion. [What the picture search checks and when it abstains](docs/discovery.md)
 

@@ -34,6 +34,9 @@ const [renderWorker, cutPage, cutCss] = await Promise.all([
 async function buildWorkspace(name, clips, field = false, first = "cut", sound = false, previous = null) {
   const local = !clips.length;
   const find = name === "SpliceBack-Find.html";
+  const single = name === "SpliceBack-Split.html";
+  const movie = single ? {name:"MOV_0820.mp4",
+    data:(await readFile(".cache/find-demo/MOV_0820.mp4")).toString("base64")} : null;
   const unordered = find ? await Promise.all(["0712","0741","0820","0867"].map(async n=>{
     const file="MOV_"+n+".mp4";
     return {name:file,data:(await readFile(".cache/find-demo/"+file)).toString("base64")};
@@ -41,7 +44,8 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
   const wide = name === "SpliceBack-Wide.html";
   const clock = name === "SpliceBack-Clock.html";
   let credits = field ? await read("docs/camera-credits.txt") : mit;
-  if (wide || find) credits = await read("docs/wide-credits.txt");
+  if (wide || find || single) credits = await read("docs/wide-credits.txt");
+  if (single) credits = "One silent 360p edit derived from the landscape takes below.\n\n"+credits;
   if (find) credits = "Four silent 360p files derived from the landscape takes below.\n\n"+credits;
   if (clock) {
     const record = JSON.parse(await read("scripts/field/sources.json")).clock;
@@ -54,6 +58,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     "const VIEWER=" + JSON.stringify(viewer) + ";",
     "const RENDER=" + JSON.stringify(renderWorker) + ";",
     "const MEDIA=" + JSON.stringify(clips) + ";",
+    "const SINGLE_CLIP=" + JSON.stringify(movie) + ";",
     "const FIND_SET=" + JSON.stringify(unordered) + ";",
     "const TRACKING=" + JSON.stringify(wide ?
       {name:"tracking.mp4", data:(await readFile(".cache/wide-demo/moving/tracking.mp4")).toString("base64")} : null) + ";",
@@ -70,13 +75,26 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     : field ? cutPage.replace('spliceback/cut/">','spliceback/cut/camera/">')
     .replace("recut/lighthouse.jpg","restore/geese-render.png")
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
-  const info = field || wide || clock || find ? credits + "\n" + notices : notices;
+  const info = field || wide || clock || find || single ? credits + "\n" + notices : notices;
   function prepare(source, styles) {
-    return source.replace("<!--VERSION-->", () => find ? version+" · Find" : local ? version+" · Local" : wide ? version+" · Wide" : clock ? version+" + join preview" : version)
+    return source.replace("<!--VERSION-->", () => single ? version+" · Split" : find ? version+" · Find" : local ? version+" · Local" : wide ? version+" · Wide" : clock ? version+" + join preview" : version)
       .replace("/*CSS*/", () => styles)
       .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
   }
-  const full = prepare(find ? template
+  const full = prepare(single ? template
+    .replace("SpliceBack · Recover a video timeline","Turn one video into editable shots · SpliceBack")
+    .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
+      "Find hard cuts in one video. Review the frames on either side and download an editable Shotcut project. Runs locally.")
+    .replace("SpliceBack-Local.html","SpliceBack-Split.html")
+    .replace("<style>", `<meta property="og:type" content="website">
+<meta property="og:url" content="https://spikeyang1030-maker.github.io/spliceback/split/">
+<meta property="og:title" content="One video. Four editable shots. · SpliceBack">
+<meta property="og:description" content="See how a finished MP4 becomes a Shotcut timeline. Check both sides of a cut and try your own video locally.">
+<meta property="og:image" content="https://spikeyang1030-maker.github.io/spliceback/split/preview.jpg">
+<meta property="og:image:alt" content="A recovered cut between the Shanghai skyline and a family of geese at frame 55.">
+<meta name="twitter:card" content="summary_large_image">
+<style>`)
+    : find ? template
     .replace("SpliceBack · Recover a video timeline","Which file is the edit? · SpliceBack")
     .replace("Recover an editable video timeline from a finished export and the original footage. Runs entirely in your browser.",
       "Four unlabeled videos. Find the finished movie and rebuild its timeline in your browser.")
@@ -123,7 +141,10 @@ await writeFile("dist/SpliceBack-Local.zip", zipSync({
   "README.txt": await readFile("docs/local.txt"),
   "LICENSE.txt": Buffer.from(notices),
 }, {...fixed, level: 6}));
-if (process.argv.includes("--find")) await buildWorkspace("SpliceBack-Find.html",[],false,"review");
+if (process.argv.includes("--find")) {
+  await buildWorkspace("SpliceBack-Find.html",[],false,"review");
+  await buildWorkspace("SpliceBack-Split.html",[],false,"review");
+}
 if (process.argv.includes("--local-only")) process.exit(0);
 
 // The demo travels with the app. Never include the ground-truth cut list.

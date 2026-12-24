@@ -57,7 +57,11 @@ export function validateEdit(edit: Edit): void {
   const clips = [reference, ...sources];
   const ids = new Set(clips.map(c => c.id));
   const names = new Set(clips.map(c => c.name.toLowerCase()));
-  if (!sources.length || ids.size !== clips.length || names.size !== clips.length) throw new Error("DUPLICATE");
+  if (edit.splitOnly) {
+    if (edit.splitOnly !== true || sources.length || edit.portrait ||
+        segments.some(s=>s.status!=="kept" || s.match || s.alternatives.length)) throw new Error("DATA");
+  } else if (!sources.length) throw new Error("DUPLICATE");
+  if (ids.size !== clips.length || names.size !== clips.length) throw new Error("DUPLICATE");
   const byId = new Map<string, Clip>(sources.map(s => [s.id, s]));
   for (const clip of clips) {
     if (clip.fps !== reference.fps || !Number.isFinite(clip.fps) || clip.fps <= 0) throw new Error("MIXED");

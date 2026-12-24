@@ -1,8 +1,14 @@
 # SpliceBack · 找回剪辑时间线
 
-剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
+**剪辑工程丢了？** 只剩一条成片，也能把它拆回可以单独移动的镜头。还有原片时，SpliceBack 能逐段找到镜头来源，找回剪掉的画面。用桌面版 Chrome 或 Edge 就能操作，视频留在本机。
 
-[**拖出竖屏外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [四个视频中找成片](https://spikeyang1030-maker.github.io/spliceback/find/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
+[**用自己的视频 →**](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
+
+| 手里还剩什么 | 在浏览器里试试 |
+| --- | --- |
+| 一条 MP4 成片 | [找出剪点](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，在 Shotcut 里单独移动四个镜头。[下载示例工程](https://spikeyang1030-maker.github.io/spliceback/split/SpliceBack-shots.zip) |
+| 一堆只有编号的文件 | [从四份视频里认出成片](https://spikeyang1030-maker.github.io/spliceback/find/#zh)，再重建时间线。 |
+| 竖屏成片和横屏原片 | [拖出竖屏外的画面](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)，把剪点前的画面加回来。 |
 
 **试着找回两秒钟。** [打开被剪掉的这一帧](https://spikeyang1030-maker.github.io/spliceback/reveal/?f=55&source=4#zh)。雁群镜头从原片第 52 帧开始，链接停在第 4 帧。用桌面版 Chrome 或 Edge 点「在开头加回 48 帧」，编辑器会从原片重新找回剪点。再点「生成静音 MP4」，10 秒的短片就变成了 12 秒。
 
@@ -10,7 +16,7 @@
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
-[下载 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
+以上链接使用**开发预览版**。[下载正式版 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
 
 <details>
 <summary>更多玩法与支持范围 · 重新取景、移动跟踪、4K 和缺失素材</summary>
@@ -85,6 +91,10 @@
 解压示例包后，选 `proxy.mp4` 作为成片，只选 `mesa.mp4`、`alpine.mp4` 和 `moonrise.mp4` 作为原素材。重建后导出 Shotcut / MLT，勾选「按原素材分辨率建工程」，即可和包里的 `restored.mlt` 对照。已链接的原片须具有相同的更高分辨率，宽高比与成片一致。沿用成片的片段仍然是低清画面，导出时能看到具体帧数和时长。XML 需要全部镜头都已链接才提供该选项。
 
 ## 用自己的视频
+
+**只剩一条视频？** [打开十秒样片](https://spikeyang1030-maker.github.io/spliceback/split/#zh)，或把自己的成片拖到「整组视频一起选」区域。查看剪点两侧的画面。绿色标记会将镜头切开，橙色位置需要手动确认。下载工程后和原视频放在同一个文件夹。这个模式只能使用成片里仍有的画面。[实测结果、失败案例和导出格式](docs/split.md)
+
+[![第 54 帧的上海夜景和第 55 帧的雁群，下面是标出三个剪点的时间线](docs/split-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/split/#zh)
 
 **文件名都是编号，哪一份才是成片？** [用四个视频试一下](https://spikeyang1030-maker.github.io/spliceback/find/#zh)。点击预览下的文件名，检查成片里的对应画面。核对后点「重建时间线」。用自己的素材时，在当前预览版点「整组视频一起选」。可以手动改选，证据不足时由你指定。若只有一份竖屏视频，其余都是 16:9 原片，工具会先按尺寸推荐并提供横屏恢复选项。[测试结果与适用范围](docs/discovery.md)
 

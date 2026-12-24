@@ -13,7 +13,7 @@ const zip = unzipSync(await readFile("dist/SpliceBack-Local.zip"));
 assert.deepEqual(Object.keys(zip).sort(), ["LICENSE.txt", "README.txt", name]);
 assert.ok((await readFile(path)).equals(zip[name]));
 const html = Buffer.from(zip[name]).toString();
-for (const value of ["MEDIA=[]", "TRACKING=null", "SILENT=null", "FIND_SET=null"])
+for (const value of ["MEDIA=[]", "TRACKING=null", "SILENT=null", "FIND_SET=null", "SINGLE_CLIP=null"])
   assert.ok(html.includes("const " + value + ";"));
 
 const reference = resolve("demo/legacy/reference.mp4");

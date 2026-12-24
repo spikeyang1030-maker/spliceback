@@ -48,6 +48,8 @@ export interface Segment {
 }
 
 export interface Edit {
+  /** Export-only cut list from a single movie. Every segment stays on the reference. */
+  splitOnly?: true;
   /** A portrait reference matched against full-width landscape originals. */
   portrait?: true;
   reference: Clip;

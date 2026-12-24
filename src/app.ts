@@ -1,3 +1,4 @@
+import { findCuts } from "./scenes.ts";
 import { chooseEdit, type Prepared } from "./choose-edit.ts";
 import { demoExtension } from "./core/demo-extension.ts";
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
@@ -21,6 +22,7 @@ import { button, dialog, el, explain, input, save, show, t, translate, video, wr
 
 declare const WORKER_SOURCE: string;
 declare const MEDIA_LICENSE: string;
+declare const SINGLE_CLIP: {name:string,data:string} | null;
 declare const FIND_SET: {name:string,data:string}[] | null;
 
 const movingDemo = wideExercise() && new URLSearchParams(location.search).get("track")==="1";
@@ -95,6 +97,10 @@ function state() {
     document.body.classList.toggle("starting", first);
     show("launch", first);
     show("setDrop", first);
+    show("singleRow",first);
+    show("singleAgain",!!SINGLE_CLIP);
+    show("singleLink",!SINGLE_CLIP && location.hostname==="spikeyang1030-maker.github.io");
+    el<HTMLAnchorElement>("singleLink").hash=t("en","zh");
     show("setExample", first && (!!FIND_SET || location.hostname==="spikeyang1030-maker.github.io"));
     show("trySet",!!FIND_SET);
     show("findExample",!FIND_SET);
@@ -102,8 +108,8 @@ function state() {
     const container = el(first ? "launch" : "input");
     if (!container.contains(el("selection"))) container.append(el("selection"));
     if (first) {
-      write("introHint", t("Open the finished video and its original takes. Your files stay on this device.",
-        "选择成片和原始素材，找回每段镜头的位置。文件始终留在本机。"));
+      write("introHint", t("Open a finished video to find its cuts. Include original takes to recover the source frames. Your video stays on this device.",
+        "用一条成片找出剪点。有原片时，还能找回每段镜头的来源。视频留在本机。"));
       fileLabels();
     }
   }
@@ -276,6 +282,8 @@ function fileLabels() {
   show("fileWarning", !!problem);
   write("fileWarning", problem);
   button("start").disabled = !!problem || !reference || !sources.length;
+  write("singleOpen",reference ? t("Detect cuts in the finished video alone","只检测所选成片的剪点") :
+    t("Only have the finished video? Detect cuts","只有一条成片？检测剪点"));
   if (local) {
     const files = reference ? [reference,...sources] : [];
     const ready = !button("start").disabled;
@@ -339,6 +347,7 @@ button("wideStart").onclick = ()=>{
 };
 function openSet(files:File[],download?:()=>void) {
   if (!local || loaded || task || dialog("chooseEdit").open) return;
+  if (files.length===1) { findCuts(files[0]); return; }
   const issue = files.length<2 ? explain("COUNT") : fileProblem(files,files.length-1);
   if (issue) {
     write("fileWarning",issue);
@@ -368,6 +377,21 @@ function findExample() {
       "LICENSE.txt":strToU8(MEDIA_LICENSE)},{level:0,mtime:new Date(2026,0,1)})),"application/zip");
   });
 }
+function singleExample() {
+  if (!SINGLE_CLIP) return;
+  const {name,data}=SINGLE_CLIP;
+  findCuts(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name,{type:"video/mp4"}),true);
+}
+button("singleOpen").onclick = () => {
+  if (reference) findCuts(reference);
+  else input("singleFile").click();
+};
+input("singleFile").onchange = () => {
+  const picker=input("singleFile"), file=picker.files?.[0];
+  picker.value="";
+  if (file) findCuts(file);
+};
+button("singleAgain").onclick = singleExample;
 button("trySet").onclick = findExample;
 input("setFiles").onchange = ()=>{
   const picker = input("setFiles");
@@ -569,7 +593,7 @@ button("save").onclick = () => {
 };
 button("about").onclick = () => { video("ref").pause(); dialog("help").showModal(); };
 for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
-  close.onclick = () => close.closest("dialog")!.close();
+  if (close.id!=="sceneClose") close.onclick = () => close.closest("dialog")!.close();
 }
 button("lang").onclick = () => { translate(true); redraw(); state(); if (loaded) formatFields(); };
 enableProjects(() => loaded!, (saved,sample) => recover(saved.files,sample,saved));
@@ -624,6 +648,7 @@ export function startReview() {
     }
     state();
     if (FIND_SET) findExample();
+    if (SINGLE_CLIP) singleExample();
     return;
   }
   recover(sampleMedia(undefined,findGeese,movingDemo),true);

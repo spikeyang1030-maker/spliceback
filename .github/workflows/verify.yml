@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
         with:
@@ -76,6 +76,9 @@ jobs:
           python scripts/field/find_demo.py
           npm run build -- --wide --find
           node scripts/verify_discovery.mjs --wide --find
+          python scripts/field/split_checks.py
+          node scripts/verify_split.mjs --mix --jumps
+          python scripts/verify_split_export.py --melt melt
           node scripts/verify_wide.mjs --pack
           node scripts/verify_extension.mjs
           python scripts/field/check_extension.py --melt melt
