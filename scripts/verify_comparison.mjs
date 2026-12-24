@@ -26,6 +26,7 @@ try {
   await page.click("#fillApply");
   await page.fill("#playhead","77");
   await page.click("#compareExport");
+  assert.equal(await page.locator("#comparePreview").count(),0);
   assert.equal(await page.getAttribute("#compareShot","aria-pressed"),"true");
   assert.match(await page.innerText("#compareRange"),/55.*117/);
   await page.click("#compareStart");
@@ -53,6 +54,7 @@ try {
   const full = await download("edit");
   await page.keyboard.press("Escape");
   await page.click("#compareExport");
+  assert.equal(await page.locator("#comparePreview").count(),0);
   assert.equal(await page.getAttribute("#compareShot","aria-pressed"),"true");
   assert.ok(await page.isHidden("#compareSave"));
   await page.close();

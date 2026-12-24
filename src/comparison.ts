@@ -27,7 +27,12 @@ function documentFor({offsets, cuts, fps}: Plan, data: string) {
 
 export function showComparison(edit: Edit, files: File[], frame: number) {
   const panel = dialog("comparison");
-  const player = el<HTMLIFrameElement>("comparePreview");
+  // A hidden iframe still navigates each time the review pane is attached.
+  // Create the preview off the page and attach it only after encoding.
+  const player = document.createElement("iframe");
+  player.id = "comparePreview";
+  player.title = t("Interactive comparison","互动对照预览");
+  player.sandbox.add("allow-scripts");
   const meter = el<HTMLProgressElement>("compareMeter");
   const shot = button("compareShot"), all = button("compareAll");
   const index = edit.segments.findIndex(s=>s.start<=frame && frame<s.end);
@@ -42,7 +47,6 @@ export function showComparison(edit: Edit, files: File[], frame: number) {
     show("compareWorking",busy);
     show("compareStart",!busy && !page);
     show("compareSave",!!page);
-    show("comparePreview",!!page);
   }
   function reset() {
     if (job) {
@@ -58,6 +62,7 @@ export function showComparison(edit: Edit, files: File[], frame: number) {
       reader = undefined;
     }
     page = undefined;
+    player.remove();
     player.removeAttribute("srcdoc");
     controls(false);
   }
@@ -120,6 +125,7 @@ export function showComparison(edit: Edit, files: File[], frame: number) {
           const html = documentFor(plan,String(file.result));
           page = new Blob([html],{type:"text/html"});
           player.srcdoc = html;
+          el("compareWorking").before(player);
           controls(false);
           status((page.size/1048576).toFixed(2)+t(" MiB · Drag to check both sides."," MiB · 拖动滑块检查两侧画面。"));
           player.scrollIntoView({block:"nearest"});
