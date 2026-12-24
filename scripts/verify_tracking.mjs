@@ -5,6 +5,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BufferSource, Input, MP4 } from "mediabunny";
+import { unzipSync, strFromU8 } from "fflate";
 import { chromium } from "playwright-core";
 
 const editor = pathToFileURL(resolve(process.argv[2] ?? "dist/SpliceBack-Wide.html"));
@@ -75,6 +76,15 @@ try {
   await page.waitForSelector("#findMotion:focus");
   const base = await save();
   assert.equal(base.version,3);
+  async function portraitExport() {
+    await page.click("#export");
+    await page.selectOption("#format", "portrait-mlt");
+    return page.textContent("#sizeNote");
+  }
+  await portraitExport();
+  assert.ok(await page.isDisabled("#save"));
+  assert.ok(await page.isDisabled("#media"));
+  await page.keyboard.press("Escape");
   await page.click("#findMotion");
   await offers(cuts.length);
   assert.equal(await page.isChecked("#preserveCuts"),false);
@@ -104,6 +114,12 @@ try {
   await page.keyboard.press("Space");
   const partial = await save();
   verifyLinks(partial, [cuts[1]]);
+  const fallback = frames - (cuts[1].end-cuts[1].start);
+  assert.ok((await portraitExport()).includes(String(fallback)));
+  const incomplete = unzipSync(await readFile(await download("#media")));
+  assert.ok(incomplete[reference]);
+  assert.ok(strFromU8(incomplete["portrait.mlt"]).includes(reference));
+  await page.keyboard.press("Escape");
 
   // The second scan may only offer unresolved ranges. Undo each batch separately.
   await page.click("#findMotion");
@@ -171,7 +187,17 @@ try {
   assert.ok(await page.isDisabled("#diff"));
   await page.keyboard.press("Escape");
 
+  assert.match(await portraitExport(), /关键帧 38/);
+  const bundle = unzipSync(await readFile(await download("#media", resolve(output,"SpliceBack-portrait.zip"))));
+  const mlt = strFromU8(bundle["portrait.mlt"]);
+  assert.deepEqual(Object.keys(bundle).sort(),
+    [...new Set(cuts.map(c=>c.source)),"portrait.mlt","LICENSE.txt","README.txt"].sort());
+  assert.equal(mlt.includes(reference), false);
+  assert.equal(mlt.match(/>affineSizePosition</g)?.length,cuts.length);
+  assert.ok(strFromU8(bundle["README.txt"]).includes("38 position keys"));
+  assert.equal(await readFile(await download("#save"), "utf8"), mlt);
   await page.click("#export");
+  assert.equal(await page.inputValue("#format"), "otio");
   await page.selectOption("#format", "otio");
   const timeline = JSON.parse(await readFile(await download("#save")));
   const clips = timeline.tracks.children.find(t => t.kind === "Video").children;
@@ -194,5 +220,5 @@ try {
     assert.equal(await track.computeDuration(), frames/fps);
   } finally { movie.dispose(); }
   assert.deepEqual(issues, []);
-  console.log(`Verified offline review, undo, ${cuts.length} shots, ${frames} exact crops, v4 reopen, OTIO and ${sourceSize.join("x")} MP4.`);
+  console.log(`Verified offline review, undo, ${cuts.length} shots, ${frames} exact crops, v4 reopen, editable portrait ZIP, OTIO and ${sourceSize.join("x")} MP4.`);
 } finally { await browser.close(); }

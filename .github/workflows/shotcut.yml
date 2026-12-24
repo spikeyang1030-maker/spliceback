@@ -10,6 +10,10 @@ on:
       - scripts/verify_audio_recut.py
       - scripts/verify_audio_preview.mjs
       - scripts/verify_source_sound.*
+      - scripts/field/check_motion.py
+      - scripts/verify_motion.mjs
+      - src/app.ts
+      - src/core/*portrait*.ts
       - src/cut/source-sound.ts
       - src/cut/output.ts
       - src/core/export.ts
@@ -71,6 +75,10 @@ jobs:
         run: timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-audio-example.zip "${EDITOR_PATH:-shotcut}" short
       - name: Split and reopen clips carrying their own sound on V1
         run: timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-source.zip "${EDITOR_PATH:-shotcut}" recut
+      - name: Split and reopen a portrait project with animated framing
+        run: |
+          python scripts/field/check_motion.py --pack-portrait
+          timeout 160 bash scripts/verify_shotcut.sh .cache/SpliceBack-portrait.zip "${EDITOR_PATH:-shotcut}" portrait
       - uses: actions/upload-artifact@v7
         if: always()
         with:

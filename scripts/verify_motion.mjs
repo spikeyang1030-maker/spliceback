@@ -108,6 +108,17 @@ try {
   }
   await reopen("moving.spliceback.json");
   assert.deepEqual((await save("reopened.json")).edit, edit);
+  await page.click("#export");
+  await page.selectOption("#format", "portrait-mlt");
+  assert.ok(await page.isHidden("#sizeChoice"));
+  assert.ok(await page.isHidden("#media"));
+  assert.match(await page.innerText("#sizeNote"), /Moving shots 2/);
+  const [mlt] = await Promise.all([page.waitForEvent("download"),page.click("#save")]);
+  assert.equal(mlt.suggestedFilename(), "moving-portrait.mlt");
+  await mlt.saveAs(file("portrait.mlt"));
+  const project = await readFile(file("portrait.mlt"), "utf8");
+  assert.equal(project.match(/affineSizePosition/g)?.length, 2);
+  assert.ok(!project.includes("moving.mp4"));
   if (width === 1080) {
     await page.click("#goCut");
     await page.click("#render");

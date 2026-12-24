@@ -1,3 +1,4 @@
+import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
 import { showRoughCut } from "./rough-cut.ts";
 import { sampleMedia, wideExercise } from "./sample.ts";
@@ -6,7 +7,7 @@ import { zipSync, strToU8 } from "fflate";
 import { needsReview, reviewCounts } from "./core/review.ts";
 import { enableProjects } from "./projects.ts";
 import { mixForExport, setMix, updateSound } from "./sound.ts";
-import { originalSizePlan, toCsv, toMlt, toOtio, toXmeml } from "./core/export.ts";
+import { originalSizePlan, toCsv, toMlt, toOtio, toPortraitMlt, toXmeml } from "./core/export.ts";
 import { reviewAt, joinInput, receiveJoins, changed, currentEdit, currentFrame, jump, markSaved, openEdit, redraw, releaseMedia, sampleOpen } from "./editor.ts";
 import { button, dialog, el, explain, input, save, show, t, translate, video, write } from "./view.ts";
 
@@ -22,11 +23,39 @@ let task: Worker | null = null;
 let workerUrl = "";
 let failure: { code: string, file: string } | null = null;
 
-async function sampleZip() {
-  const media = await Promise.all(loaded!.files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
-  const license = MEDIA_LICENSE;
-  const zip = zipSync({...Object.fromEntries(media), "LICENSE.txt": strToU8(license)}, {level: 0});
-  save("SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
+async function sampleZip(portrait = false) {
+  if (!loaded?.sample) return;
+  const edit = portrait ? currentEdit() : null;
+  const plan = edit && portraitMltPlan(edit);
+  if (portrait && !plan) return;
+  const mix = portrait && mixForExport();
+  const project = edit ? toPortraitMlt(edit, "", mix) : "";
+  // A complete silent recovery can be opened without the finished movie.
+  const files = plan && !plan.referenceFrames && !mix ? loaded.files.slice(1) : loaded.files;
+  const media = await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const));
+  const entries = {...Object.fromEntries(media), "LICENSE.txt": strToU8(MEDIA_LICENSE),
+    ...(plan ? {"portrait.mlt": strToU8(project), "README.txt": strToU8(
+      `SpliceBack | Editable portrait framing
+Extract the whole folder and open portrait.mlt in Shotcut.
+Select a framed shot on V1. In Filters, select Size, Position & Rotate.
+Use Keyframes to inspect a pan. Save a copy before changing the framing.
+${plan.moving} moving shots, ${plan.keyframes} position keys, ${plan.fixed} fixed shots.
+Frames using the finished picture: ${plan.referenceFrames}. Finished mix on A1: ${mix ? "yes" : "no"}.
+Positions are estimates. See LICENSE.txt for footage credits.
+
+SpliceBack | 可编辑的竖屏取景
+解压整个文件夹，用 Shotcut 打开 portrait.mlt。
+选中 V1 上带有取景的镜头，在滤镜里选择「大小、位置和旋转」。
+打开「关键帧」查看移动轨迹，修改取景前请先另存工程。
+${plan.moving} 个移动镜头，${plan.keyframes} 个位置关键帧，${plan.fixed} 个固定镜头。
+沿用成片画面 ${plan.referenceFrames} 帧。A1 ${mix ? "包含" : "不含"}成片混音。
+取景位置为估计值。素材来源见 LICENSE.txt。
+
+https://github.com/spikeyang1030-maker/spliceback
+Developed with OpenAI Codex.
+`)} : {})};
+  const zip = zipSync(entries, {level: 0, mtime: new Date(2026, 0, 1)});
+  save(project ? "SpliceBack-portrait.zip" : "SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
 }
 
 function stop() {
@@ -172,7 +201,8 @@ for (const event of ["dragover","drop"]) window.addEventListener(event, e=>e.pre
 button("open").onclick = button("retry").onclick = openFiles;
 button("start").onclick = () => recover([reference!,...sources],false);
 button("loadDemo").onclick = button("example").onclick = () => recover(sampleMedia(),true);
-button("zip").onclick = button("media").onclick = sampleZip;
+button("zip").onclick = () => sampleZip();
+button("media").onclick = () => sampleZip(format.value === "portrait-mlt");
 button("movingDemo").onclick = () => {
   if (!loaded?.sample || !wideExercise() || task) return;
   recover(sampleMedia(undefined,false,currentEdit().reference.name!=="tracking.mp4"),true);
@@ -201,7 +231,10 @@ const format = el<HTMLSelectElement>("format");
 const originalSize = input("originalSize");
 // Consent applies only to this export. Cuts and source choices can change
 // between visits to the dialog, even within the same project.
-dialog("output").onclose = () => { originalSize.checked = false; };
+dialog("output").onclose = () => {
+  originalSize.checked = false;
+  if (format.value === "portrait-mlt") format.value = "otio";
+};
 function updateSize() {
   const edit = currentEdit();
   const plan = edit && originalSizePlan(edit, format.value);
@@ -241,7 +274,29 @@ function formatFields() {
   write("exportError","");
   show("rootField", format.value !== "csv");
   updateSize();
-  updateSound(format.value);
+  const framed = format.value === "portrait-mlt";
+  updateSound(framed ? "mlt" : format.value);
+  const plan = framed && currentEdit() ? portraitMltPlan(currentEdit()) : null;
+  button("save").disabled = button("media").disabled = framed && !plan;
+  write("media",framed ? t("Project + media ZIP","工程和素材 ZIP") : t("Sample media ZIP","示例素材 ZIP"));
+  if (!framed) return;
+  show("sizeNote",true);
+  if (!plan) {
+    if (currentEdit().reference.width % 2) {
+      write("sizeNote", t("Editable portrait framing needs an even portrait width to render correctly in Shotcut.",
+        "成片宽度为奇数，Shotcut 渲染可能错位。可编辑的竖屏取景需要偶数宽度。"));
+      return;
+    }
+    write("sizeNote",t("Link a shot with an estimated crop first. Use ordinary MLT for timing alone.",
+      "请先关联至少一个带取景位置的镜头。只需要剪辑时间时，可选择普通 MLT。"));
+    return;
+  }
+  const {fixed,moving,keyframes,referenceFrames} = plan;
+  write("sizeNote", t(
+    `9:16 · Moving shots ${moving} · Keyframes ${keyframes} · Fixed shots ${fixed}\nEdit the Size, Position & Rotate filter in Shotcut.`,
+    `9:16 · 移动镜头 ${moving} · 关键帧 ${keyframes} · 固定镜头 ${fixed}\n可在 Shotcut 的「大小、位置和旋转」滤镜里调整。`) +
+    (referenceFrames ? t(`\nNo crop available for ${referenceFrames} frames. They will use the finished video.`,
+      `\n${referenceFrames} 帧缺少取景信息，将沿用竖屏成片。`) : ""));
 }
 format.onchange = formatFields;
 button("export").onclick = () => {
@@ -253,6 +308,7 @@ button("export").onclick = () => {
     segments.length + " 个镜头 · " + pending + " 段待确认") +
     (pending ? t(" (using the finished video)", "（暂用成片）") : "") +
     (kept ? t(" · " + kept + " kept from the finished video", " · 已确认沿用成片 " + kept + " 段") : ""));
+  show("portraitFormat",!!currentEdit().portrait);
   show("media", sampleOpen());
   formatFields();
   dialog("output").showModal();
@@ -264,6 +320,8 @@ button("save").onclick = () => {
   try {
     if (format.value === "csv") save(name, toCsv(edit), "text/csv;charset=utf-8");
     if (format.value === "xml") save(name, toXmeml(edit,folder,useOriginalSize), "application/xml");
+    if (format.value === "portrait-mlt") save(edit.reference.name.replace(/\.[^.]*$/,"") + "-portrait.mlt",
+      toPortraitMlt(edit,folder,mixForExport()), "application/xml");
     if (format.value === "mlt") save(name, toMlt(edit,folder,mixForExport(),useOriginalSize), "application/xml");
     if (format.value === "otio") save(name, toOtio(edit,folder,mixForExport()), "application/json");
     dialog("output").close();

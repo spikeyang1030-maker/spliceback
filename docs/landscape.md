@@ -25,7 +25,7 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 3. Choose **Make wide MP4 → Make silent MP4**. The result should be 10 seconds, 1280 × 720, 24 fps. Or choose **Get project** there and open the unzipped `recut.mlt` in Shotcut. The demo includes its three original files. With your own material, extract the project next to your takes.
 4. For your own files, use **Open footage**, choose the finished portrait edit and its original landscape recordings, and check **Recover landscape from a portrait edit**. Your files stay on your computer. **Get sample media** lets you try the same workflow using the embedded files.
 
-The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. The [offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes the moving example, an editable project and an MP4. For the option to recheck framing on shots that are already linked, use the browser version or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
+The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates this mode. The [offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes the moving example, an editable project and an MP4. To recheck framing on linked shots or export editable portrait filters, use the browser version or build from the current source. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
 
 ## Follow a moving crop
 
@@ -33,7 +33,7 @@ The ordinary [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/r
 
 1. Pick a row to inspect it. Drag the slider or use **First frame** and **Last frame**. The green box should follow the vertical picture, including near the cuts. The graph shows how the left edge moves over time. Read the pixel position beside it.
 2. Check only the ranges you want. Nothing is selected for you. **Link selected** turns each checked interval into one shot, replacing any internal cuts and hints. Choose **Keep existing cuts and hints** to preserve them, including manual splits. The recording and timing of existing links stay in place. **Undo** reverses the batch.
-3. With all four shots linked, use **Make wide MP4** to render the original field of view. The crop path guides review and difference checks. It never crops the exported movie. Changing a linked in point removes its old path from the new placement.
+3. With all four shots linked, use **Make wide MP4** to render the original field of view. The crop path guides review and difference checks. The wide MP4 always shows the full frame. Changing a linked in point removes its old path from the new placement.
 
 **Already linked, but the green box drifts?** On your own files, choose **Recheck framing** when every shot is linked. If there are also gaps, use **Track moving crops**. Rows marked **Framing only** change the green box. The original file, in point, cut boundaries and alternative matches stay in place. Scrub before accepting. You can choose just one row or leave them all unchecked.
 
@@ -48,13 +48,25 @@ For your own recordings, run the ordinary portrait search first. When unresolved
 | Timing | One constant rate across every file, either 24 or 30 fps |
 | Media | MP4, decoded as 8-bit I420 or NV12 without rotation or mirroring |
 
-The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30 fps, that leaves room for 1,900 source frames across **all** takes, just over a minute. Decoding and the editor need additional memory. Each source frame is reduced to 18 rows of 1,280 samples. The tracker compares a 404-column window with the vertical edit and converts the position back to original pixels. On a 1920 × 1080 take, the window is 606 pixels wide and its left edge can move from 0 to 1,314. Rounding can shift the estimate by a pixel. The export uses the original resolution.
+The browser keeps up to 48 MiB of brightness samples. For a 30-second edit at 30 fps, that leaves room for 1,900 source frames across **all** takes, just over a minute. Decoding and the editor need additional memory. Each source frame is reduced to 18 rows of 1,280 samples. The tracker compares a 404-column window with the vertical edit and converts the position back to original pixels. On a 1920 × 1080 take, the window is 606 pixels wide and its left edge can move from 0 to 1,314. Rounding can shift the estimate by a pixel. The wide MP4 uses the original resolution.
 
 The [tracker](../src/core/motion-search.ts) gathers short fragments that support the same source and time offset. It searches for a horizontal position on each frame, checks alternative start times and looks for competing footage in the other files. A jump larger than one eighth of the crop width triggers separate checks on either side. A short or ambiguous range can stay unresolved. Repeated backgrounds, skipped frames, camera pans and near-identical takes can still produce misleading matches. Check the contents of the green box before accepting a range.
 
 The demo uses [four controlled moving crops](../scripts/field/wide_demo.py) on real footage. On our desktop Chrome run, the fixed search left all 240 frames unresolved. After checking and linking the four proposed ranges, the saved project matched every source frame and every integer crop position. An [independent decode](../scripts/verify_portrait.py) of the full-width MP4 found every picture closer to its expected source frame than to either neighbor. These measurements describe this ten-second example only.
 
-### A harder 1080p test
+## Edit the portrait framing in Shotcut
+
+[Download a ten-second project](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) (6.1 MiB). Extract the entire folder and open `portrait.mlt`. Select the second shot on V1, then open **Filters → Size, Position & Rotate** and the **Keyframes** panel. Scrub through the pan. Save a copy to experiment with the framing. All four shots play from the three original wide recordings. The vertical reference movie is absent.
+
+To reproduce it in the [browser](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en), review and link the four moving shots. Choose **Export timeline → Shotcut · Editable portrait framing** and then **Project + media ZIP**. With your own videos, use **Download file** and save the MLT next to the recordings, or supply their folder in the export dialog.
+
+Each shot has an independent filter, even when two clips play the same part of one file. A fixed crop becomes a static rectangle. Shots without a measured position use the corresponding interval from the finished edit. Check the frame count in the dialog and keep that file available for any fallback picture or optional A1 mix. The project uses the portrait edit's resolution and the cuts on the review page. Use an even width. A 405 × 720 project rendered with skewed rows in MLT 7.43.0, so this export is disabled for odd widths.
+
+The [keyframe selector](../src/core/portrait-mlt.ts) connects measured positions with straight lines. For a moving shot up to 900 frames, it finds the fewest measured points that preserve both ends and stay within one source pixel of the tracked path at every frame. This bound applies to the simplification step. Tracking, scaling and the editor's own rounding can introduce additional error. The [MLT affine filter](https://www.mltframework.org/plugins/TransitionAffine/) uses local key times and a separate source interval for each shot.
+
+In the sample, 240 positions became 38 keys. With Windows MLT 7.43.0 and its affine filter, all 240 rendered frames were closest to the corresponding time in the independently encoded vertical reference on a five-pixel sampling grid. Mean absolute luma error over the entire picture was 2.2865 out of 255, with a worst frame of 3.7895. [Reproduce the render](#check-the-portrait-project) to test your installation.
+
+## A harder 1080p test
 
 We cropped five shots from three 1920 × 1080 recordings, following three linear paths and two eased paths. Both the ten-second portrait export and the takes were encoded at 30 fps. Each test began with the finished video and the available takes, then accepted every suggested range for measurement.
 
@@ -69,11 +81,11 @@ All 300 frames initially needed review. With all three takes present, the left e
 
 - A 9:16 export cut at normal speed from 16:9 originals. All files need the same constant frame rate, distinct filenames and a video codec supported by your browser. Start with a short H.264 MP4.
 - The first pass assumes a fixed, full-height crop per shot. Crop positions can change at each hard cut. For a 720p take the search uses a 404-pixel-wide window, rounded down to an even number. A [second pass](#follow-a-moving-crop) handles some horizontal movement. Zooms, dissolves, overlays and speed changes remain outside the tested model.
-- Up to 128 sources and 120,000 decoded frames in the input set. Long recordings reduce the number of crop positions the matcher can examine. Repeated or nearly still footage, fast pans and heavy compression can leave gaps or produce incorrect placements. Always review the links. The green outline is an estimate and never crops the output.
+- Up to 128 sources and 120,000 decoded frames in the input set. Long recordings reduce the number of crop positions the matcher can examine. Repeated or nearly still footage, fast pans and heavy compression can leave gaps or produce incorrect placements. Always review the links. The green outline is an estimate. Check it before using the editable portrait export.
 
 A shot can remain unresolved. You can assign a source and in point yourself or retain the finished shot on the review timeline. A retained portrait shot has no recoverable sides. A complete wide cut needs **every** shot linked to takes of one pixel size. A [rough cut](#missing-a-take-export-a-wide-rough-cut) can keep the remaining shots vertical.
 
-- **Export timeline** on the review page keeps the recovered timing. Choose MLT or XML and explicitly select **Make a 16:9 project at original size**. The default sequence size is the portrait export's size. The green crop is not an effect in the exported timeline. OTIO and CSV report the links. Unresolved ranges still refer to the finished file.
+- **Export timeline** on the review page keeps the recovered timing. Choose MLT or XML and explicitly select **Make a 16:9 project at original size**. The default sequence size is the portrait export's size. Ordinary MLT and XML omit framing filters. OTIO and CSV report the links. Unresolved ranges still refer to the finished file.
 - **Make wide MP4** or **Trim shots** opens the recut page. Its MP4 and Shotcut ZIP include the new trims. Mixed-size takes disable MP4 and the ZIP warns that the project stays in 9:16. MP4 also needs even dimensions, at most 1920 × 1080 pixels in area, 60 fps, 7,200 frames and 120 seconds. Use the project for longer edits.
 - MP4 is silent by default. The [take audio option](cut.md) needs compatible synchronized audio on every used take and an AAC encoder. The four-shot example is silent.
 
@@ -206,6 +218,20 @@ python scripts/field/portrait.py .cache/long-confirm --long --seed 8954039 --out
 python scripts/field/portrait.py .cache/long-final --long --seed 1505952 --output .cache/portrait-final
 node scripts/measure_portrait.mjs .cache/portrait-dev .cache/portrait-confirm .cache/portrait-final
 ```
+
+### Check the portrait project
+
+After running `node scripts/verify_tracking.mjs`, use an MLT build with the affine filter and FFV1 encoder. Render from the extracted folder so the project can find its three takes.
+
+```sh
+python -m zipfile -e .cache/track-check/SpliceBack-portrait.zip .cache/portrait-render
+cd .cache/portrait-render
+melt -silent portrait.mlt -consumer avformat:portrait.mkv vcodec=ffv1 pix_fmt=yuv420p an=1 real_time=-1 threads=2
+cd ../..
+python scripts/verify_shotcut_portrait.py sample .cache/portrait-render/portrait.mkv
+```
+
+The [Shotcut GUI test](../.github/workflows/shotcut.yml) uses a separate 96-frame exercise created from the bundled road-trip footage. It opens the project on a disposable Linux desktop, splits a moving shot, saves, reopens and splits the other shot. The [checker](../scripts/verify_shotcut_portrait.py) reads the clip ranges and keyframes, then compares renders before and after each save using the system MLT renderer. It does not drag keyframes in the filter panel.
 
 ### Rebuild the comparison
 

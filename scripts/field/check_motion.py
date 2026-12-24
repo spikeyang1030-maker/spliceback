@@ -1,8 +1,11 @@
 """Exercise moving crops in offline Chrome using two silent road-trip clips."""
+import argparse
 from itertools import islice
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import av
 import numpy as np
@@ -79,6 +82,18 @@ def check(output, cuts, source, fps, count, offsets, widths):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack-portrait", action="store_true",
+                        help="Save the small 24 fps Shotcut project and separate reference for the GUI check")
+    args = parser.parse_args()
     with TemporaryDirectory() as tmp:
         check(Path(tmp), CUTS, long_edit.SOURCE, 24, 144, (0, 0), (360,))
-        check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))
+        if args.pack_portrait:
+            folder = ROOT / ".cache"
+            folder.mkdir(exist_ok=True)
+            shutil.copyfile(Path(tmp) / "moving.mp4", folder / "portrait-oracle.mp4")
+            with ZipFile(folder / "SpliceBack-portrait.zip", "w") as archive:
+                for name in ("portrait.mlt", "mesa.mp4", "alpine.mp4"):
+                    archive.write(Path(tmp) / name, name)
+        else:
+            check(Path(tmp), HD_CUTS, (1920, 1080, 19), 30, 78, (12, 65), (720, 1080))

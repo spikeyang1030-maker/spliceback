@@ -11,7 +11,8 @@ case "${3:-restored}" in
     restored) name=restored; files=(proxy.mp4 mesa.mp4 alpine.mp4 moonrise.mp4); verifier=verify_size ;;
     short) name=short; files=(reference.mp4 last-light.mp3); verifier=verify_audio_recut ;;
     recut) name=recut; files=(mesa.mp4 alpine.mp4 moonrise.mp4); verifier=verify_source_sound ;;
-    *) echo "Expected restored, short or recut" >&2; exit 1 ;;
+    portrait) name=portrait; files=(mesa.mp4 alpine.mp4); verifier=verify_shotcut_portrait ;;
+    *) echo "Expected restored, short, recut or portrait" >&2; exit 1 ;;
 esac
 unzip -q "$archive" "$name.mlt" "${files[@]}" -d "$work"
 
@@ -22,6 +23,10 @@ work=$1
 editor=$2
 name=$3
 check_project() {
+    if [[ $name == portrait ]]; then
+        python scripts/verify_shotcut_portrait.py project "$work/$name.mlt" --splits "$1"
+        return
+    fi
     local args=()
     if [[ $name != restored ]]; then args+=("--$name"); fi
     python scripts/check_shotcut.py "$work/$name.mlt" --splits "$1" "${args[@]}"

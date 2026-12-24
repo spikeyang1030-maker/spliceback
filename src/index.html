@@ -226,7 +226,7 @@
   <div class="bar"><h2 data-zh="导出时间线">Export timeline</h2><button class="close" aria-label="Close">×</button></div>
   <p id="exportInfo"></p>
   <label><span data-zh="文件格式">Format</span>
-    <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="mlt">Shotcut / MLT (.mlt)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
+    <select id="format"><option value="otio">OpenTimelineIO (.otio)</option><option value="mlt">Shotcut / MLT (.mlt)</option><option id="portraitFormat" value="portrait-mlt" hidden data-zh="Shotcut · 可编辑的竖屏取景 (.mlt)">Shotcut · Editable portrait framing (.mlt)</option><option value="xml">Final Cut Pro 7 XML (.xml)</option><option value="csv" data-zh="镜头清单 (.csv)">Shot list (.csv)</option></select></label>
   <label id="sizeChoice" hidden>
     <input type="checkbox" id="originalSize" aria-describedby="sizeNote" disabled>
     <span id="sizeLabel" data-zh="按原素材分辨率建工程">Use original footage resolution for the project</span>
