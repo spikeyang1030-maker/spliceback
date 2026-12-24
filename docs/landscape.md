@@ -96,6 +96,33 @@ The final check compares the selected strip with other possible in-points, inclu
 
 These comparisons use vertically averaged rows and omit four columns at each crop edge. They cannot establish authorship or rule out every re-encoded copy. Inspect the sources when multiple versions of a shot are available.
 
+## Reframe a shot in the browser
+
+[**Try the other goose**](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#en) in desktop Chrome or Edge. The browser first finds the four shots of the fixed-crop sample. It opens shot 02 on frame 55. Click **Try the other goose** and scrub to frame 117. The dashed rectangle stays where the original edit was. The green rectangle and the portrait preview follow the new framing. This shortcut places two example keys at 720 and 680 source pixels. It only appears for the bundled geese shot.
+
+[![The recovered shot, two position keys and the new portrait crop at frame 86](reframe-en.png)](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#en)
+
+1. With [your own footage](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en), recover a portrait edit and check its links. Choose a linked shot with a known crop in **Review timeline**, then **Reframe**.
+2. Click inside the wide image to centre the crop on a subject. Alternatively, set **Left edge** in original source pixels. One position key holds the crop still. Move to another frame and click again to pan. **Set key** pins the position you see. **Remove key** and **Reset shot** let you go back.
+3. Choose **This shot** or **Entire edit**, then **Build silent portrait MP4**. Inspect the rendered movie before downloading. When every shot is available within the limit, the shot menu lets you adjust several shots for the same export. An untouched shot retains its original recovered crop.
+4. For an editable version choose **Entire edit** and download the Shotcut project. Place the MLT file next to the original takes. The sample ZIP already contains its three recordings. The [Shotcut filter](#edit-the-portrait-framing-in-shotcut) needs the affine plugin. The project uses a simplified curve and can differ slightly from the MP4.
+
+**Export before closing.** New positions exist only while this dialog is open. Closing it leaves the saved review, the original crop, the comparison and any separate trim session unchanged. Between keys the camera moves linearly, rounded to the nearest source pixel. It holds still outside the keyed interval. Motion stops at each cut.
+
+The export uses the review timing and the original takes. It can expose details hidden by the original framing, blur, titles or captions. Inspect the new view before sharing it. The result has no audio, subtitles or effects from the reference. It requires linked 16:9 sources, a full-height 9:16 crop, supported SDR colour, dimensions of at most 1080p by area, an even portrait output size, and at most 30 seconds at up to 60 fps per export. [Moving-crop recovery](#follow-a-moving-crop) has narrower input limits.
+
+### Check the exported pixels
+
+After building the Wide edition, run these tests. They use a different pair of keys on the moving sample to test a pan to the right.
+
+```sh
+node scripts/verify_reframe.mjs
+python scripts/verify_reframe.py .cache/wide-demo .cache/reframe/shot.mp4 --shot
+python scripts/verify_reframe.py .cache/wide-demo .cache/reframe/whole.mp4
+```
+
+On our Windows Chrome and Edge runs, the 63-frame shot and all 240 frames of the full edit were closer in luma to the expected crop than to a one-pixel shift or the preceding or following source frame. For the second shot, each frame was closer to the new crop than to the old portrait picture. The other three shots kept their recovered paths. This is a controlled test on one short edit.
+
 ## Edit the portrait framing in Shotcut
 
 [Download a ten-second project](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) (6.1 MiB). Extract the entire folder and open `portrait.mlt`. Click the **V1 track header** to the left of the clips, then open **Filters → Size, Position & Rotate** and the **Keyframes** panel. Scrub through the geese in shot 02. Save a copy to experiment with the framing. All four shots play from the three original wide recordings. The vertical reference movie is absent.

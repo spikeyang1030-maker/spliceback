@@ -1,5 +1,6 @@
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
+import { showReframe } from "./reframe.ts";
 import { showComparison } from "./comparison.ts";
 import { showRoughCut } from "./rough-cut.ts";
 import { hasSample, sampleMedia, wideExercise } from "./sample.ts";
@@ -21,6 +22,7 @@ declare const MEDIA_LICENSE: string;
 
 const movingDemo = wideExercise() && new URLSearchParams(location.search).get("track")==="1";
 const findGeese = !movingDemo && wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
+const panDemo = wideExercise() && !movingDemo && !findGeese && new URLSearchParams(location.search).get("reframe")==="1";
 const local = !hasSample();
 let loaded: Project | undefined;
 let reference: File | undefined;
@@ -33,12 +35,12 @@ let previousTakes: File[] | undefined;
 let checkWarning = false;
 let inspecting = false;
 
-async function sampleZip(portrait = false) {
+async function sampleZip(portrait = false, draft?: Project["edit"]) {
   if (!loaded?.sample) return;
-  const edit = portrait ? currentEdit() : null;
+  const edit = portrait ? draft ?? currentEdit() : null;
   const plan = edit && portraitMltPlan(edit);
   if (portrait && !plan) return;
-  const mix = portrait && mixForExport();
+  const mix = portrait && !draft && mixForExport();
   const project = edit ? toPortraitMlt(edit, "", mix) : "";
   // A complete silent recovery can be opened without the finished movie.
   const files = plan && !plan.referenceFrames && !mix ? loaded.files.slice(1) : loaded.files;
@@ -67,7 +69,7 @@ https://github.com/spikeyang1030-maker/spliceback
 Developed with OpenAI Codex.
 `)} : {})};
   const zip = zipSync(entries, {level: 0, mtime: new Date(2026, 0, 1)});
-  save(project ? "SpliceBack-portrait.zip" : "SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
+  save(draft ? "SpliceBack-reframed.zip" : project ? "SpliceBack-portrait.zip" : "SpliceBack-demo.zip", new Uint8Array(zip), "application/zip");
 }
 
 function stop() {
@@ -99,6 +101,7 @@ function state() {
   }
   button("export").disabled = !ready;
   button("rough").disabled = !ready;
+  button("reframeOpen").disabled = !ready;
   button("compareExport").disabled = !ready;
   button("goCut").disabled = !ready || currentEdit().segments.some(s => !s.match);
   button("open").disabled = busy;
@@ -196,13 +199,17 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
           const launch = findGeese && sample && !session && !loaded && !files.some(f=>f.name==="geese.mp4");
           const edit:Project["edit"] = data.edit;
           const track = sample && !session && edit.portrait && edit.reference.name==="tracking.mp4";
-          const frame = session?.frame ?? (launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
+          const pan = panDemo && sample && !session && !loaded &&
+            edit.segments.find(s=>s.match?.cropX!==undefined && edit.sources.some(c=>
+              c.id===s.match!.sourceId && c.name==="geese.mp4"));
+          const frame = session?.frame ?? (pan ? pan.start : launch ? edit.segments.find(needsReview)?.start : 0) ?? 0;
           load({files, sample, edit, joins:data.joins, stills:data.stills, mix:data.mix, frame, trims:session?.trims});
           if (sample) { reference = undefined; sources = []; }
           else if (session) { reference = files[0]; sources = files.slice(1); }
           input("root").value = "";
           state();
-          if ((launch || track) && edit.segments.some(needsReview)) button(track?"findMotion":"addTakes").click();
+          if (pan) button("reframeOpen").click();
+          else if ((launch || track) && edit.segments.some(needsReview)) button(track?"findMotion":"addTakes").click();
           break;
         case "error": fail(data.message, data.file); break;
       }
@@ -349,6 +356,12 @@ button("findMotion").onclick = () => {
   if (!loaded || task) return;
   video("ref").pause();
   showAddTakes(loaded,true);
+};
+button("reframeOpen").onclick = () => {
+  if (!loaded || task) return;
+  video("ref").pause();
+  showReframe(currentEdit(),loaded.files,currentFrame(),
+    loaded.sample ? draft=>sampleZip(true,draft) : undefined);
 };
 button("compareExport").onclick = () => {
   if (!loaded || task) return;

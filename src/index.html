@@ -55,6 +55,7 @@
       <span id="wideNote"></span>
       <button id="findMotion" class="small" data-zh="查找移动取景" hidden>Track moving crops</button>
       <button id="addTakes" class="small" hidden></button>
+      <button class="small" id="reframeOpen" data-zh="重新取景">Reframe</button>
       <button class="small" id="compareExport" data-zh="导出互动对照">Export comparison</button>
       <button id="toggleCrop" class="small" aria-pressed="true"></button>
         <small id="trackingLimit" hidden></small>
@@ -162,6 +163,60 @@
   <div class="buttons">
     <button id="fillAgain" class="flat" data-zh="重新选片" hidden>Choose again</button>
     <button class="accent" id="fillApply" data-zh="补入勾选片段" disabled>Link selected</button>
+  </div>
+</dialog>
+
+<dialog id="reframe" aria-labelledby="panTitle">
+  <div class="bar"><h2 id="panTitle" data-zh="重新取景">Reframe</h2>
+    <button class="close" aria-label="Close">×</button></div>
+  <p id="panUnavailable" data-zh="请选择已关联横屏原片和取景位置的镜头。支持最长 30 秒、最高 1080p 的竖屏输出。">Choose a shot linked to a wide take with a known crop. Use up to 30 seconds at 1080p or below.</p>
+  <div id="panBody">
+    <fieldset id="panFields">
+      <div class="panRow">
+        <select id="panShot"></select>
+        <span id="panLegend" data-zh="虚线为原取景，绿框为新取景">Dashed · recovered　Green · new</span>
+      </div>
+      <div id="panViews">
+        <canvas id="panWide" width="960" height="540" role="img"></canvas>
+        <canvas id="panTall" width="304" height="540" role="img"></canvas>
+      </div>
+      <div class="panRow controls">
+        <button id="panPrev" class="small">◀</button>
+        <div id="panTrack"><input id="panFrame" type="range" min="0"><div id="panTicks"></div></div>
+        <button id="panNext" class="small">▶</button>
+        <output id="panAt" for="panFrame"></output>
+      </div>
+      <div class="panRow controls">
+        <span data-zh="左边距">Left edge</span>
+        <input type="range" min="0" id="panSlider">
+        <input type="number" min="0" id="panX" step="1"><span>px</span>
+      </div>
+      <div class="panRow">
+        <button id="panPin" class="small"></button>
+        <button id="panDemo" class="small" data-zh="试试右边的雁" hidden>Try the other goose</button>
+        <button id="panReset" class="small" data-zh="还原本镜头">Reset shot</button>
+        <span id="panCount"></span>
+      </div>
+      <p class="panHint" data-zh="在横屏画面上点选主体。一个关键帧固定取景，换一帧再点就能运镜。">Click a subject in the wide shot. One key holds the crop still. Pick another frame and click again to pan.</p>
+      <div class="compareChoices">
+        <button id="panOne" data-zh="只导出本镜头">This shot</button>
+        <button id="panAll" data-zh="导出整条成片">Entire edit</button>
+      </div>
+      <div class="panRow">
+        <button id="panMake" class="accent" data-zh="生成静音竖屏 MP4">Build silent portrait MP4</button>
+        <button id="panMlt" data-zh="下载 Shotcut 工程">Download Shotcut project</button>
+      </div>
+    </fieldset>
+    <div id="panWork" class="panRow" hidden>
+      <progress id="panMeter" max="1"></progress>
+      <button id="panStop" data-zh="取消">Cancel</button>
+    </div>
+    <div id="panResult" hidden>
+      <video id="panMovie" muted playsinline controls></video>
+      <button id="panSave" class="accent" data-zh="下载竖屏 MP4">Download portrait MP4</button>
+    </div>
+    <small role="status" id="panStatus"></small>
+    <small data-zh="只用横屏原片，沿用复核时间线。关闭前请导出，原工程不会改变。">Uses the wide takes at review timing. Export before closing. The original project stays unchanged.</small>
   </div>
 </dialog>
 

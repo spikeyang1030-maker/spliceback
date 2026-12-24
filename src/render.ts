@@ -9,6 +9,7 @@ import { takePcm } from "./take-pcm.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { comparisonPlan } from "./core/comparison.ts";
+import { cropWidth } from "./core/portrait-geometry.ts";
 import { validateEdit } from "./core/timing.ts";
 import type { Clip, Edit, Segment } from "./core/types.ts";
 
@@ -66,10 +67,12 @@ function timelineShots(segments: Segment[], media: Clip[], files: readonly File[
 
 class SourceError extends Error {}
 
+type Composition = {reference: Shot} | {cropPath: number[]};
+
 // AVC exports signal one matrix for the whole movie. Plan from just the
 // used takes so changing the first cut cannot recolour the remaining ones.
-async function planColor(shots: Shot[], signal: AbortSignal, comparison?: Shot) {
-  const inputs = comparison ? [...shots, comparison] : shots;
+async function planColor(shots: Shot[], signal: AbortSignal, composition?: Composition) {
+  const inputs = composition && "reference" in composition ? [...shots, composition.reference] : shots;
   const profiles = new Set<string | null>();
   const untagged = new Set<File>();
   let transform = false;
@@ -95,11 +98,11 @@ async function planColor(shots: Shot[], signal: AbortSignal, comparison?: Shot) 
       input.dispose();
     }
   }
-  if (comparison && profiles.has(null)) throw new SourceError("RENDER_COLOR");
+  if (composition && profiles.has(null)) throw new SourceError("RENDER_COLOR");
   const normalize = !profiles.has(null) && (profiles.size > 1 || transform);
   for (const shot of inputs) {
     shot.assume601 = untagged.has(shot.file);
-    if (comparison) shot.target709 = "composite";
+    if (composition) shot.target709 = "composite";
     else if (normalize) shot.target709 ??= shot.clip;
   }
 }
@@ -168,7 +171,7 @@ async function* decodeRange({clip, file, sourceStart, length, target709, assume6
         if (assume601) sample = await tag601(frame);
         const transform = sample.rotation || sample.flip || sample.codedWidth !== clip.width || sample.codedHeight !== clip.height;
         if (target709 === "composite") {
-          // Let draw() apply the display transform directly at the panel size.
+          // Let draw() apply the display transform directly at the output size.
           yield sample;
         } else if (target709 && (clip.width!==target709.width || clip.height!==target709.height ||
             transform || sample.colorSpace.fullRange || sample.colorSpace.matrix!=="bt709" ||
@@ -227,6 +230,23 @@ async function* pictures(shot: Shot, signal: AbortSignal) {
 
 async function* timeline(shots: Shot[], signal: AbortSignal) {
   for (const shot of shots) yield* pictures(shot,signal);
+}
+
+async function* portraitPictures(shots: Shot[], cropPath: number[], width: number, height: number, signal: AbortSignal) {
+  const context = new OffscreenCanvas(width,height).getContext("2d",{alpha:false,willReadFrequently:true});
+  if (!context) throw new SourceError("RENDER_CODEC");
+  context.imageSmoothingQuality = "high";
+  let frame = 0;
+  for await (const take of timeline(shots,signal)) {
+    signal.throwIfAborted();
+    context.clearRect(0,0,width,height);
+    const h = take.displayHeight;
+    take.draw(context,cropPath[frame++],0,cropWidth(h),h,0,0,width,height);
+    const pixels = context.getImageData(0,0,width,height).data;
+    if (needsPrimaryConversion(take)) convert170To709(pixels);
+    const picture = picture709(pixels,width,height,width,take);
+    try { yield picture; } finally { picture.close(); }
+  }
 }
 
 const wideWidth = 640, portraitWidth = 202;
@@ -298,15 +318,32 @@ export async function renderComparison(edit: Edit, files: readonly File[], index
   const {segments,start,frameCount,fps} = selection;
   const shots = timelineShots(segments,[edit.reference,...edit.sources],files);
   const reference = {clip:edit.reference,file:files[0],sourceStart:start,length:frameCount};
-  return encode({...comparisonSize, fps, frameCount, shots},progress,signal,false,reference);
+  return encode({...comparisonSize, fps, frameCount, shots},progress,signal,false,{reference});
+}
+
+/** Silent portrait at the reference size, drawn exclusively from confirmed landscape takes. */
+export async function renderPortrait(edit: Edit, files: readonly File[], index: number | null,
+                                     progress: (fraction: number) => void, signal: AbortSignal): Promise<Blob> {
+  signal.throwIfAborted();
+  const selection = comparisonPlan(edit,index);
+  if (!selection) throw new Error("RENDER_MATCH");
+  const {width,height} = edit.reference;
+  if (width%2 || height%2) throw new Error("RENDER_SIZE");
+  if (files[0]?.name !== edit.reference.name) throw new Error("RENDER_SOURCE");
+  const {segments,frameCount,fps} = selection;
+  const shots = timelineShots(segments,edit.sources,files.slice(1));
+  // Keep source pixels on the output clock even where adjacent shots share a decoder.
+  const cropPath = segments.flatMap(({start,end,match}) =>
+    match!.cropPath ?? Array<number>(end-start).fill(match!.cropX!));
+  return encode({width,height,fps,frameCount,shots},progress,signal,false,{cropPath});
 }
 
 async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof plan>,
                       progress: (fraction: number) => void, signal: AbortSignal, sourceSound: boolean,
-                      comparison?: Shot): Promise<Blob> {
+                      composition?: Composition): Promise<Blob> {
   if (!globalThis.VideoDecoder || !globalThis.VideoEncoder) throw new Error("RENDER_CODEC");
   progress(0);
-  await planColor(shots,signal,comparison);
+  await planColor(shots,signal,composition);
   const audio = sourceSound ? await soundtrack(shots, fps, signal, progress) : undefined;
   const target = new BufferTarget();
   const output = new Output({format:new Mp4OutputFormat({fastStart:false}), target});
@@ -329,7 +366,9 @@ async function encode({width, height, fps, frameCount, shots}: ReturnType<typeof
   try {
     await output.start();
     let frame = 0;
-    const frames = comparison ? pairedPictures(shots,comparison,signal) : timeline(shots,signal);
+    const frames = !composition ? timeline(shots,signal) :
+      "reference" in composition ? pairedPictures(shots,composition.reference,signal) :
+      portraitPictures(shots,composition.cropPath,width,height,signal);
     for await (const picture of frames) {
       signal.throwIfAborted();
       picture.setTimestamp(frame / fps);

@@ -400,3 +400,31 @@ pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #motionGuide{margin:10px 0}
 #motionX{font:12px var(--mono);color:var(--lime);min-width:6ch;text-align:right}
 @media(max-width:420px){#motionSteps button{font-size:11px;padding:6px}}
+
+#reframe{width:min(790px,96%);max-height:96dvh;padding:16px 20px}
+#panFields{margin:0;border:0;padding:0;min-width:0}
+#panDemo{color:var(--lime);border-color:#6a895b}
+#panViews{display:grid;grid-template-columns:minmax(0,3.16fr) minmax(0,1fr);gap:8px;max-width:min(100%,max(420px,80vh));margin:auto}
+#panViews canvas{border-radius:7px;width:100%;background:#0c0f11}
+#panWide{cursor:crosshair;touch-action:pan-y}
+.panRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:9px 0;font-size:13px}
+#panShot{width:auto;max-width:100%;margin:0;padding:6px 10px}
+#panLegend,#panCount{margin-left:auto;color:var(--dim)}
+#panTrack{position:relative;flex:1;min-width:50px;display:flex}
+#panTrack input{margin:0;width:100%}
+#panTicks{position:absolute;inset:0 6px;pointer-events:none}
+#panTicks i{position:absolute;bottom:0;width:3px;height:5px;background:var(--lime)}
+#panX{width:78px;padding:5px 6px}
+#panAt,#panX{font:13px var(--mono)}
+#panStatus{color:var(--lime)}
+#reframe .panHint{font-size:13px;color:var(--dim);margin:9px 0}
+#panMake,#panMlt,#panMeter{flex:1}
+#panMovie{height:min(52vh,480px);border-radius:6px}
+#panSave{margin:8px auto}
+@media(max-width:580px){
+  #reframe{padding:12px}
+  .panRow{font-size:12px;gap:6px}
+  #panAt{font-size:11px}
+  #panLegend{margin-left:0}
+  #panMake,#panMlt{flex-basis:100%;padding:8px}
+}

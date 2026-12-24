@@ -42,7 +42,7 @@ try {
       assert.equal(await p.getAttribute("html","lang"),view==="zh"?"zh-CN":"en");
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
       const links = await p.locator(".next:visible a").evaluateAll(a=>a.map(el=>el.getAttribute("href")));
-      assert.deepEqual(links,["../local/?portrait=1#"+view,"../wide/?track=1#"+view]);
+      assert.deepEqual(links,["../local/?portrait=1#"+view,"../wide/?reframe=1#"+view]);
       assert.equal(await p.getAttribute(".code","href"),"https://github.com/spikeyang1030-maker/spliceback");
       await p.click("#wide");
       assert.equal(await p.inputValue("#amount"),"100");

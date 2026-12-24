@@ -153,6 +153,18 @@ try {
     await preview.waitForSelector("#picture[data-frame='47']");
     await preview.close();
     await page.locator("#comparison .close").click();
+    // Reframe the same interval at its native clock without changing review data.
+    await page.click("#reframeOpen");
+    await page.fill("#panSlider","271");
+    await page.click("#panMake");
+    await page.waitForSelector("#panSave:visible",{timeout:60000});
+    await page.waitForFunction(()=>document.querySelector("#panMovie").readyState>=2);
+    assert.deepEqual(await page.locator("#panMovie").evaluate((v,rate)=>
+      [v.videoWidth,v.videoHeight,Math.round(v.duration*rate)],fps),[360,640,48]);
+    const [rendered] = await Promise.all([page.waitForEvent("download"),page.click("#panSave")]);
+    await rendered.saveAs(file("reframed.mp4"));
+    await page.locator("#reframe .close").click();
+    assert.deepEqual((await save("after-reframe.json")).edit,edit);
   }
   if (width === 1080 || process.argv.includes("--render")) {
     await page.click("#goCut");

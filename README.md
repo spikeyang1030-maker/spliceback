@@ -12,6 +12,8 @@ To run the recovery yourself, open the [desktop demo](https://spikeyang1030-make
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
+**[Put the other goose in the shot →](https://spikeyang1030-maker.github.io/spliceback/wide/?reframe=1#en)** Click **Try the other goose** and scrub forward. Click anywhere on the original to choose your own subject. Export a new silent 9:16 MP4 or an editable Shotcut project, all in desktop Chrome or Edge. [How it works and what changes](docs/landscape.md#reframe-a-shot-in-the-browser)
+
 **[Open a comparison made in the editor →](https://spikeyang1030-maker.github.io/spliceback/compare/#en)** Drag across shot 02, then download the same comparison as one HTML file to play offline. To [make your own](docs/landscape.md#make-your-own-interactive-comparison), choose **Export comparison** in the current browser editor. The offline HTML includes both views, even what the crop hides. This preview came after 0.6.0.
 
 [Recover your own portrait edit](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) from the original 16:9 takes. The first pass looks for a fixed, full-height crop in each shot. All processing stays on your computer. [How it works, footage credits and measured limits](docs/landscape.md)
