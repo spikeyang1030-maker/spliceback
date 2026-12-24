@@ -5,6 +5,8 @@ on:
     branches: [main, 'codex/**']
     paths:
       - .github/workflows/shotcut.yml
+      - package.json
+      - scripts/build.mjs
       - scripts/*shotcut*
       - scripts/verify_size.py
       - scripts/verify_audio_recut.py

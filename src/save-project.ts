@@ -26,10 +26,10 @@ export function bindSave(snapshot: () => {project:Project; edit:Edit; frame:numb
       "要使用内置素材，请重新打开「" + exercise + "」示例或 " + filename + "。"));
     show("trimNote", !!(trimmed || dropped || edit.portrait));
     write("trimNote", [
-      hasCropPaths(edit) ? t("Moving crops use version 4. Reopen in a preview with motion tracking.",
-        "移动取景轨迹使用第 4 版格式，请用支持移动取景的预览版打开。") :
-      edit.portrait && t("Landscape projects use version 3. Reopen with the landscape preview.",
-        "横屏项目使用第 3 版格式，请用支持找回横屏的预览版打开。"),
+      hasCropPaths(edit) ? t("Moving crops use version 4. Reopen with SpliceBack 0.6 or later.",
+        "移动取景轨迹使用第 4 版格式，请用 SpliceBack 0.6 或更高版本打开。") :
+      edit.portrait && t("Landscape projects use version 3. Reopen with SpliceBack 0.6 or later.",
+        "横屏项目使用第 3 版格式，请用 SpliceBack 0.6 或更高版本打开。"),
       trimmed && edit.portrait && t("Includes trims on " + trimmed + " shot(s).","包含 " + trimmed + " 段修剪。"),
       trimmed && !edit.portrait && t("Includes trims on " + trimmed + " shot(s). Reopen with SpliceBack 0.5 or later.",
         "包含 " + trimmed + " 段修剪。请用 SpliceBack 0.5 或更新版本打开。"),

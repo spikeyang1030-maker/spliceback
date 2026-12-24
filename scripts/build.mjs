@@ -59,7 +59,7 @@ async function buildWorkspace(name, clips, field = false, first = "cut", sound =
     .replace("ten-second road trip","ten-second live-action edit") : cutPage;
   const info = field || wide || clock ? credits + "\n" + notices : notices;
   function prepare(source, styles) {
-    return source.replace("<!--VERSION-->", () => local ? version+" · Local" : wide ? version+" + landscape preview" : clock ? version+" + join preview" : version)
+    return source.replace("<!--VERSION-->", () => local ? version+" · Local" : wide ? version+" · Wide" : clock ? version+" + join preview" : version)
       .replace("/*CSS*/", () => styles)
       .replace("<!--LICENSES-->", () => info.replaceAll("&","&amp;").replaceAll("<","&lt;"));
   }

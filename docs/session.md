@@ -70,10 +70,19 @@ two seconds at the start at 24 fps. The adjusted shot must contain at least
 one frame and fit inside its take. Both counts must be zero for a shot
 without a linked take. The playhead still refers to the finished video.
 
-SpliceBack 0.5.0 writes version 1 whenever all adjustments are zero. It reads
-both versions. SpliceBack 0.4.0 cannot open version 2 files. Keep the
-[offline editor](https://spikeyang1030-maker.github.io/spliceback/cut/SpliceBack-Cut.zip)
-with your media if you need to resume a recut offline.
+SpliceBack 0.6.0 reads all four project versions. Ordinary edits use
+version 1 until you save a nonzero trim, which requires version 2.
+SpliceBack 0.4.0 cannot read version 2.
+
+Landscape recovery uses version 3 for a fixed crop (`cropX`). If a match
+or any alternative contains a moving crop, the project uses version 4.
+Its `cropPath` records one horizontal position per frame of that shot.
+Both landscape formats can include `trims`. SpliceBack 0.5.0 and earlier
+cannot open either format.
+
+Keep the [offline editor](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip)
+with your media. Local contains no samples. Supply all the original files
+or reopen a sample project in the edition that includes those exact videos.
 
 Choosing **Use the finished export → Apply to shot** saves the shot as
 `kept`. This removes it from **Next unresolved**. You can still choose
@@ -88,7 +97,7 @@ three concatenated 64 KiB samples from the beginning, center and end.
 This helps catch accidental substitutions. Changes outside the samples may
 go undetected. The project is editable JSON and carries no proof of origin.
 
-Both versions accept UTF-8 projects up to 4 MiB, with up to 128 sources,
+All four versions accept UTF-8 projects up to 4 MiB, with up to 128 sources,
 120,000 total video frames, 10,000 shots and eight alternatives per shot.
 The reader checks the schema, frame coverage, playhead, IDs and every
 source interval, including unselected alternatives. Use plain filenames

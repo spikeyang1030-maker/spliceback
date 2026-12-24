@@ -4,6 +4,8 @@
 
 [**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
 
+[下载 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0)　用自己的素材选 `SpliceBack-Local.zip`，想离线体验两组竖屏样片选 `SpliceBack-Wide.html`。[查看混合 SDR 素材的导出方式和限制](docs/cut.md#colour-in-mp4-exports)
+
 在手机上打开样片，拖动绿色滑块，就能看到竖屏取景框外的另一只大雁。点下方四个镜头，看看取景范围如何随剪点移动。
 
 要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开[桌面示例](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
@@ -16,7 +18,7 @@
 
 **镜头里的取景框一直在移动？** [打开移动取景示例](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#zh)，选第二段拖动滑块，核对绿框和竖屏画面是否同步。勾选想恢复的片段，再点「补入勾选片段」。想保留手动切点，可勾选「保留原切点和候选」。换成自己的素材后，即使第一遍一个镜头也没找到，仍可点「查找移动取景」。原片已经全部找对但绿框没跟上时，点「复核取景框」。手机视频按播放时的方向计算尺寸，支持 90°、180° 和 270° 旋转标记。成片最长 30 秒，可用 360×640、720×1280 或 1080×1920。原片统一用 720p 或 1080p 横屏，全部视频使用同一帧率的 MP4，支持 23.976、24、25、29.97 或 30 fps。[使用限制](docs/landscape.md#follow-a-moving-crop)
 
-**缺了一份原片怎么办？** 在预览版里点「试试缺少雁群原片」→「横屏粗剪」。找到原片的 177 帧恢复横屏，剩余 63 帧沿用竖屏成片，居中显示、两侧留黑。可以下载静音 MP4 或 Shotcut 工程。[原片后来找到了？试试只补回这 63 帧 →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#zh)
+**缺了一份原片怎么办？** 在桌面示例里点「试试缺少雁群原片」→「横屏粗剪」。找到原片的 177 帧恢复横屏，剩余 63 帧沿用竖屏成片，居中显示、两侧留黑。可以下载静音 MP4 或 Shotcut 工程。[原片后来找到了？试试只补回这 63 帧 →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#zh)
 
 ## 把剪掉的声音加回来
 
@@ -28,7 +30,7 @@
 
 [![找回灯塔镜头，把起点提前 48 帧并导出带原声的十二秒短片](docs/cut.png)](https://spikeyang1030-maker.github.io/spliceback/cut/sound/)
 
-[SpliceBack 0.5.0](docs/cut.md) 适合原速、直切的短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。
+[SpliceBack 0.6.0](docs/cut.md) 适合原速、直切的短片。点「复核时间线」检查每段来自哪里，选好原片后点「改剪」就能回来，无需重选视频。点「保存进度」可把复核决定和修剪记录存成 [JSON 文件](docs/session.md)。
 
 [下载离线版](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [复核时间线](https://spikeyang1030-maker.github.io/spliceback/) · [对比低清成片与原片](https://spikeyang1030-maker.github.io/spliceback/restore/)
 
@@ -112,7 +114,7 @@ OTIO 和 FCP 7 XML 已用独立读取器验证。Premiere Pro 和达芬奇的实
 
 [**哪一帧被剪掉了？**](https://spikeyang1030-maker.github.io/spliceback/jumps/#zh) 用 6.7 秒的实拍片段现场比较两版算法。
 
-**源码版新增[单帧跳切检查](docs/jumps.md)**　用相同的九条素材重新剪两部 720p 短片，144 个镜头中，完整接对的从 0.5.0 的 81 个增加到 112 个。误连从 150 帧降到 1 帧。仍有 1,230 帧需要确认，分布在 28 段里，比原来多 10 段。这项检查要求成片和素材分辨率相同。
+**0.6.0 新增[单帧跳切检查](docs/jumps.md)**　用相同的九条素材重新剪两部 720p 短片，144 个镜头中，完整接对的从 0.5.0 的 81 个增加到 112 个。误连从 150 帧降到 1 帧。仍有 1,230 帧需要确认，分布在 28 段里，比原来多 10 段。这项检查要求成片和素材分辨率相同。
 
 [**钟摆这里跳了一帧吗？**](https://spikeyang1030-maker.github.io/spliceback/join/#zh) 在预览版点「一起复核」，对照原片逐帧检查切点，再试着把镜头加长两秒。用同一批素材新剪的三条 360p 成片中，测试脚本逐组确认全部 8 条建议后，多接对了 755 帧。原有的 119 帧误连仍需另行校正。[查看测试过程与局限](docs/joins.md)
 

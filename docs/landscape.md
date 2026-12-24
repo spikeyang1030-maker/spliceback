@@ -27,7 +27,7 @@ The [media preparation script](../scripts/field/reveal.py) checks timestamps and
 
 For the current offline editor, [download the ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip), extract it and open `SpliceBack-Local.html`. Check **Recover landscape from a portrait edit** for a new landscape recovery. Keep your videos when saving a project. This build includes no samples.
 
-The [first landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes an example but predates motion search without timing hints, editable portrait filters and phone rotation support. The [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates landscape recovery. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Use a preview with motion tracking to reopen it. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
+The [first landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) includes an example but predates motion search without timing hints, editable portrait filters and phone rotation support. The [0.5.0 release](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.5.0) predates landscape recovery. **Save project** uses version 4 when a link or an alternative includes a moving crop path. Reopen it with SpliceBack 0.6.0 or later. Other landscape projects use version 3. Ordinary projects still use versions 1 and 2. Keep the original media files with your project.
 
 ## Follow a moving crop
 
@@ -104,7 +104,7 @@ A shot can remain unresolved. You can assign a source and in point yourself or r
 
 ## Missing a take? Export a wide rough cut
 
-[Try it in the preview](https://spikeyang1030-maker.github.io/spliceback/wide/#en) with **Try without geese.mp4**. The app runs the search again with two original takes. The geese are still in the finished edit. Only the camera file is missing.
+[Try it in the Wide demo](https://spikeyang1030-maker.github.io/spliceback/wide/#en) with **Try without geese.mp4**. The app runs the search again with two original takes. The geese are still in the finished edit. Only the camera file is missing.
 
 1. Choose **Wide rough cut**. The bar shows where the picture will be wide (green) and where it will stay vertical (orange). Here 177 frames use the original wide shots and 63 use the portrait export.
 2. Choose **Make silent rough cut**, then **View frame**. Playback pauses at the first vertical frame. The portrait image is centered at full height with black sides. Choose **Download rough MP4** to keep the preview.
@@ -210,7 +210,7 @@ For the moving case, run `python scripts/field/check_motion.py` after the same b
 
 To repeat the [five-shot experiment](#a-harder-1080p-test), run `python scripts/field/measure_tracking.py` after the recordings from `long_edit.py` are cached. It uses the full-resolution forest, ocean and takeoff recordings. Chrome runs offline with all three takes, with the ocean file missing and with a second version of the forest recording. Look in the printed output directory for the input videos, the expected path in `truth.json` and one `*-scores.json` per run with a result for each frame.
 
-To check just the public app offline, download [the preview HTML](https://spikeyang1030-maker.github.io/spliceback/wide/) and pass its path to `node scripts/verify_wide.mjs` after installing the npm dependencies. The independent movie comparison additionally needs the regenerated sources and edit manifest.
+To check just the public app offline, download [the Wide HTML](https://spikeyang1030-maker.github.io/spliceback/wide/) and pass its path to `node scripts/verify_wide.mjs` after installing the npm dependencies. The independent movie comparison additionally needs the regenerated sources and edit manifest.
 
 With MLT and its H.264 encoder installed, render the downloaded project beside the original takes.
 

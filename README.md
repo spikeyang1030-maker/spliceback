@@ -4,6 +4,8 @@
 
 [**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
 
+[Download 0.6.0](https://github.com/spikeyang1030-maker/spliceback/releases/tag/v0.6.0) · Choose `SpliceBack-Local.zip` for your own footage or `SpliceBack-Wide.html` to try both portrait examples offline. See [how mixed SDR clips are exported](docs/cut.md#colour-in-mp4-exports).
+
 On a phone, drag the green slider. The second goose is in the original recording, just outside the vertical crop. Tap any of the four shots to see how the framing changes.
 
 To run the recovery yourself, open the [desktop demo](https://spikeyang1030-maker.github.io/spliceback/wide/#en) in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
@@ -16,7 +18,7 @@ To run the recovery yourself, open the [desktop demo](https://spikeyang1030-make
 
 **Does the vertical frame move?** [Try the moving crop demo](https://spikeyang1030-maker.github.io/spliceback/wide/?track=1#en). Scrub the second shot and watch the green box follow the geese. Tick the ranges you want, then click **Link selected**. With your own footage, choose **Track moving crops** even if the first search found no links. Use a portrait edit up to 30 seconds with 720p or 1080p takes, all at 23.976, 24, 25, 29.97 or 30 fps. For phone videos with rotation metadata, use the dimensions you see during playback. [Supported sizes and limits](docs/landscape.md#follow-a-moving-crop)
 
-**One recording missing?** In the preview, choose **Try without geese.mp4 → Wide rough cut**. Save a silent MP4 or a Shotcut project with the missing shot still vertical. [Found the file later? Try linking just those 63 frames →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en)
+**One recording missing?** In the desktop demo, choose **Try without geese.mp4 → Wide rough cut**. Save a silent MP4 or a Shotcut project with the missing shot still vertical. [Found the file later? Try linking just those 63 frames →](https://spikeyang1030-maker.github.io/spliceback/wide/?find=geese#en)
 
 ## Bring back a sound that got cut
 
@@ -33,7 +35,7 @@ Choose **MP4 with take audio** to save the whole twelve-second movie. The browse
   </picture>
 </a>
 
-[SpliceBack 0.5.0](docs/cut.md) handles straight cuts at normal speed. **Review timeline** lets you check where each shot came from. Switch back to **Trim shots** without opening the files again. **Save project** keeps the matches and trims in a [small JSON file](docs/session.md). The demo uses [synthesized sounds](demo/location_sound.py).
+[SpliceBack 0.6.0](docs/cut.md) handles straight cuts at normal speed. **Review timeline** lets you check where each shot came from. Switch back to **Trim shots** without opening the files again. **Save project** keeps the matches and trims in a [small JSON file](docs/session.md). The demo uses [synthesized sounds](demo/location_sound.py).
 
 [Download the offline app](https://github.com/spikeyang1030-maker/spliceback/releases/latest) · [Review a timeline](https://spikeyang1030-maker.github.io/spliceback/) · [Compare 360p to 720p](https://spikeyang1030-maker.github.io/spliceback/restore/)
 
@@ -113,7 +115,7 @@ More conservative matching also left more frames unresolved in our shorter tests
 
 [**Can you spot the missing frame?**](https://spikeyang1030-maker.github.io/spliceback/jumps/#en) Run two matchers on a 6.7-second shot. [Full jump test](docs/jumps.md)
 
-Across two new 720p edits of the same nine recordings, the **source build** recovered 112 of 144 shots exactly, up from 81 with 0.5.0. Wrong automatic links dropped from 150 frames to one. Pending frames fell from 1,707 to 1,230 across 28 pieces, up from 18 pieces. The new check requires equal frame dimensions.
+Across two new 720p edits of the same nine recordings, **0.6.0** recovered 112 of 144 shots exactly, up from 81 with 0.5.0. Wrong automatic links dropped from 150 frames to one. Pending frames fell from 1,707 to 1,230 across 28 pieces, up from 18 pieces. The new check requires equal frame dimensions.
 
 [**Did the clock skip a frame?**](https://spikeyang1030-maker.github.io/spliceback/join/#en) Try **Review together** in the preview. Step through a suspected cut, link the original shot and add two seconds. In three new 360p edits, accepting all eight suggestions linked 755 more frames correctly. The 119 existing wrong links remained. [Inspect the test and its limits](docs/joins.md)
 
