@@ -103,7 +103,7 @@ def check_rotated(originals):
     turn_video(originals / "moving.mp4", output / "moving.mp4", clockwise=True)
     turn_video(originals / first, output / first, clockwise=False)
     print("Testing rotated MP4 tracks", flush=True)
-    subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output, "360", "--render"],
+    subprocess.run(["node", ROOT / "scripts" / "verify_motion.mjs", output, "360", "--render", "--local"],
                    check=True, cwd=ROOT, timeout=120)
     check_export(output, CUTS, long_edit.SOURCE, 24, originals)
 

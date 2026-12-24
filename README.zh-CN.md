@@ -2,15 +2,15 @@
 
 剪辑工程丢了，手上还有成片和一堆原素材。SpliceBack 会逐段查找原文件和起始帧，重建一条可以继续修剪的视频轨道。
 
-[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [打开桌面剪辑器](https://spikeyang1030-maker.github.io/spliceback/wide/#zh) · [下载横屏离线预览版](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) · [English](README.md)
+[**拖动看看竖屏之外的画面 →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh) · [用自己的视频](https://spikeyang1030-maker.github.io/spliceback/local/#zh) · [下载离线编辑器](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [English](README.md)
 
 在手机上打开样片，拖动绿色滑块，就能看到竖屏取景框外的另一只大雁。点下方四个镜头，看看取景范围如何随剪点移动。
 
-要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开**桌面剪辑器**，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
+要实际运行恢复过程，请用桌面版 Chrome 或 Edge 打开[桌面示例](https://spikeyang1030-maker.github.io/spliceback/wide/#zh)，点时间线上的第 **02** 段。点「制作横屏 MP4」再点「生成静音 MP4」，就能把四个镜头一起导成横屏短片。
 
 [![竖屏成片、带取景框的横屏原片，以及找回的四段剪辑](docs/landscape-zh.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#zh)
 
-也可以点「选择视频」，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
+也可以[直接找回自己的横屏画面](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#zh)，放入自己的 9:16 成片和 16:9 横屏原片。第一遍会为每段镜头寻找固定取景位置，须保留原片全高。横屏两侧来自原始录像，只有竖屏文件时无法恢复。所有计算在本机完成。[原理、实测范围和素材来源](docs/landscape.md)
 
 **想让镜头跟着另一只大雁走？** [下载 Shotcut 工程和三份横屏原片](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip)（6.1 MiB）。解压后打开 `portrait.mlt`，点击 **V1 轨道头**，在「滤镜 → 大小、位置和旋转」里查看第二段的关键帧。十秒钟的四段移动取景只用了 38 个位置关键帧，工程里没有竖屏成片。用自己的素材时，在桌面剪辑器里选择「导出时间线 → Shotcut · 可编辑的竖屏取景」。
 
@@ -71,12 +71,14 @@
 
 ## 用自己的视频
 
-1. 在[复核页](https://spikeyang1030-maker.github.io/spliceback/)点击「选择视频」，放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。
+用桌面版 Chrome 或 Edge [打开剪辑器](https://spikeyang1030-maker.github.io/spliceback/local/#zh)。离线使用可[下载压缩包](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip)（约 320 kB），解压后双击 `SpliceBack-Local.html`。里面没有样片，打开前就可以断网。
+
+1. 放入一条成片，再把原素材一起拖入。素材顺序随意，文件名需要互不相同。若成片由 16:9 原片裁成 9:16，勾选「从竖屏成片找回横屏画面」。
 2. 点击「重建时间线」，选择镜头对比两侧画面。空格播放，左右方向键逐帧移动，按住 Shift 加左右方向键切换镜头。右侧滑块能独立查看原素材。
 3. 点「下一处待确认」或「复核」。拖动滑块同步对比两段画面，点「画面差异」查看不同之处。可以手动指定原素材和入点，在播放头处切开镜头，并撤销最近 50 次改动。
    在线复核页会参考[整段画面的运动给候选位置排序](docs/long-edit.md#which-suggestion-comes-first)。百分比只表示画面相似度。还有多段待复核时，点「应用并继续」确认当前这一段并跳到下一段。
    如需保留这段成片，选择「沿用成片」并点「应用到该镜头」。该段不再待确认，之后仍可点「复核」改用原素材。
-4. 点「保存进度」下载项目文件。以后通过「选择视频」→「打开保存的项目」重新选入该文件和全部视频，无需再次匹配。项目文件不含视频和撤销历史。[项目文件说明](docs/session.md)
+4. 点「保存进度」下载项目文件。下次在首页点「打开保存的项目」，重新选入该文件和全部视频，无需再次匹配。项目文件不含视频和撤销历史。内置示例的项目需打开对应的示例版，或自行提供那组视频。[项目文件说明](docs/session.md)
 5. 如需原时长，点「导出时间线」。缺失或未确认的片段会保留对应的成片画面。相似度只表示画面有多接近，请在交付前检查每个切点。
 6. 每段都指定原片后，点「改剪」调整镜头时长。此处的「导出剪辑工程」使用改剪后的时长。
 
@@ -124,9 +126,10 @@ npm ci --ignore-scripts
 npm run check
 npm test
 npm run build
+node scripts/verify_local.mjs
 npm run test:browser
 ```
 
-双击 `dist/SpliceBack.html` 即可。也可以构建后运行 `npm run dev`，在本机网页查看。
+安装依赖后，运行 `npm run build -- --local-only` 即可生成不含样片的 `dist/SpliceBack-Local.html` 和离线压缩包，全程无需读取任何视频。完整构建另含示例版 `dist/SpliceBack.html`，也可用 `npm run dev` 在本机打开。
 
 项目由账号所有者授权和指导，OpenAI Codex 完成主要实现、测试、说明文档和原创样片。[MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY.md)

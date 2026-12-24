@@ -2,15 +2,15 @@
 
 **Lost the project file?** Give SpliceBack the finished video and your original takes. It finds the source frames, rebuilds a timeline and lets you bring back footage that was cut.
 
-[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Open the desktop editor](https://spikeyang1030-maker.github.io/spliceback/wide/#en) · [Offline landscape preview](https://github.com/spikeyang1030-maker/spliceback/releases/tag/landscape-preview-1) · [中文说明](README.zh-CN.md)
+[**Slide to reveal the missing sides →**](https://spikeyang1030-maker.github.io/spliceback/reveal/#en) · [Use my footage](https://spikeyang1030-maker.github.io/spliceback/local/#en) · [Offline editor ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) · [中文说明](README.zh-CN.md)
 
 On a phone, drag the green slider. The second goose is in the original recording, just outside the vertical crop. Tap any of the four shots to see how the framing changes.
 
-To run the recovery yourself, open the **desktop editor** in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
+To run the recovery yourself, open the [desktop demo](https://spikeyang1030-maker.github.io/spliceback/wide/#en) in Chrome or Edge. Pick shot **02**, then choose **Make wide MP4 → Make silent MP4** to recover all four shots in 16:9.
 
 [![A vertical edit beside the original wide shot of a goose family. The estimated crop and four recovered cuts appear in the browser.](docs/landscape-en.jpg)](https://spikeyang1030-maker.github.io/spliceback/reveal/#en)
 
-Try your own 9:16 export and 16:9 takes with **Open footage**. The first pass looks for a fixed crop in each shot. You need the original recordings. Everything runs locally. [How it works, footage credits and measured limits](docs/landscape.md)
+[Recover your own portrait edit](https://spikeyang1030-maker.github.io/spliceback/local/?portrait=1#en) from the original 16:9 takes. The first pass looks for a fixed, full-height crop in each shot. All processing stays on your computer. [How it works, footage credits and measured limits](docs/landscape.md)
 
 **Want to change the pan?** [Download the Shotcut project and three original takes](https://spikeyang1030-maker.github.io/spliceback/wide/SpliceBack-portrait.zip) (6.1 MiB). Unzip it, open `portrait.mlt` and click the **V1 track header**. Under **Filters → Size, Position & Rotate**, inspect the keyframes that follow the geese in shot 02. The ten-second edit uses 38 position keys across four shots. You can recreate it entirely from the wide recordings. [Make your own](docs/landscape.md#edit-the-portrait-framing-in-shotcut)
 
@@ -67,12 +67,14 @@ Try the same workflow with the small [example ZIP](https://github.com/spikeyang1
 
 ## Recover your own cut
 
-1. In [Review timeline](https://spikeyang1030-maker.github.io/spliceback/), choose **Open footage**. Drop in the finished video, then the original takes in any order. Use unique filenames.
+[Open the editor](https://spikeyang1030-maker.github.io/spliceback/local/#en) in desktop Chrome or Edge. To work offline, [download the ZIP](https://spikeyang1030-maker.github.io/spliceback/local/SpliceBack-Local.zip) (about 320 kB), extract it and open `SpliceBack-Local.html`. It includes no sample videos. You can disconnect before opening it.
+
+1. Drop in one finished video, then the original takes in any order. Use unique filenames. For a 9:16 crop from 16:9 takes, select **Recover landscape from a portrait edit**.
 2. Select **Recover timeline**. Click a shot to compare both monitors. Use Space to play, the left and right arrow keys to step, and Shift with those arrows to jump between shots.
 3. Use **Next unresolved** to review uncertain matches. Scrub both frames together, toggle **Difference**, or adjust the source in point. **Split here** divides a shot at the playhead. Undo keeps the last 50 changes.
    In the online editor, **Apply & next** confirms just this choice and opens the next pending shot. [Motion can affect the order of suggestions](docs/long-edit.md#which-suggestion-comes-first). The percentage measures visual similarity.
    Choose **Use the finished export → Apply to shot** to keep a section as it is and remove it from the review queue. You can still change it later.
-4. **Save project** downloads an [editable review session](docs/session.md). Reopen it with the same videos to resume without matching again.
+4. **Save project** downloads an [editable review session](docs/session.md). Keep the JSON and all your videos. On the start page, choose **Open a saved project** and select them again to resume without matching. For a bundled example, use its original demo or supply the matching files.
 5. For the original timing, choose **Export timeline**. Missing and unconfirmed shots keep their exact interval of the finished video. Check every cut before finishing.
 6. Once every shot has a source, choose **Trim shots** to change durations. Use **Get project** in this view to export the new timing.
 
@@ -128,10 +130,11 @@ npm ci --ignore-scripts
 npm run check
 npm test
 npm run build
+node scripts/verify_local.mjs
 npm run test:browser
 ```
 
-Open `dist/SpliceBack.html` or run `npm run dev` after building. The optional [field tests](docs/field.md) and [format readback](docs/export.md#reproduce-the-checks) use Python. The build itself needs no Python packages.
+To build only the editor and ZIP without reading any media, run `npm run build -- --local-only` after installing dependencies. Open `dist/SpliceBack-Local.html`. The full build also produces `dist/SpliceBack.html` with an example. The optional [field tests](docs/field.md) and [format readback](docs/export.md#reproduce-the-checks) use Python. The build itself needs no Python packages.
 
 ## Contributing
 

@@ -1,5 +1,5 @@
 import { originalSizePlan } from "../core/export.ts";
-import { wideExercise, clockExercise, reopenSample, sampleMedia } from "../sample.ts";
+import { hasSample, wideExercise, clockExercise, reopenSample, sampleMedia } from "../sample.ts";
 import { bindSave } from "../save-project.ts";
 import { activate, onCutReady, review, unsaved, type Project } from "../workspace.ts";
 import { mp4Limit, recut } from "../core/recut.ts";
@@ -251,7 +251,7 @@ function showProblem() {
   write("error",[name,unlinked?t(unlinked+" regions need review before you can change the cut.",
     "还有 "+unlinked+" 段未指定原片，请先复核。"):explain(code)].filter(Boolean).join(" · "));
   show("review",!!pending);
-  show("watch",!pending);
+  show("watch",hasSample() && !pending);
   const previous=loaded && (sample?t("the demo","示例"):original.reference.name);
   write("retained",previous ? t("Preview and downloads below still belong to "+previous+".",
     "已保留上一个项目「"+previous+"」。下方的预览和下载仍属于该项目。"):"");
@@ -284,8 +284,12 @@ async function run(files:File[],demo=false,session?:File) {
   pause();
   video("result").pause();
   if(!canReplace()) return;
-  input("session").value="";
-  updateRequired();
+  // Keep the project selection for retries after a failed or cancelled load.
+  // A successful load resets the entire form.
+  if (hasSample()) {
+    input("session").value="";
+    updateRequired();
+  }
   let restored: Awaited<ReturnType<typeof restoreSession>> | undefined;
   dialog("files").close();
   button("lang").disabled=button("demo").disabled=button("open").disabled=true;
@@ -360,17 +364,24 @@ button("demo").onclick=example;
 button("cancel").onclick=finish;
 button("open").onclick=()=>{pause();video("result").pause();dialog("files").showModal();};
 function updateRequired() {
-  input("fromPortrait").disabled=!!input("session").files?.length;
-  const demo=!!input("session").files?.length && !input("finished").files?.length && !input("takes").files?.length;
+  const project=!!input("session").files?.length;
+  input("fromPortrait").disabled=project;
+  show("removeSession",project);
+  const demo=hasSample() && project && !input("finished").files?.length && !input("takes").files?.length;
   input("finished").required=input("takes").required=!demo;
 }
+button("removeSession").onclick=()=>{
+  input("session").value="";
+  updateRequired();
+  input("session").focus();
+};
 for(const id of ["session","finished","takes"]) input(id).onchange=updateRequired;
 el("pick").onsubmit=e=>{
   e.preventDefault();
   const reference=input("finished").files?.[0], takes=input("takes").files;
   const session=input("session").files?.[0];
   if(reference && takes?.length) void run([reference,...takes],false,session);
-  else if(session && !reference && !takes?.length) void run([],true,session);
+  else if(hasSample() && session && !reference && !takes?.length) void run([],true,session);
 };
 for(const [id,target] of [["guide","help"],["credits","licenses"]]) {
   button(id).onclick=()=>{pause();video("result").pause();dialog(target).showModal();};
@@ -383,7 +394,15 @@ function translate(toggle=false) {
   write("alternate",FIELD?t("Road trip demo ↗","动画示例 ↗"):t("Real footage · 15 MB ↗","实拍示例 · 15 MB ↗"));
   if(FIELD) write("tagline",t("Finding the camera shots in a 360p edit…","正在从 360p 成片找回实拍镜头…"));
   document.title=t("Lost the video project? Change the cut. · SpliceBack","工程丢了，镜头还能加长吗？ · SpliceBack");
-  show("soundDemo",!SOUND_DEMO);
+  show("demo",hasSample());
+  show("alternate",hasSample());
+  show("soundDemo",hasSample() && !SOUND_DEMO);
+  if (!hasSample()) {
+    write("sessionLabel",t("Optional saved project (.spliceback.json)", "可选 · 加载已保存的进度 (.spliceback.json)"));
+    write("helpTitle",t("Trim a shot","修剪镜头"));
+    write("helpIntro",t("Choose a shot and move its start earlier to include frames from the original recording.",
+      "选择一个镜头，把起点向前拖，就可以把原片中被剪掉的画面加回来。"));
+  }
   if(SOUND_DEMO) {
     document.title=t("Bring back a missing sound · SpliceBack","把剪掉的声音找回来 · SpliceBack");
     write("headline",t("Can you hear the van?","能听到小车的喇叭声吗？"));
@@ -395,15 +414,16 @@ button("lang").onclick=()=>translate(true);
 function load(project:Project,position?:number) {
   activate(project,"cut");
   if(loaded!==project || original!==project.edit || changes!==project.trims) invalidate();
-  if(loaded!==project) problem=undefined;
+  // Reset only on replacement. Switching panes keeps pending file choices.
+  if(loaded!==project) {
+    problem=undefined;
+    el<HTMLFormElement>("pick").reset();
+    input("fromPortrait").checked=!!project.edit.portrait;
+    updateRequired();
+  }
   loaded=project;
   sample=project.sample;
   original=project.edit;
-  // A successful replacement must not leave stale file pickers overriding
-  // a later JSON-only restore of the embedded exercise.
-  el<HTMLFormElement>("pick").reset();
-  input("fromPortrait").checked=!!original.portrait;
-  updateRequired();
   sources=project.files.slice(1);
   changes=project.trims??=original.segments.map(()=>({before:0,after:0}));
   checkTakes(original,sources,()=>localWorker(WORKER_SOURCE));
@@ -425,10 +445,11 @@ onCutReady(()=>{
 
 export function startCut() {
   translate();
-  example();
+  if (hasSample()) example();
+  else { finish(); button("open").click(); }
 }
 export function enterCut(project:Project) {
   load(project,project.frame);
   translate();
-  button("goEdit").focus({preventScroll:true});
+  video("picture").focus({preventScroll:true});
 }

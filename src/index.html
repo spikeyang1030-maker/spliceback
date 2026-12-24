@@ -31,6 +31,7 @@
       <button class="accent" id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-zh="导出时间线">Export timeline</span></button>
     </div>
   </section>
+  <section id="launch" aria-labelledby="editorTitle" hidden></section>
   <section id="loading" aria-live="polite">
     <strong id="phase"></strong><progress max="1" value="0" id="progress"></progress>
     <button id="cancel" data-zh="取消">Cancel</button>
@@ -59,8 +60,8 @@
     </div>
     <div class="monitors">
       <section>
-        <div class="deck"><video id="ref" playsinline muted preload="auto"></video>
-          <span class="badge" data-zh="成片">Finished video</span><time id="refTime"></time>
+        <div class="deck"><video id="ref" tabindex="-1" aria-labelledby="refBadge" playsinline muted preload="auto"></video>
+          <span class="badge" id="refBadge" data-zh="成片">Finished video</span><time id="refTime"></time>
         </div>
         <div class="controls">
           <button class="icon" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5 8 12l10 7z"/></svg></button>
@@ -110,7 +111,7 @@
     </table></div>
     <p class="fine" data-zh="时间码从零开始，出点不含该帧。相似度是画面的接近程度，不代表正确概率。">Timecodes start at zero. Out points are exclusive. Similarity measures visual resemblance, not certainty.</p>
   </article>
-  <footer><span>SpliceBack <!--VERSION--></span><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
+  <footer><span>SpliceBack <!--VERSION--></span><a id="offline" hidden download="SpliceBack-Local.html" data-zh="下载离线编辑器 ↓">Download offline editor ↓</a><span data-zh="视频留在本机。刷新前请记得保存进度。">Video stays on your device. Save your project before reloading.</span></footer>
 </main>
 <dialog id="fillDialog" class="wide" aria-labelledby="fillTitle">
   <div class="bar"><h2 id="fillTitle">Add missing takes</h2><button class="close" id="fillClose" aria-label="Close">×</button></div>
@@ -191,16 +192,25 @@
 </dialog>
 <dialog id="input">
   <div class="bar"><h2 data-zh="选择视频">Open footage</h2><button class="close" aria-label="Close">×</button></div>
+  <div id="selection">
   <button class="resume" id="resume" data-zh="打开保存的项目…">Open a saved project…</button>
-  <p data-zh="请使用同一固定帧率、原速硬切的视频。支持浏览器能解码的 MP4、MOV 和 WebM。">Use hard cuts at normal speed and one constant frame rate. MP4, MOV and WebM support depends on your browser.</p>
-  <label class="drop" id="refDrop"><b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm"></label>
-  <label class="drop" id="srcDrop"><b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple></label>
+  <p id="filesHint" data-zh="请使用同一固定帧率、原速硬切的视频。支持浏览器能解码的 MP4、MOV 和 WebM。">Use hard cuts at normal speed and one constant frame rate. MP4, MOV and WebM support depends on your browser.</p>
+  <label class="drop" id="refDrop">
+    <svg viewBox="0 0 64 46" aria-hidden="true"><rect x="6" y="4" width="52" height="36" rx="5"/><path d="M27 14l13 8-13 8z"/></svg>
+    <b data-zh="1　成片">1　Finished export</b><span id="refLabel"></span><input type="file" id="refFile" accept=".mp4,.mov,.webm">
+  </label>
+  <label class="drop" id="srcDrop">
+    <svg viewBox="0 0 64 46" aria-hidden="true"><path d="M12 30H9a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h31a5 5 0 0 1 5 5v2"/><rect x="14" y="12" width="46" height="30" rx="5"/><path d="M20 34l11-11 8 8 5-5 9 8M46 20h2"/></svg>
+    <b data-zh="2　原始素材">2　Original footage</b><span id="srcLabel"></span><input type="file" id="srcFiles" accept=".mp4,.mov,.webm" multiple>
+  </label>
   <div id="fileList"></div>
+  <p id="fileWarning" role="alert" hidden></p>
   <label class="wideOption"><input type="checkbox" id="portrait" aria-describedby="portraitNote">
     <span data-zh="从竖屏成片找回横屏画面 · 实验版">Recover landscape from a portrait edit · Preview</span></label>
   <small id="portraitNote" data-zh="9:16 成片须由 16:9 原片全高裁切，不能变焦。先查找固定取景。移动取景支持最长 30 秒的成片，原片统一为 720p 或 1080p，所有视频统一为 24 或 30 fps。">Use full-height 9:16 crops of 16:9 takes without zoom. The first scan looks for fixed crops. For moving crops use an edit up to 30 seconds, all 720p or all 1080p takes and a single frame rate of 24 or 30 fps.</small>
-  <p class="fine" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
+  <p class="fine" id="fileLimit" data-zh="文件名须各不相同。限 128 份素材，总计 12 万帧。新时间线会替换当前工作。">Use unique filenames. Limit of 128 sources and 120,000 frames total. A new timeline replaces your current work.</p>
   <div class="buttons"><button id="loadDemo" data-zh="运行示例">Try sample</button><button class="accent" id="start" disabled data-zh="重建时间线">Recover timeline</button></div>
+  </div>
 </dialog>
 <dialog id="projectFile">
   <div class="bar"><h2 data-zh="打开保存的项目">Open a saved project</h2><button class="close" aria-label="Close">×</button></div>

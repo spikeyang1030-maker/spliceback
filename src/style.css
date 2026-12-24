@@ -120,6 +120,52 @@ dialog select,dialog input[type=text]{width:100%;margin-top:7px;font-weight:400}
 #fileList button,#selectedMedia button{width:100%;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
 #assetList{font:12px/1.7 var(--mono);overflow-wrap:anywhere;color:var(--dim);margin-top:6px}
 .resume{color:var(--lime);margin:16px 0;width:100%}
+.drop svg{display:none}
+#offline{color:var(--lime);font-weight:550;text-decoration:none}
+#offline:hover{text-decoration:underline}
+#fileWarning{color:var(--tone);overflow-wrap:anywhere}
+
+/* The media-free build starts with a drop area in the page. After loading,
+   the same pickers move back into the Open footage dialog. */
+.starting main{max-width:972px}
+.starting .intro{margin:clamp(28px,7vh,72px) 0 25px}
+.starting .intro .buttons,.starting #retry{display:none}
+.starting #selection{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.starting #selection>*{grid-column:1/-1;min-width:0}
+.starting #selection .drop{
+  grid-column:auto;min-height:184px;padding:25px 15px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  text-align:center;background-color:var(--panel);align-self:stretch
+}
+.starting .drop svg{display:block;color:var(--lime);width:48px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:10px}
+.starting .drop b{font-size:18px;letter-spacing:-.02em;font-weight:600}
+.starting .drop span{max-width:100%}
+.starting #selection .drop:is(.over,:hover,:focus-within){background:#202c22;border-color:var(--lime)}
+.starting #selection #resume{grid-column:2;grid-row:1;justify-self:end;width:auto;margin:0}
+.starting #selection #filesHint{grid-column:1;grid-row:1;font-size:13px}
+.starting .intro p{font-size:15px;max-width:650px}
+.starting .wideOption input{margin-inline:0 2px}
+.starting #selection .drop:has(input:focus-visible){outline:2px solid var(--lime);outline-offset:3px}
+.starting #fileList:empty{display:none}
+.starting #fileList:not(:empty){margin-top:-7px}
+.starting .wideOption{font-weight:550;margin-top:4px}
+.starting .wideOption:not(:has(:checked))+#portraitNote{display:none}
+.starting #portraitNote{margin:-11px 0 4px 26px}
+.starting #selection #fileLimit{grid-column:1}
+.starting #selection .buttons{grid-column:2;justify-content:flex-end}
+.starting #start{min-height:44px;padding-inline:24px}
+.starting #notice{min-height:0;margin-top:16px}
+.starting #error{color:var(--tone)}
+@media(max-width:670px){
+  .starting #selection{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .starting .intro{margin:23px 0 15px}
+  .starting #selection .drop{min-height:124px;padding:16px}
+  .starting .drop svg{width:34px;margin-bottom:2px}
+  .starting .drop b{font-size:16px}
+  .starting #selection #resume{order:3}
+  .starting #start{width:100%}
+  .starting #portraitNote{margin-top:-6px}
+}
 #review{width:min(700px,95%)}
 .pair video{aspect-ratio:16/9}
 .compare{position:relative}

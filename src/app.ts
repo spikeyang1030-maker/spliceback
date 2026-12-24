@@ -1,7 +1,9 @@
 import { portraitMltPlan } from "./core/portrait-mlt.ts";
 import { showAddTakes } from "./add-takes.ts";
 import { showRoughCut } from "./rough-cut.ts";
-import { sampleMedia, wideExercise } from "./sample.ts";
+import { hasSample, sampleMedia, wideExercise } from "./sample.ts";
+import { nameKey, validName } from "./core/session.ts";
+import { MAX_SOURCES } from "./core/timing.ts";
 import { activate, onReviewReady, trim, unsaved, type Project } from "./workspace.ts";
 import { zipSync, strToU8 } from "fflate";
 import { needsReview, reviewCounts } from "./core/review.ts";
@@ -16,6 +18,7 @@ declare const MEDIA_LICENSE: string;
 
 const movingDemo = wideExercise() && new URLSearchParams(location.search).get("track")==="1";
 const findGeese = !movingDemo && wideExercise() && new URLSearchParams(location.search).get("find")==="geese";
+const local = !hasSample();
 let loaded: Project | undefined;
 let reference: File | undefined;
 let sources: File[] = [];
@@ -72,6 +75,20 @@ function state() {
   show("loading", busy);
   show("notice", !!failure);
   show("workspace", ready);
+  if (local) {
+    // Use the same controls for the initial page and the replacement dialog.
+    // Keep them mounted while a saved project is being selected or dismissed.
+    const first = !loaded && !busy;
+    document.body.classList.toggle("starting", first);
+    show("launch", first);
+    const container = el(first ? "launch" : "input");
+    if (!container.contains(el("selection"))) container.append(el("selection"));
+    if (first) {
+      write("introHint", t("Open the finished video and its original takes. Your files stay on this device.",
+        "选择成片和原始素材，找回每段镜头的位置。文件始终留在本机。"));
+      fileLabels();
+    }
+  }
   button("export").disabled = !ready;
   button("rough").disabled = !ready;
   button("goCut").disabled = !ready || currentEdit().segments.some(s => !s.match);
@@ -162,8 +179,20 @@ function recover(files: File[], sample: boolean, session?: Pick<Project,"edit"|"
     state();
   } catch { fail("BROWSER"); }
 }
-button("cancel").onclick = () => { stop(); state(); if (!currentEdit()) openFiles(); };
+button("cancel").onclick = () => { stop(); state(); if (!local && !currentEdit()) openFiles(); };
 button("keep").onclick = () => dialog("discard").close();
+function fileProblem() {
+  if (sources.length > MAX_SOURCES) return explain("COUNT");
+  const names = new Set<string>();
+  for (const f of reference ? [reference,...sources] : sources) {
+    if (!validName(f.name)) return explain("NAME");
+    if (!f.size) return t("Empty file · ","文件为空 · ") + f.name;
+    const key = nameKey(f.name);
+    if (names.has(key)) return f.name + " — " + explain("DUPLICATE");
+    names.add(key);
+  }
+  return "";
+}
 function fileLabels() {
   write("refLabel", reference?.name ?? t("Drop one file or click to browse","拖入一个文件或点击选择"));
   write("srcLabel", sources.length ? t("Add more files · "+sources.length+" selected","继续添加 · 已选 "+sources.length+" 个") :
@@ -175,11 +204,23 @@ function fileLabels() {
     b.className = "flat";
     b.textContent = f.name + "  ×";
     b.title = t("Remove ","移除 ") + f.name;
-    b.onclick = () => { sources.splice(i,1); fileLabels(); };
+    b.onclick = () => { sources.splice(i,1); selectionChanged(); };
     list.append(b);
   });
-  button("start").disabled = !reference || !sources.length;
+  const problem = local ? fileProblem() : "";
+  show("fileWarning", !!problem);
+  write("fileWarning", problem);
+  button("start").disabled = !!problem || !reference || !sources.length;
+  if (local) {
+    write("fileLimit", loaded ? t("A new timeline will replace the current project.", "新时间线会替换当前项目。") : t("Up to 128 takes and 120,000 frames in total. Give each file a different name.",
+      "最多 128 份原片，所有视频合计不超过 12 万帧。文件名须各不相同。"));
+  }
 }
+function selectionChanged() {
+  if (failure && local && !loaded) { failure = null; state(); }
+  else fileLabels();
+}
+input("portrait").onchange = selectionChanged;
 function openFiles() {
   video("ref").pause();
   fileLabels();
@@ -192,7 +233,7 @@ for (const [id,field] of [["refDrop","refFile"],["srcDrop","srcFiles"]]) {
     if (field === "refFile") reference = files[0];
     else sources.push(...Array.from(files));
     picker.value = "";
-    fileLabels();
+    selectionChanged();
   }
   picker.onchange = () => add(picker.files);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
@@ -347,12 +388,13 @@ button("about").onclick = () => { video("ref").pause(); dialog("help").showModal
 for (const close of document.querySelectorAll<HTMLButtonElement>(".close")) {
   close.onclick = () => close.closest("dialog")!.close();
 }
-button("lang").onclick = () => { translate(true); redraw(); state(); formatFields(); };
+button("lang").onclick = () => { translate(true); redraw(); state(); if (loaded) formatFields(); };
 enableProjects(() => loaded!, (saved,sample) => recover(saved.files,sample,saved));
 
 function load(project: Project) {
   activate(project,"review");
   loaded = project;
+  input("portrait").checked = !!project.edit.portrait;
   setMix(project.mix);
   openEdit(project,files => {
     if (!loaded) return;
@@ -384,10 +426,20 @@ onReviewReady(() => !!loaded && changed(), () => {
   releaseMedia();
 }, () => { if (loaded) markSaved(); });
 
-input("portrait").checked = wideExercise();
+input("portrait").checked = wideExercise() || (local && new URLSearchParams(location.search).get("portrait")==="1");
 
 export function startReview() {
   translate();
+  if (local) {
+    show("loadDemo", false);
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      // Download the original static file, never the live document with user data.
+      el<HTMLAnchorElement>("offline").href = location.origin + location.pathname;
+      show("offline", true);
+    }
+    state();
+    return;
+  }
   recover(sampleMedia(undefined,findGeese,movingDemo),true);
 }
 
@@ -405,5 +457,5 @@ export function enterReview(project: Project) {
   }
   state();
   formatFields();
-  button("goCut").focus({preventScroll:true});
+  video("ref").focus({preventScroll:true});
 }

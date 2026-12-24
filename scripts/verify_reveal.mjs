@@ -81,7 +81,7 @@ async function check(context, width, lang) {
   await page.waitForSelector('#picture[data-frame="55"]');
   assert.equal((await page.locator("html").getAttribute("lang"))?.split("-")[0], lang);
   for (const [id,path] of [["keyframes","keyframes/"],["track","wide/?track=1"],
-      ["link","wide/?find=geese"],["own","wide/"]]) {
+      ["link","wide/?find=geese"],["own","local/?portrait=1"]]) {
     const target = page.locator("#"+id);
     assert.ok(await target.isVisible());
     assert.equal(await target.getAttribute("href"),"https://spikeyang1030-maker.github.io/spliceback/"+path+"#"+lang);
@@ -179,7 +179,7 @@ async function interact(browser) {
   await page.tap("#language");
   assert.equal(await page.getAttribute("html","lang"),"en");
   assert.ok((await page.getAttribute("#link","href")).endsWith("/wide/?find=geese#en"));
-  assert.ok((await page.getAttribute("#own","href")).endsWith("/wide/#en"));
+  assert.ok((await page.getAttribute("#own","href")).endsWith("/local/?portrait=1#en"));
   assert.ok((await page.getAttribute("#track","href")).endsWith("/wide/?track=1#en"));
   assert.ok((await page.getAttribute("#keyframes","href")).endsWith("/keyframes/#en"));
   await page.focus("#seek");

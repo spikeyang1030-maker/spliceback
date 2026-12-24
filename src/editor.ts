@@ -3,7 +3,7 @@ import { motionIssue } from "./core/motion-search.ts";
 import { roughCutPlan } from "./core/rough-cut.ts";
 import { mp4Limit } from "./core/recut.ts";
 import { cropWidth } from "./core/portrait-geometry.ts";
-import { wideExercise, clockExercise } from "./sample.ts";
+import { hasSample, wideExercise, clockExercise } from "./sample.ts";
 import { hasTrims, trimsChanged, type Project } from "./workspace.ts";
 import type { Candidate, Clip, Edit, Segment, Still } from "./core/types.ts";
 import { assign, needsReview, reviewCounts, splitAt } from "./core/review.ts";
@@ -222,8 +222,8 @@ document.addEventListener("keydown", e => {
   if ((e.target as HTMLElement).matches("input:not(#playhead),select,textarea,a") || (e.code === "Space" && e.target instanceof HTMLButtonElement)) return;
   if (e.shiftKey && e.key === "ArrowLeft") stepShot(-1);
   else if (e.shiftKey && e.key === "ArrowRight") stepShot(1);
+  else if (e.code === "Space") { if (!e.repeat) void play(); }
   else if (e.target === input("playhead")) return;
-  else if (e.code === "Space") void play();
   else if (e.key === "ArrowLeft") jump(frame-1);
   else if (e.key === "ArrowRight") jump(frame+1);
   else return;
@@ -300,7 +300,7 @@ export function redraw() {
   write("movingDemo", moving ? t("Fixed crop demo","固定取景示例") : t("Moving crop demo","移动取景示例"));
   write("omitTake",sources.some(s=>s.name==="geese.mp4") ?
     t("Try without geese.mp4","试试缺少雁群原片") : t("Reset sample","重置示例"));
-  show("example", !isSample);
+  show("example", hasSample() && !isSample);
   show("demo", isSample);
   const { pending, kept, linked } = reviewCounts(segments);
   const demoGap = isSample && wideExercise() && !sources.some(s=>s.name==="geese.mp4");

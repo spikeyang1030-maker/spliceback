@@ -1,0 +1,29 @@
+SpliceBack · Local
+
+1. Extract the ZIP. Open SpliceBack-Local.html in desktop Chrome or Edge.
+   You can disconnect first. The editor includes no demos or recordings.
+2. Choose one finished video and its original takes. Start with short H.264
+   MP4s with unique filenames, straight cuts, normal speed and the same
+   constant frame rate. For a full-height 9:16 crop from 16:9 recordings,
+   check the landscape recovery option.
+3. Recover the timeline and check the cuts. Repeated pictures can confuse
+   matching. If a portrait crop moves, try Track moving crops.
+4. Save project before closing. Keep the JSON and all the unchanged media
+   together. Open a saved project and select all the videos to resume.
+   For an embedded demo project, use the matching demo or supply its files.
+
+SpliceBack · 离线剪辑器
+
+1. 解压后，在桌面版 Chrome 或 Edge 中打开 SpliceBack-Local.html。
+   可以先断网。这个版本不含示例和视频文件。
+2. 选择一条成片和对应的全部原片。建议先试短的 H.264 MP4，使用不同的文件名、
+   相同的固定帧率、原速和硬切。若成片由 16:9 横屏原片保留全高裁成 9:16，
+   请勾选找回横屏原片的选项。
+3. 重建时间线后逐个核对剪点。重复画面可能误配。竖屏取景框一直在移动时，
+   可以试试「查找移动取景」。
+4. 关闭前请「保存进度」。保留 JSON、成片和原片，不要改名或替换。
+   下次点「打开保存的项目」，选择 JSON 和全部视频。内置示例的项目需要
+   打开对应的示例版，或自行提供那组视频文件。
+
+https://github.com/spikeyang1030-maker/spliceback
+Developed with OpenAI Codex. See LICENSE.txt for licenses.

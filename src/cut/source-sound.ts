@@ -1,3 +1,4 @@
+import { hasSample } from "../sample.ts";
 import type { Clip, Edit } from "../core/types.ts";
 import type { Mix } from "../core/mix.ts";
 import { button, el, input, show, t, video, write } from "./view.ts";
@@ -39,7 +40,7 @@ function update() {
   if (option.disabled) option.checked = false;
   show("takeChoice", !option.disabled);
   updateSoundExport();
-  show("trySound", !SOUND_DEMO && !probe && !!problem);
+  show("trySound", hasSample() && !SOUND_DEMO && !probe && !!problem);
   if (!problem) {
     notes(t("Take audio follows each trim. The finished mix stays out.",
       "原声 MP4 会按剪点同步剪辑原片声音，不含成片混音。"),

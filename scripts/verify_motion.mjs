@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 const file = name => resolve(process.argv[2], name);
 const width = Number(process.argv[3] ?? 360);
 assert.ok([360,720,1080].includes(width));
+const local = process.argv.includes("--local");
 const hd = width !== 360;
 const fps = hd ? 30 : 24;
 const json = async path => JSON.parse(await readFile(path, "utf8"));
@@ -28,9 +29,13 @@ try {
     return json(file(name));
   }
 
-  await page.goto(pathToFileURL(resolve("dist/SpliceBack.html")).href);
-  await page.waitForSelector('body[data-state="ready"]');
-  await page.click("#open");
+  async function inputPage() {
+    if (local) return page.waitForSelector("#launch");
+    await page.waitForSelector('body[data-state="ready"]');
+    await page.click("#open");
+  }
+  await page.goto(pathToFileURL(resolve(local ? "dist/SpliceBack-Local.html" : "dist/SpliceBack.html")).href);
+  await inputPage();
   await page.setInputFiles("#refFile", reference);
   await page.setInputFiles("#srcFiles", sources);
   await page.check("#portrait");
@@ -97,8 +102,7 @@ try {
 
   async function reopen(name) {
     await page.reload();
-    await page.waitForSelector('body[data-state="ready"]');
-    await page.click("#open");
+    await inputPage();
     await page.click("#resume");
     await page.setInputFiles("#sessionFile", file(name));
     await page.waitForSelector("#mediaDrop");
@@ -108,6 +112,9 @@ try {
   }
   await reopen("moving.spliceback.json");
   assert.deepEqual((await save("reopened.json")).edit, edit);
+  await page.click("#open");
+  assert.ok(await page.isChecked("#portrait"));
+  await page.keyboard.press("Escape");
   await page.click("#export");
   await page.selectOption("#format", "portrait-mlt");
   assert.ok(await page.isHidden("#sizeChoice"));
