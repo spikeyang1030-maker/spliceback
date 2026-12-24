@@ -117,7 +117,7 @@ try {
   assert.equal(mlt.suggestedFilename(), "moving-portrait.mlt");
   await mlt.saveAs(file("portrait.mlt"));
   const project = await readFile(file("portrait.mlt"), "utf8");
-  assert.equal(project.match(/affineSizePosition/g)?.length, 2);
+  assert.equal(project.match(/affineSizePosition/g)?.length, 1);
   assert.ok(!project.includes("moving.mp4"));
   if (width === 1080) {
     await page.click("#goCut");

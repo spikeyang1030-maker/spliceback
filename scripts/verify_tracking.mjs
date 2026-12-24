@@ -193,7 +193,8 @@ try {
   assert.deepEqual(Object.keys(bundle).sort(),
     [...new Set(cuts.map(c=>c.source)),"portrait.mlt","LICENSE.txt","README.txt"].sort());
   assert.equal(mlt.includes(reference), false);
-  assert.equal(mlt.match(/>affineSizePosition</g)?.length,cuts.length);
+  assert.equal(mlt.match(/>affineSizePosition</g)?.length,1);
+  assert.equal(mlt.match(/name="transition.rect">([^<]+)</)[1].split(";").length,38);
   assert.ok(strFromU8(bundle["README.txt"]).includes("38 position keys"));
   assert.equal(await readFile(await download("#save"), "utf8"), mlt);
   await page.click("#export");

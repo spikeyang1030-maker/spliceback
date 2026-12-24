@@ -37,16 +37,18 @@ async function sampleZip(portrait = false) {
     ...(plan ? {"portrait.mlt": strToU8(project), "README.txt": strToU8(
       `SpliceBack | Editable portrait framing
 Extract the whole folder and open portrait.mlt in Shotcut.
-Select a framed shot on V1. In Filters, select Size, Position & Rotate.
+Click the V1 track header. In Filters, select Size, Position & Rotate.
 Use Keyframes to inspect a pan. Save a copy before changing the framing.
+Keys stay at their timeline positions. Realign them if you move shots.
 ${plan.moving} moving shots, ${plan.keyframes} position keys, ${plan.fixed} fixed shots.
 Frames using the finished picture: ${plan.referenceFrames}. Finished mix on A1: ${mix ? "yes" : "no"}.
 Positions are estimates. See LICENSE.txt for footage credits.
 
 SpliceBack | 可编辑的竖屏取景
 解压整个文件夹，用 Shotcut 打开 portrait.mlt。
-选中 V1 上带有取景的镜头，在滤镜里选择「大小、位置和旋转」。
+点击 V1 轨道左侧的轨道头，在滤镜里选择「大小、位置和旋转」。
 打开「关键帧」查看移动轨迹，修改取景前请先另存工程。
+关键帧固定在时间线上。挪动镜头后，请同步调整关键帧。
 ${plan.moving} 个移动镜头，${plan.keyframes} 个位置关键帧，${plan.fixed} 个固定镜头。
 沿用成片画面 ${plan.referenceFrames} 帧。A1 ${mix ? "包含" : "不含"}成片混音。
 取景位置为估计值。素材来源见 LICENSE.txt。
@@ -293,8 +295,8 @@ function formatFields() {
   }
   const {fixed,moving,keyframes,referenceFrames} = plan;
   write("sizeNote", t(
-    `9:16 · Moving shots ${moving} · Keyframes ${keyframes} · Fixed shots ${fixed}\nEdit the Size, Position & Rotate filter in Shotcut.`,
-    `9:16 · 移动镜头 ${moving} · 关键帧 ${keyframes} · 固定镜头 ${fixed}\n可在 Shotcut 的「大小、位置和旋转」滤镜里调整。`) +
+    `9:16 · Moving shots ${moving} · Keyframes ${keyframes} · Fixed shots ${fixed}\nSelect the V1 track header → Filters → Size, Position & Rotate. If you move shots, realign the track keyframes.`,
+    `9:16 · 移动镜头 ${moving} · 关键帧 ${keyframes} · 固定镜头 ${fixed}\n点 V1 轨道头 → 滤镜 → 大小、位置和旋转。挪动镜头后，请同步调整轨道关键帧。`) +
     (referenceFrames ? t(`\nNo crop available for ${referenceFrames} frames. They will use the finished video.`,
       `\n${referenceFrames} 帧缺少取景信息，将沿用竖屏成片。`) : ""));
 }

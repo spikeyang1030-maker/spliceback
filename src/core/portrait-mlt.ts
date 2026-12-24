@@ -33,23 +33,26 @@ export function cropKeyframes(path: readonly number[]): number[] {
   return [...keys, 0].reverse();
 }
 
-interface Framing {
-  rect: string;
-}
-
-/** Unframed shots play from the finished edit. No guessed centre crop.
- * Shotcut uses filter-local frames for rect and source frames for in/out. */
+/** Use one V1 animation. Shotcut can copy a clip's unparsed animation on
+ * split without moving its keys to the new local origin. A track filter
+ * stays in timeline time. Pin both sides of every cut to prevent drift. */
 export function portraitMltPlan(edit: Edit) {
   const {reference, sources, segments} = edit;
   // MLT's packed YUV affine path can skew rows for an odd project width.
   if (!edit.portrait || reference.width % 2 || !isPortrait(reference.width, reference.height)) return null;
   validateEdit(edit);
   const takes = new Map(sources.map(c => [c.id,c]));
-  let moving = 0, fixed = 0, keyframes = 0, referenceFrames = 0;
-  const shots = segments.map(({match:m,start,end}):Framing|null => {
+  let moving = 0, fixed = 0, referenceFrames = 0;
+  const positions: string[] = [];
+  function hold(start:number, end:number, rect:string) {
+    positions.push(start + "=" + rect);
+    if (end-start > 1) positions.push((end-1) + "=" + rect);
+  }
+  const framed = segments.map(({match:m,start,end}) => {
     if (!m || (m.cropX === undefined && !m.cropPath)) {
       referenceFrames += end-start;
-      return null;
+      hold(start,end,[0,0,reference.width,reference.height,1].join(" "));
+      return false;
     }
     const {width,height} = takes.get(m.sourceId)!;
     const crop = cropWidth(height);
@@ -67,24 +70,28 @@ export function portraitMltPlan(edit: Edit) {
     const keys = cropKeyframes(path);
     if (keys.length === 1) {
       fixed++;
-      return {rect:rect(path[0])};
+      hold(start,end,rect(path[0]));
+    } else {
+      moving++;
+      for (const i of keys) positions.push((start+i) + "=" + rect(path[i]));
     }
-    moving++;
-    keyframes += keys.length;
-    return {rect:keys.map(i => i+"="+rect(path[i])).join(";")};
+    return true;
   });
-  return moving || fixed ? {shots, moving, fixed, keyframes, referenceFrames} : null;
+  if (!moving && !fixed) return null;
+  const still = segments.length === 1 && !moving;
+  const rect = still ? positions[0].split("=")[1] : positions.join(";");
+  return {framed, rect, moving, fixed, keyframes:still ? 0 : positions.length, referenceFrames};
 }
 
-export function framingFilter(shot: Framing, start: number, end: number) {
+export function framingFilter(rect: string, frames: number) {
   return [
-    '    <filter in="' + start + '" out="' + (end-1) + '">',
+    '    <filter in="0" out="' + (frames-1) + '">',
     '      <property name="mlt_service">affine</property>',
     '      <property name="shotcut:filter">affineSizePosition</property>',
     '      <property name="transition.fill">1</property>',
     '      <property name="transition.distort">1</property>',
     '      <property name="transition.scale">0</property>',
-    '      <property name="transition.rect">' + shot.rect + '</property>',
+    '      <property name="transition.rect">' + rect + '</property>',
     '      <property name="transition.valign">middle</property>',
     '      <property name="transition.halign">center</property>',
     '      <property name="transition.repeat_off">1</property>',

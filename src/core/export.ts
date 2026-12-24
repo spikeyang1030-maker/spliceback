@@ -186,7 +186,7 @@ export function toMlt(edit: Edit, mediaRoot = "", includeMix = false, originalSi
   return mlt(edit, mediaRoot, includeMix ? "videoWithMix" : "video", originalSize);
 }
 
-/** Rebuild the 9:16 composition with independently editable Shotcut filters. */
+/** Rebuild the 9:16 composition with an editable Shotcut track filter. */
 export function toPortraitMlt(edit: Edit, mediaRoot = "", includeMix = false): string {
   const plan = portraitMltPlan(edit);
   if (!plan) throw new Error("NO_FRAMING");
@@ -235,10 +235,9 @@ function mlt(edit: Edit, mediaRoot: string, mode: MltMode, originalSize: boolean
   const id = new Map<string,string>();
   const chains:string[] = [], bin:string[] = [], entries:string[] = [];
   for (const [i,cut] of list.entries()) {
-    const filter = framing?.shots[i];
     // A manual link without a measured crop can be used in a wide project.
     // For a portrait reconstruction the only known framing is the edit itself.
-    const fallback = framing && !filter;
+    const fallback = framing && !framing.framed[i];
     const {clip,input,output,status} = fallback ?
       {clip:edit.reference, input:cut.start, output:cut.end, status:cut.status} : cut;
     if (mode === "audioConform" && status !== "matched") {
@@ -246,9 +245,11 @@ function mlt(edit: Edit, mediaRoot: string, mode: MltMode, originalSize: boolean
       entries.push('    <blank length="' + (output-input) + '"/>');
       continue;
     }
-    const addChain = (key:string, effects:string[] = []) => {
+    if (!id.has(clip.id)) {
       if (clip.name.includes(":")) throw new Error("NAME");
+      const key = "chain" + id.size;
       const caption = rough && clip === edit.reference ? "[Portrait fallback] " + clip.name : clip.name;
+      id.set(clip.id,key);
       chains.push(
         '  <chain id="' + key + '" out="' + (clip.frameCount-1) + '">',
         '    <property name="length">' + clip.frameCount + '</property>',
@@ -256,21 +257,11 @@ function mlt(edit: Edit, mediaRoot: string, mode: MltMode, originalSize: boolean
         '    <property name="mlt_service">avformat</property>',
         sourceSound ? '    <property name="astream">0</property>' : '    <property name="audio_index">-1</property>',
         '    <property name="shotcut:caption">' + xml(caption) + '</property>',
-        ...effects,
         '  </chain>',
       );
-    };
-    if (!id.has(clip.id)) {
-      const key = "chain" + id.size;
-      id.set(clip.id,key);
-      addChain(key);
       bin.push('    <entry producer="' + key + '" in="0" out="' + (clip.frameCount-1) + '"/>');
     }
-    // A take may appear twice with different framing at the same source time.
-    // Keep the bin clean and give each filtered entry its own full-length chain.
-    const producer = filter ? "shot" + i : id.get(clip.id)!;
-    if (filter) addChain(producer,framingFilter(filter,input,output));
-    entries.push('    <entry producer="' + producer + '" in="' + input + '" out="' + (output-1) + '"/>');
+    entries.push('    <entry producer="' + id.get(clip.id) + '" in="' + input + '" out="' + (output-1) + '"/>');
   }
   const end = frameCount - 1;
   if (includeMix) {
@@ -313,6 +304,7 @@ function mlt(edit: Edit, mediaRoot: string, mode: MltMode, originalSize: boolean
     '    <property name="shotcut:video">1</property>',
     '    <property name="shotcut:name">V1</property>',
     ...entries,
+    ...(framing ? framingFilter(framing.rect,frameCount) : []),
     '  </playlist>',
     ...(includeMix ? [
       '  <playlist id="playlist1">',

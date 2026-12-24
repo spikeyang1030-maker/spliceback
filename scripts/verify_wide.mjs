@@ -128,8 +128,9 @@ try {
   await page.click("#export");
   await page.selectOption("#format","portrait-mlt");
   const framed = await readFile(await (await download("#save")).path(), "utf8");
-  assert.equal(framed.match(/>affineSizePosition</g)?.length, shots.length);
-  assert.equal(framed.match(/name="transition.rect">[^=<]+</g)?.length, shots.length);
+  assert.equal(framed.match(/>affineSizePosition</g)?.length, 1);
+  const keys = framed.match(/name="transition.rect">([^<]+)</)[1].split(";");
+  assert.deepEqual(keys.map(key=>Number(key.split("=")[0])), shots.flatMap(([start,end])=>[start,end-1]));
   assert.deepEqual(await page.evaluate(project, framed), {size:[360,640,24], cuts:shots.map(s=>s.slice(0,4))});
 
   for (const format of ["xml","mlt"]) {

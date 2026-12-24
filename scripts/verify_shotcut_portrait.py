@@ -17,16 +17,15 @@ COUNT = 96
 ORACLE = Path(__file__).resolve().parents[1] / ".cache/portrait-oracle.mp4"
 
 
-def framing(chain, first, stop):
-    # Shotcut can clone the chain and rebase the animation at a split. Evaluate
-    # each rectangle in filter-local time, including keys outside the new cut.
-    effect, = [f for f in chain.findall("filter") if properties(f).get("mlt_service") == "affine"]
+def framing(playlist):
+    # Clip splits must leave the V1 animation in timeline time.
+    effect, = [f for f in playlist.findall("filter") if properties(f).get("mlt_service") == "affine"]
     props = properties(effect)
     require(props.get("shotcut:filter") == "affineSizePosition" and props.get("disable", "0") == "0",
             "Missing active Size, Position & Rotate filter")
     start = frame(effect.get("in", "0"))
-    end = frame(effect.get("out", chain.get("out", "143")))
-    require(start <= first < stop <= end + 1, "Filter does not span the clip")
+    end = frame(effect.get("out", str(COUNT-1)))
+    require(start == 0 and end == COUNT-1, "Filter does not span the timeline")
 
     times, left = [], []
     for key in props["transition.rect"].strip(";").split(";"):
@@ -40,7 +39,7 @@ def framing(chain, first, stop):
         left.append(-x * 1280 / width)
     require(len(times) >= 2 and all(a < b for a, b in zip(times, times[1:])),
             "Expected ordered position keyframes")
-    return np.interp(np.arange(first, stop), times, left)
+    return np.interp(np.arange(COUNT), times, left)
 
 
 def check_project(path, splits):
@@ -59,6 +58,7 @@ def check_project(path, splits):
     playlist = nodes[track.get("producer")]
     require(properties(playlist).get("shotcut:video") == "1" and playlist.find("blank") is None
             and track.get("hide", "") in ("", "audio"), "Expected a continuous visible V1")
+    positions = framing(playlist)
     cuts = sorted([0, 48, COUNT] + [24, 72][:splits])
     worst = 0
     for entry, a, b in zip(playlist.findall("entry"), cuts[:-1], cuts[1:], strict=True):
@@ -71,7 +71,7 @@ def check_project(path, splits):
         require(first == source_in + a % 48 and stop - first == b - a,
                 f"Wrong {name} interval [{first}, {stop}) at frame {a}")
         expected = x + dx * (np.arange(a, b) % 48)
-        error = np.abs(framing(chain, first, stop) - expected)
+        error = np.abs(positions[a:b] - expected)
         # The tracker allows two source pixels, curve simplification one more.
         require(error.max() <= 3.1, f"Crop off by {error.max():.2f} px at frame {a + error.argmax()}")
         worst = max(worst, error.max())

@@ -66,25 +66,25 @@ function entries(mlt: string, track: string) {
     }));
 }
 
-test("overlapping trims have independent Shotcut filters and share a clean bin original", () => {
+test("V1 framing stays in timeline time even when source intervals overlap", () => {
   const edit = fixture();
   const before = structuredClone(edit);
   const mlt = toPortraitMlt(edit, "C:\\Cuts & media", true);
   assert.match(mlt, /<profile width="648" height="1152"/);
   const v1 = entries(mlt, "V1");
   assert.deepEqual(v1.map(e => [e.start, e.end]), [[15, 17], [16, 20], [8, 11]]);
-  assert.notEqual(v1[0].chain, v1[1].chain);
-  const resource = 'name="resource">C:/Cuts &amp; media/A &amp; B.mov</property>';
-  for (const { chain, start, end } of v1.slice(0, 2)) {
-    assert.ok(chain.includes(resource));
-    assert.match(chain, /name="audio_index">-1</);
-    assert.match(chain, /name="mlt_service">affine</);
-    assert.match(chain, new RegExp(`<filter\\b[^>]*in="${start}" out="${end}"`));
-    assert.match(chain, /name="shotcut:filter">affineSizePosition</);
-  }
-  assert.match(v1[0].chain, /name="transition.rect">0 0 2048 1152 1</);
-  assert.match(v1[1].chain, /name="transition.rect">0=-8 0 2048 1152 1;4=-24 0 2048 1152 1</);
-  const originals = entries(mlt, "main_bin").filter(e => e.chain.includes(resource));
+  assert.equal(v1[0].chain, v1[1].chain);
+  assert.match(v1[0].chain, /name="resource">C:\/Cuts &amp; media\/A &amp; B.mov<\/property>/);
+  assert.match(v1[0].chain, /name="audio_index">-1</);
+  assert.doesNotMatch(v1[0].chain, /<filter/);
+  const track = mlt.match(/<playlist id="playlist0">[\s\S]*?<\/playlist>/)![0];
+  assert.match(track, /<filter in="0" out="11">/);
+  assert.match(track, /name="mlt_service">affine</);
+  assert.match(track, /name="shotcut:filter">affineSizePosition</);
+  assert.equal(track.match(/name="transition\.rect">([^<]+)</)![1],
+    "0=0 0 2048 1152 1;2=0 0 2048 1152 1;3=-8 0 2048 1152 1;7=-24 0 2048 1152 1;" +
+    "8=0 0 648 1152 1;11=0 0 648 1152 1");
+  const originals = entries(mlt, "main_bin").filter(e => e.chain === v1[0].chain);
   assert.deepEqual(originals.map(e => [e.start, e.end]), [[0, 29]]);
   assert.doesNotMatch(originals[0].chain, /<filter/);
   const mix = entries(mlt, "A1");
@@ -101,15 +101,25 @@ test("a stationary path at the right edge uses the even 606-pixel crop of a 1080
   const edit = fixture();
   Object.assign(edit.sources[0], { width: 1920, height: 1080 });
   edit.segments[1].match!.cropPath = Array(5).fill(1920 - 606);
-  const { chain } = entries(toPortraitMlt(edit), "V1")[1];
-  const [x, y, w, h, opacity] = chain.match(/name="transition\.rect">([^<]+)/)![1].split(" ").map(Number);
+  const track = toPortraitMlt(edit);
+  const [x, y, w, h, opacity] = track.match(/;3=([^;]+)/)![1].split(" ").map(Number);
   assert.deepEqual([y, h, opacity], [0, 1152, 1]);
   assert.ok(Math.abs(w * 606 / 1920 - 648) < .001);
   assert.ok(Math.abs(x + w - 648.01) < .001);
   edit.segments[1].match!.cropPath = [0, 12, 213, 456, 1314];
-  const motion = entries(toPortraitMlt(edit), "V1")[1].chain;
-  const right = Number(motion.match(/;4=([-.0-9]+) 0 /)![1]);
+  const motion = toPortraitMlt(edit);
+  const right = Number(motion.match(/;7=([-.0-9]+) 0 /)![1]);
   assert.equal(right, x);
+});
+
+test("a single fixed view needs no animation and one-frame cuts never duplicate keys", () => {
+  const edit = fixture();
+  edit.segments = [edit.segments[0]];
+  edit.reference.frameCount = edit.segments[0].end;
+  assert.match(toPortraitMlt(edit), /name="transition.rect">0 0 2048 1152 1</);
+  edit.segments[0].end = 1;
+  edit.segments.push({...edit.segments[0], start:1, end:3, match:null, status:"kept"});
+  assert.match(toPortraitMlt(edit), /name="transition.rect">0=0 0 2048 1152 1;1=0 0 648 1152 1;2=0 0 648 1152 1</);
 });
 
 test("V1 falls back to the finished interval without borrowing framing from alternatives", () => {
